@@ -63,6 +63,7 @@ README의 이미지 주소에 Worker 주소와 지역 좌표를 지정합니다.
 | `theme` | 아니요 | `light`, `dark`, `auto` | `auto` |
 | `animated` | 아니요 | `true`, `false` | `true` |
 | `style` | 아니요 | `classic`, `pixel` | `classic` |
+| `scene` | 아니요 | `auto`, `dust` (Pixel 배경 미리보기) | `auto` |
 
 한글, 일본어, 공백 등을 URL에 포함할 때는 URL 인코딩을 적용합니다. 좌표는 소수점 셋째 자리까지 반올림되며, 긴 지역명은 위젯에서 생략될 수 있습니다.
 
@@ -78,6 +79,12 @@ README의 이미지 주소에 Worker 주소와 지역 좌표를 지정합니다.
 Worker 주소에 `&style=pixel`을 추가하면 Pixel 스타일을 사용할 수 있습니다. 기존 요청과의 호환성을 위해 API 기본값은 Classic으로 유지합니다. 저장소의 기본 위젯은 Pixel이며, Classic 이미지는 `live/weather.classic.ko.svg`에서 확인할 수 있습니다.
 
 풍경은 기상 상태를 표현한 그래픽이며 실제 지역의 경관, 적설 깊이 또는 달의 위치를 나타내지 않습니다. 달의 위상은 기상 데이터 시각과 평균 삭망월을 기준으로 근사 계산합니다([NASA 달 위상 자료](https://eclipse.gsfc.nasa.gov/phase/phasecat.html)). 애니메이션은 `animated=false`로 비활성화할 수 있습니다.
+
+### Pixel 배경 에셋
+
+`assets/pixel/backgrounds/`의 220×72 PNG 배경 12종을 SVG 내부에 삽입하여 2배 크기로 표시합니다. 맑음, 흐림, 비, 눈, 안개, 황사 배경을 낮·밤으로 구분합니다. `npm run prepare:assets`는 파일 규격을 검사하고 삽입용 모듈을 생성합니다. 테스트, 개발 서버, 배포 및 자동 갱신 명령에서 이 작업을 자동 실행합니다.
+
+황사 배경은 `style=pixel&scene=dust`를 지정하여 미리 볼 수 있습니다. PM10 농도만으로 황사를 판단하지 않으며, 이 옵션은 황사 관측 또는 특보를 의미하지 않습니다. 자동 모드에서는 기상 코드와 현지 낮·밤 상태를 사용합니다.
 
 ## 기상 데이터 및 갱신
 
