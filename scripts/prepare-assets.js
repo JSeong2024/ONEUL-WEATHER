@@ -15,7 +15,7 @@ const sprites=[
   ['celestial','sun',24,24],['celestial','moon_phases',96,48],['celestial','stars',32,8],
   ['atmosphere','clouds',144,48],['atmosphere','fog_layers',110,72],['atmosphere','dust_particles',32,8],
   ['precipitation','rain_particles',24,16],['precipitation','snow_particles',32,8],['precipitation','hail_particles',24,8],['precipitation','lightning',96,48],
-  ['effects','water_ripple',96,8],['effects','rain_splash',64,8],['icons','weather_icons',192,192]
+  ['icons','weather_icons',192,192]
 ];
 const missing=[];
 for(const [dir,key,w,h] of sprites){
@@ -29,7 +29,7 @@ for(const [dir,key,w,h] of sprites){
 }
 if(missing.length){
   if(missing.length!==sprites.length||process.argv.includes('--strict'))throw new Error('Missing sprite PNG files:\n'+missing.join('\n'));
-  console.warn('Animation asset pack is not installed. Using the v0.3.1 renderer until all 13 PNGs are added.');
+  console.warn('Animation asset pack is not installed. Using the v0.3.1 renderer until all 11 PNGs are added.');
 }
 const eclipseSheets=[['solar_eclipse_partial',128,64],['solar_eclipse_special',64,64],['lunar_eclipse_penumbral',48,48],['lunar_eclipse_partial',96,48],['lunar_eclipse_total',72,24]];
 const missingEclipse=[];
