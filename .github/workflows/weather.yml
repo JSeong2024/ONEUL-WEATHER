@@ -31,8 +31,8 @@ jobs:
           node-version: '22'
       - run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
       - run: npm run verify:assets
-      - run: npm test
-      - run: npm run refresh
+      - run: node --test
+      - run: node scripts/refresh.js
       - name: Publish weather images
         run: |
           git config user.name "github-actions[bot]"
