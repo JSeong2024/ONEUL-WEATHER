@@ -104,3 +104,11 @@ Worker 주소에 `&style=pixel`을 추가하면 Pixel 스타일을 사용할 수
   <img src="https://raw.githubusercontent.com/JSeong2024/oneul/main/.github/assets/logo_ONEUL_01.png"
        width="10%" alt="ONEUL">
 </p>
+
+### Pixel Animation System (v0.3.2)
+
+기존 배경과 별도로 태양·달·별, 구름·안개·황사, 강수 입자, 번개, 물결 및 날씨 아이콘 스프라이트를 사용합니다. 현재 날씨, 시간별 및 일별 예보의 아이콘에도 Pixel 스타일을 적용합니다. 스프라이트 시트는 SVG 내부에서 한 번씩 정의하여 재사용합니다.
+
+배경 12종과 애니메이션 시트 13종을 `assets/pixel/` 아래에 배치합니다. `npm run verify:assets`로 전체 파일 규격을 검사할 수 있습니다. 애니메이션 시트 전체가 없는 경우 기존 렌더러를 사용하고, 일부 파일만 누락된 경우 검사를 실패 처리합니다. `animated=false`에서는 정적인 프레임을 표시합니다. 모션 감소 환경 설정도 지원합니다.
+
+황사 배경은 시각적 미리보기이며, 실제 황사 발생 판정은 제공하지 않습니다. 달의 위상은 근사 계산이며 일식·월식 판정은 이 버전에 포함되지 않습니다.
