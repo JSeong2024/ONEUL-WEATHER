@@ -2,11 +2,12 @@
 
 [English](../README.md)
 
-ONEUL WEATHER는 GitHub 프로필 및 README에 날씨 정보를 표시하는 SVG 위젯입니다. 지정한 좌표의 현재 날씨와 3일간의 예보를 제공하며, 기상 데이터는 Open-Meteo에서 수집합니다.
+ONEUL WEATHER는 GitHub 프로필 및 README에 날씨 정보를 표시하는 SVG 위젯입니다. 지정한 좌표의 현재 날씨와 최대 7일간의 예보를 제공하며, 기상 데이터는 Open-Meteo에서 수집합니다.
 
 <p align="center">
   <img src="live/weather.ko.svg" width="480" alt="청주시 서원구 현재 날씨">
 </p>
+<p align="center"><a href="https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko#location-title">지역 변경</a> · <a href="https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko#design-title">위젯 설정</a></p>
 
 위젯은 GitHub Actions를 통해 주기적으로 갱신됩니다. 기본 디자인은 Pixel이며, [Classic 위젯](live/weather.classic.ko.svg)도 제공합니다. 첫 갱신 전에는 기상 데이터 대기 안내가 표시됩니다.
 
@@ -60,7 +61,7 @@ README의 이미지 주소에 Worker 주소와 지역 좌표를 지정합니다.
 | `name` | 아니요 | 표시 이름, 1~48자 | 좌표 |
 | `lang` | 아니요 | `ko`, `en`, `ja` | `en` |
 | `unit` | 아니요 | `c`(섭씨), `f`(화씨) | `c` |
-| `theme` | 아니요 | `light`, `dark`, `auto` | `auto` |
+| `theme` | 아니요 | `light`, `dark`, `auto`, `custom` | `auto` |
 | `animated` | 아니요 | `true`, `false` | `true` |
 | `style` | 아니요 | `classic`, `pixel` | `classic` |
 | `scene` | 아니요 | `auto`, `dust` (Pixel 배경 미리보기) | `auto` |
@@ -70,13 +71,29 @@ README의 이미지 주소에 Worker 주소와 지역 좌표를 지정합니다.
 
 ## 지역 설정 및 위젯 생성
 
-[위젯 생성 페이지](index.html)는 `docs` 디렉터리를 로컬 웹 서버에서 제공하거나 GitHub Pages로 게시하여 사용할 수 있습니다. 지역명을 검색하고 국가·지역을 선택한 뒤 검색 결과를 행정구역으로 필터링할 수 있습니다. 검색 결과에는 좌표와 제공되는 시간대 정보가 표시됩니다. 지역 검색에는 [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api)와 GeoNames 데이터를 사용하며, 지역과 언어에 따라 검색 범위가 다를 수 있습니다.
+[위젯 생성 페이지](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)는 `docs` 디렉터리를 로컬 웹 서버에서 제공하거나 GitHub Pages로 게시하여 사용할 수 있습니다. 지역명을 검색하고 국가·지역을 선택한 뒤 검색 결과를 행정구역으로 필터링할 수 있습니다. 검색 결과에는 좌표와 제공되는 시간대 정보가 표시됩니다. 지역 검색에는 [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api)와 GeoNames 데이터를 사용하며, 지역과 언어에 따라 검색 범위가 다를 수 있습니다.
 
 지도에서 위치를 선택하거나 브라우저의 현재 위치 기능을 사용할 수 있으며, 좌표 직접 입력도 지원합니다. 지도는 요청 시 Leaflet과 OpenStreetMap 타일을 불러옵니다. 지도 및 현재 위치 선택은 좌표를 제공하며 주소 역변환은 지원하지 않습니다. 좌표는 소수점 셋째 자리까지 반올림되며 표시 이름은 직접 수정할 수 있습니다.
 
 현재 위치는 사용자가 버튼을 선택한 경우에만 요청하며 HTTPS 또는 localhost 환경이 필요합니다. 설정 페이지는 위치 정보를 별도로 저장하지 않습니다. 지역 검색어는 Open-Meteo로, 지도 요청은 지도 제공자로 전송됩니다. 생성된 위젯 URL에는 좌표가 포함되므로 공개 README에 게시하면 해당 좌표도 공개됩니다.
 
 지역 검색과 위치 선택에는 Worker가 필요하지 않습니다. 새로운 지역의 라이브 미리보기와 위젯 사용에는 배포된 Worker 주소가 필요합니다. 기존 저장소의 자동 갱신 예시는 유지합니다. 공개 서비스를 운영할 때는 [OpenStreetMap 타일 이용 정책](https://operations.osmfoundation.org/policies/tiles/)과 Open-Meteo 이용 약관을 확인합니다.
+
+## 사용자 설정 (v0.5.0)
+
+Compact는 현재 기상 정보만 표시하며 Standard는 기존 구성(3일·6시간), Extended는 7일·24시간 예보를 표시합니다. 일별 및 시간별 예보, 상세 정보, 추가 기상 지표를 독립적으로 선택할 수 있습니다.
+
+| 매개변수 | 허용 값 |
+| --- | --- |
+| `layout` | `compact`, `standard`, `extended` |
+| `days` | `0`, `3`, `5`, `7` |
+| `hours` | `0`, `6`, `12`, `24` |
+| `sections` | `details,daily,metrics,hourly` 중 선택 또는 `none` |
+| `motion` | `celestial,clouds,precipitation,atmosphere` 중 선택 또는 `none` |
+| `theme` | `light`, `dark`, `auto`, `custom` |
+| `bg`, `fg`, `accent` | 6자리 HEX 색상 (Custom 테마 전용, `#`는 `%23`으로 인코딩) |
+
+명시한 옵션은 레이아웃 기본값보다 우선합니다. 모션 설정은 움직임만 제한하며 해당 기상 요소의 정적인 이미지는 유지합니다. 데이터 출처와 기상 모델 시각은 항상 표시합니다. GitHub Pages에서 설정 페이지를 게시한 후 README의 지역 변경 및 위젯 설정 링크를 사용할 수 있습니다.
 
 ## 위젯 디자인
 
@@ -113,7 +130,7 @@ Worker 주소에 `&style=pixel`을 추가하면 Pixel 스타일을 사용할 수
 
 ## 기상 데이터 및 갱신
 
-현재 기온과 체감온도는 소수점 첫째 자리까지 표시합니다. 상대습도, 당일 최대 강수확률, 풍향·풍속, 자외선지수, 미세먼지(PM10) 및 초미세먼지(PM2.5) 농도, 일출·일몰, 시간별 예보(최대 6시간)와 3일간의 예보를 제공합니다. 대기질 데이터는 Open-Meteo를 통해 제공되는 CAMS ENSEMBLE 자료를 사용하며, 조회할 수 없는 항목은 대시(—)로 표시합니다. 표시 시각은 해당 지역의 기상 모델 데이터 시각입니다.
+현재 기온과 체감온도는 소수점 첫째 자리까지 표시합니다. 상대습도, 당일 최대 강수확률, 풍향·풍속, 자외선지수, 미세먼지(PM10) 및 초미세먼지(PM2.5) 농도, 일출·일몰, 시간별 예보(6·12·24시간)와 일별 예보(3·5·7일)를 제공합니다. 대기질 데이터는 Open-Meteo를 통해 제공되는 CAMS ENSEMBLE 자료를 사용하며, 조회할 수 없는 항목은 대시(—)로 표시합니다. 표시 시각은 해당 지역의 기상 모델 데이터 시각입니다.
 
 기상 데이터는 Cloudflare 캐시 위치별로 최대 10분간 보관합니다. 기상과 대기질 데이터는 병렬로 조회하며, 대기질 조회에 실패하면 기상 정보는 유지하고 캐시 유효 기간을 1분으로 단축합니다. SVG 응답은 일반적으로 5분간 캐시하며, 실제 식이 진행 중이거나 대기질 정보가 없으면 1분간 캐시합니다. ETag가 일치하는 조건부 요청에는 이미지 본문 없이 HTTP 304로 응답합니다. GitHub 이미지 캐시와 기상 모델의 갱신 주기에 따라 실제 표시 시각에는 차이가 발생할 수 있습니다.
 
