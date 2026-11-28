@@ -69,6 +69,7 @@ Endpoint: `GET /weather.svg`
 | `animated` | No | `true`, `false` | `true` |
 | `style` | No | `classic`, `pixel` | `classic` |
 | `scene` | No | `auto`, `dust` (Pixel visual preview only) | `auto` |
+| `eclipse` | No | `auto`, `off`, or an eclipse preview mode (Pixel only) | `auto` |
 
 Coordinates are rounded to three decimal places. Long display names may be abbreviated in the image. The automatic theme follows the rendering environment's color-scheme preference; use an explicit theme if needed.
 
@@ -81,7 +82,7 @@ A browser-based [widget configurator](docs/index.html) is included. Serve the `d
 
 To select Pixel in a Worker request, append `&style=pixel`. The original endpoint defaults to Classic for compatibility. The repository-generated images use Pixel by default; the Classic images are available at `docs/live/weather.classic.svg` and `docs/live/weather.classic.ko.svg`.
 
-The landscape is illustrative and does not represent the actual surroundings, snow depth or the position of the Moon in the sky. Lunar illumination is approximated from the model time using the mean synodic cycle ([NASA phase catalog](https://eclipse.gsfc.nasa.gov/phase/phasecat.html)). Animation can be disabled with `animated=false`.
+The landscape is illustrative and does not represent the actual surroundings, snow depth or the position of the Moon in the sky. Lunar phase is calculated for the rendering instant by Astronomy Engine. Animation can be disabled with `animated=false`.
 
 ### Pixel assets
 
@@ -95,7 +96,17 @@ Pixel scenes use separate PNG sprite sheets for celestial objects, atmospheric a
 
 Place the 12 backgrounds and 13 animation sheets under `assets/pixel/`. Run `npm run verify:assets` to validate the complete pack. If all animation sheets are absent, the previous renderer remains available; an incomplete pack fails validation. The `animated=false` setting displays static frames. Reduced-motion preferences are also respected.
 
-Dust is a visual preview, not an observed yellow-dust alert. Lunar phase is approximate; eclipse detection is not included in this release.
+Dust is a visual preview, not an observed yellow-dust alert.
+
+### Astronomical events (v0.3.3)
+
+[Astronomy Engine](https://github.com/cosinekitty/astronomy) calculates lunar phase and local solar/lunar eclipse windows using the requested coordinates and UTC rendering time. The Sun or Moon must be above the local horizon. Cloud cover and precipitation can obscure the celestial illustration even while an event label is present. Eclipse artwork is illustrative, not an exact representation of obscuration, orientation or apparent altitude.
+
+The five transparent PNG sheets under `assets/pixel/eclipse/` contain 27 sprites. Run `npm run verify:assets` to validate the complete asset pack. The normal Pixel and Classic weather displays remain available.
+
+To disable eclipse detection, set `eclipse=off`. To preview the artwork independently of actual events, append `&style=pixel&eclipse=solar-total` or choose one of the following modes: `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`. Preview scenes are explicitly labeled; weather metrics remain unchanged. Diamond-ring effects are preview-only.
+
+The scheduled README update remains every 30 minutes; brief eclipse phases may be missed, and image caching can introduce delays. This widget is not an observing guide or a real-time eclipse alert. Never look directly at the Sun without appropriate solar viewing protection.
 
 ## Data and caching
 
