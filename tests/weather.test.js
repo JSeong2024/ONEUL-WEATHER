@@ -115,3 +115,48 @@ test('installed sprite pack renders reusable PNG sheets and static icons',{skip:
   assert.doesNotMatch(still,/animation-delay|class="px-/);
   assert.match(still,/data-sprite="rain_particles:/);
 });
+
+test('independent providers start before either response completes',async()=>{
+  const pending=new Map();
+  const fetcher=url=>new Promise(resolve=>pending.set(url.hostname,resolve));
+  const task=handle(req('lat=0&lon=0'),null,{fetcher,cache:null});
+  assert.equal(pending.size,2);
+  pending.get('api.open-meteo.com')(Response.json(fixture));
+  pending.get('air-quality-api.open-meteo.com')(Response.json({current:{pm10:10,pm2_5:5}}));
+  assert.equal((await task).status,200);
+});
+test('malformed cached data is replaced with fresh provider data',async()=>{
+  let calls=0;
+  const cache={match:async()=>Response.json({temperature:5,time:'broken'}),put:async()=>{}};
+  const r=await handle(req('lat=0&lon=0'),{waitUntil:()=>{}},{cache,fetcher:async u=>{calls++;return stub(u);}});
+  assert.equal(r.status,200);assert.equal(calls,2);assert.match(await r.text(),/8\.0°C/);
+});
+test('optional cache failures cannot discard weather',async()=>{
+  const cache={match:async()=>{throw Error('read');},put:()=>{throw Error('write');}};
+  const r=await handle(req('lat=0&lon=0'),{waitUntil:()=>{}},{fetcher:stub,cache});
+  assert.equal(r.status,200);
+});
+test('conditional SVG request returns 304 only for matching content',async()=>{
+  const url=req('lat=0&lon=0&name=A').url;
+  const first=await handle(new Request(url),null,opts);
+  const etag=first.headers.get('etag');
+  assert.match(etag,/^"[a-f0-9]{64}"$/);
+  const same=await handle(new Request(url,{headers:{'if-none-match':'W/'+etag}}),null,opts);
+  assert.equal(same.status,304);assert.equal(await same.text(),'');
+  const different=await handle(new Request(url.replace('name=A','name=B'),{headers:{'if-none-match':etag}}),null,opts);
+  assert.equal(different.status,200);assert.notEqual(different.headers.get('etag'),etag);
+});
+test('air quality outages use short cache lifetime',async()=>{
+  let ttl;
+  const cache={match:async()=>undefined,put:async(k,r)=>{ttl=r.headers.get('cache-control');}};
+  const r=await handle(req('lat=0&lon=0'),{waitUntil:()=>{}},{cache,fetcher:async u=>u.hostname==='air-quality-api.open-meteo.com'?new Response('',{status:503}):stub(u)});
+  assert.equal(r.status,200);assert.equal(ttl,'public, max-age=60');assert.equal(r.headers.get('cache-control'),'public, max-age=60');
+});
+test('error and pixel styles omit unused Classic motion rules',async()=>{
+  const error=await handle(req('lat=0&lon=0'),null,{fetcher:async()=>new Response('',{status:503}),cache:null});
+  assert.doesNotMatch(await error.text(),/@keyframes/);
+  const pixel=await handle(req('lat=0&lon=0&style=pixel'),null,opts);
+  assert.doesNotMatch(await pixel.text(),/@keyframes spin\{/);
+  const classic=await handle(req('lat=0&lon=0&style=classic'),null,opts);
+  assert.doesNotMatch(await classic.text(),/@keyframes px-/);
+});
