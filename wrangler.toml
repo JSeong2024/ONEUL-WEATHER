@@ -2,3 +2,14 @@ name = "oneul-weather"
 main = "src/index.js"
 compatibility_date = "2026-11-28"
 workers_dev = true
+
+# Namespace IDs must be unique within the Cloudflare account.
+[[ratelimits]]
+name = "CLIENT_LIMIT"
+namespace_id = "60101"
+simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "UPSTREAM_LIMIT"
+namespace_id = "60102"
+simple = { limit = 20, period = 60 }

@@ -19,6 +19,23 @@ ONEUL WEATHER는 GitHub 프로필 및 README에 날씨 정보를 표시하는 SV
 
 기본 지역은 청주시 서원구입니다. 지역을 변경하려면 `scripts/refresh.js`의 좌표와 표시 이름을 수정합니다. 저장소의 자동 갱신 이미지는 Cloudflare 배포 없이 사용할 수 있습니다. URL에서 임의의 지역을 지정하려면 Worker를 배포해야 합니다.
 
+## 공개 서비스 설정
+
+공용 Worker 주소를 연결할 수 있으며, 초기 설정에는 운영 주소가 포함되어 있지 않습니다.
+
+1. [Open-Meteo 이용 약관](https://open-meteo.com/en/terms)과 호출 한도를 확인합니다. 무료 호스팅 API는 비상업적 이용에 한해 제공됩니다.
+2. 의존성을 설치하고 `npx wrangler login`으로 Cloudflare 계정에 인증한 뒤 `npm run deploy`를 실행합니다. 인증 정보는 저장소에 포함하지 않습니다.
+3. 배포된 주소의 `/health`와 `/weather.svg?lat=36.625&lon=127.461&style=pixel`에 접속하여 정상 응답을 확인합니다.
+4. `docs/service.js`의 `publicEndpoint`에 검증된 HTTPS 주소를 지정하고 GitHub Pages에 게시합니다. 주소를 등록하기 전에는 자체 배포 Worker를 직접 지정할 수 있습니다.
+
+공용 주소가 등록되면 Worker 입력란을 숨기고 설정 변경 후 900ms의 지연을 두어 미리보기를 갱신합니다. 설정 페이지는 한국어·영어·일본어를 지원하며 페이지 언어를 변경하면 새로 로드됩니다. Markdown 및 가운데 정렬 HTML 삽입 코드를 생성할 수 있습니다. 상태 확인 기능은 Worker의 응답 상태를 확인하며 외부 기상 API의 정상 작동을 보장하지 않습니다.
+
+### 요청 제한
+
+Cloudflare 위치별로 클라이언트당 분당 30회, 캐시 미적중에 따른 외부 조회는 분당 20회로 제한합니다. 이는 지역별 근사 제한이며 전 세계 합산 일일 한도를 보장하지 않습니다. 캐시 미적중 시 기상·대기질 API를 각각 호출할 수 있으며 데이터 조회량에 따라 제공자의 요청 산정 방식이 달라질 수 있습니다. 공개 범위를 확대하기 전 사용량을 확인하고 적절한 요금제 또는 전역 사용량 제한을 마련합니다. Cloudflare 무료 플랜의 요청 및 CPU 제한은 천문 계산에도 적용됩니다. 애플리케이션은 IP 주소를 별도로 기록하지 않으며 Cloudflare 인프라에서는 요청 메타데이터를 처리할 수 있습니다.
+
+[Cloudflare 요청 제한](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) 및 [Workers 이용 한도](https://developers.cloudflare.com/workers/platform/limits/)를 참고합니다.
+
 ## 설치 및 배포
 
 Node.js 22 이상과 Cloudflare Workers 계정이 필요합니다. 저장소의 최상위 디렉터리에서 다음 명령을 실행합니다.

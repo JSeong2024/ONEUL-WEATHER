@@ -13,6 +13,23 @@ The repository includes the **Update weather** workflow. After merging the relea
 
 To change the location of these repository images, edit `scripts/refresh.js`. The default location is Seowon-gu, Cheongju, using reference coordinates 36.625, 127.461. These images can be embedded without a Worker deployment. A Worker is needed for arbitrary URL-based location settings.
 
+## Public service setup
+
+The configurator supports a shared Worker endpoint, but no production origin is configured by default. To publish an instance:
+
+1. Review the [Open-Meteo terms](https://open-meteo.com/en/terms) and applicable quotas. The free hosted API is for non-commercial use and has request limits.
+2. Install dependencies, authenticate to your Cloudflare account with `npx wrangler login`, and run `npm run deploy`. Keep credentials out of the repository.
+3. Verify the deployed origin at `/health` and test a real `/weather.svg?lat=36.625&lon=127.461&style=pixel` request.
+4. Set `publicEndpoint` in `docs/service.js` to that verified HTTPS origin and publish the change through GitHub Pages. Until then, the configurator supports self-hosted URLs.
+
+The public mode hides the manual Worker field and refreshes the preview after a 900 ms delay on settings changes. The interface supports English, Korean and Japanese; changing interface language reloads the page. Markdown and centered HTML embedding are supported. The health check reports Worker liveness, not upstream weather availability.
+
+### Traffic protection
+
+The Wrangler configuration enables a 30-request/minute client limit and a 20-cache-miss/minute aggregate upstream limit, per Cloudflare location. These are approximate local limits, not global daily quotas. Each cache miss can call both weather and air-quality endpoints; provider billing may also weight requests by data volume. Monitor actual usage and adjust limits before opening the service to broad public traffic. Cloudflare Free request and CPU limits apply, including to eclipse calculations. No application-level IP logging is added. Cloudflare infrastructure may process request metadata.
+
+Review [Cloudflare rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) and [Workers limits](https://developers.cloudflare.com/workers/platform/limits/). The operator must choose an appropriate provider plan or implement a globally coordinated quota before high-volume operation.
+
 ## Requirements
 
 - Node.js 22 or later

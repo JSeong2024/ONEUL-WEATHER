@@ -3,20 +3,28 @@ import {getWeather,validWeather} from './weather.js';
 import {getAstronomy} from './astronomy.js';
 import {renderWeather,renderError} from './render.js';
 const svgHeaders={'content-type':'image/svg+xml; charset=utf-8','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:"};
-const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store'}});
-export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default}={}) {
+const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}});
+export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default,limiter=null,upstreamLimiter=null}={}) {
   const url=new URL(request.url);
   if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{allow:'GET'}});
-  if(url.pathname==='/health') return json({status:'ok',version:'0.5.0'});
+  if(url.pathname==='/health') return json({status:'ok',version:'0.6.0',rateLimit:!!limiter},200,{'access-control-allow-origin':'*'});
   if(url.pathname!=='/weather.svg') return json({error:'Not found',endpoint:'/weather.svg'},404);
+  if(url.search.length>2048)return json({error:'Query too long'},414);
   let options;
   try{options=parseOptions(url.searchParams);}catch(e){if(e instanceof InputError)return json({error:e.message},400);throw e;}
+  // Cloudflare supplies the client address. Never include it in application logs.
+  const client=request.headers.get('CF-Connecting-IP')||'unknown';
+  try{
+    if(limiter&&!(await limiter.limit({key:client})).success)return json({error:'Too many requests'},429,{'retry-after':'60'});
+  }catch{return json({error:'Request limiter unavailable'},503,{'retry-after':'60'});}
   // Cache weather data independently of the display name, theme and language.
   const key=new Request(`${url.origin}/__cache/weather-v5?lat=${options.lat}&lon=${options.lon}`);
   let weather;
   try{
     try{const hit=await cache?.match(key);if(hit){const candidate=await hit.json();if(validWeather(candidate))weather=candidate;}}catch{/* Cache is optional. */}
     if(!weather){
+      // A second, per-location aggregate budget protects upstream cache misses.
+      if(upstreamLimiter&&!(await upstreamLimiter.limit({key:'upstream'})).success)return json({error:'Weather request budget temporarily exhausted'},429,{'retry-after':'60'});
       weather=await getWeather(options,fetcher);
       if(cache&&ctx?.waitUntil){try{ctx.waitUntil(Promise.resolve(cache.put(key,new Response(JSON.stringify(weather),{headers:{'content-type':'application/json','cache-control':weather.air?'public, max-age=600':'public, max-age=60'}}))).catch(()=>{}));}catch{/* Cache writes are optional. */}}
     }
@@ -32,4 +40,4 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
     return new Response(bytes,{headers});
   }catch{return new Response(renderError(options),{status:503,headers:{...svgHeaders,'cache-control':'no-store','retry-after':'60'}});}
 }
-export default {fetch(request,env,ctx){return handle(request,ctx);}};
+export default {fetch(request,env,ctx){return handle(request,ctx,{limiter:env?.CLIENT_LIMIT??null,upstreamLimiter:env?.UPSTREAM_LIMIT??null});}};
