@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {parseOptions} from '../src/options.js';
 import {handle} from '../src/index.js';
 import {condition} from '../src/render.js';
+import {hasSprites,pixelIconIndex,spriteLayout} from '../src/sprites.js';
 import {moonPhase,renderPixelScene,selectBackground} from '../src/pixel.js';
 const fixture={timezone:'Asia/Seoul',current:{time:'2026-11-28T21:30',temperature_2m:8,relative_humidity_2m:45,apparent_temperature:6,is_day:0,weather_code:0},daily:{time:['2026-11-28','2026-11-29','2026-11-30'],weather_code:[0,3,71],temperature_2m_max:[12,10,5],temperature_2m_min:[-2,-1,-4],precipitation_probability_max:[0,10,80]}};
 const req=(query='',path='/weather.svg')=>new Request('https://example.test'+path+(query?'?'+query:''));
@@ -93,4 +94,24 @@ test('dust preview overrides the illustration only',async()=>{
   const r=await handle(req('lat=0&lon=0&style=pixel&scene=dust'),null,opts);
   assert.equal(r.status,200);const s=await r.text();assert.match(s,/data-background="dust_night"/);assert.match(s,/8\.0°C/);
   assert.equal((await handle(req('lat=0&lon=0&scene=invalid'),null,opts)).status,400);
+});
+
+test('pixel icon mapping differentiates weather codes and local day/night',()=>{
+  assert.equal(pixelIconIndex(0,true),0);assert.equal(pixelIconIndex(0,false),14);
+  assert.equal(pixelIconIndex(2,true),2);assert.equal(pixelIconIndex(81),6);
+  assert.equal(pixelIconIndex(82),7);assert.equal(pixelIconIndex(99),11);
+  assert.equal(pixelIconIndex(999),-1);assert.equal(Object.keys(spriteLayout).length,13);
+});
+test('installed sprite pack renders reusable PNG sheets and static icons',{skip:!hasSprites},async()=>{
+  const r=await handle(req('lat=0&lon=0&style=pixel'),null,opts);
+  assert.equal(r.status,200);const s=await r.text();
+  assert.match(s,/data-sprite="weather_icons:14"/);
+  assert.match(s,/id="px-icon-weather_icons"/);
+  assert.equal((s.match(/id="px-icon-weather_icons"/g)||[]).length,1);
+  assert.match(s,/px-scene-clip/);
+  const storm=renderPixelScene({day:true,code:99,rainAmount:3,time:'2026-11-29T12:00',utcOffsetSeconds:32400},7,true);
+  for(const term of ['data-sprite="hail_particles:','data-sprite="lightning:2"','data-sprite="rain_splash:','class="px-frame"'])assert.ok(storm.includes(term),term);
+  const still=renderPixelScene({day:true,code:61,rainAmount:1},5,false);
+  assert.doesNotMatch(still,/animation-delay|class="px-/);
+  assert.match(still,/data-sprite="rain_particles:/);
 });
