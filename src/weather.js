@@ -14,7 +14,7 @@ async function getAir(params,fetcher){
     const url=new URL(airQuality);
     url.search=new URLSearchParams({...params,current:'pm10,pm2_5'}).toString();
     const v=(await fetchJSON(url,fetcher,5000))?.current;
-    return v?{pm10:number(v.pm10),pm25:number(v.pm2_5),time:localTime(v.time)?v.time:''}:null;
+    return v&&(Number.isFinite(v.pm10)||Number.isFinite(v.pm2_5))?{pm10:number(v.pm10),pm25:number(v.pm2_5),time:localTime(v.time)?v.time:''}:null;
   }catch{return null;}
 }
 export function validWeather(w){
