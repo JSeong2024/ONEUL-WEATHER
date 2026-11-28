@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import {parseOptions} from '../src/options.js';
 import {handle} from '../src/index.js';
 import {condition} from '../src/render.js';
+import {moonPhase,renderPixelScene} from '../src/pixel.js';
 const fixture={timezone:'Asia/Seoul',current:{time:'2026-11-28T21:30',temperature_2m:8,relative_humidity_2m:45,apparent_temperature:6,is_day:0,weather_code:0},daily:{time:['2026-11-28','2026-11-29','2026-11-30'],weather_code:[0,3,71],temperature_2m_max:[12,10,5],temperature_2m_min:[-2,-1,-4],precipitation_probability_max:[0,10,80]}};
 const req=(query='',path='/weather.svg')=>new Request('https://example.test'+path+(query?'?'+query:''));
 const stub=async url=>{if(url.hostname==='air-quality-api.open-meteo.com')return Response.json({current:{time:fixture.current.time,pm10:15,pm2_5:8}});assert.equal(url.hostname,'api.open-meteo.com');assert.equal(url.searchParams.get('timezone'),'auto');return Response.json(fixture);};
 const opts={fetcher:stub,cache:null};
-test('coordinates, defaults, rounding and zero',()=>{assert.deepEqual(parseOptions(new URLSearchParams('lat=0&lon=-122.12345')),{lat:0,lon:-122.123,name:'0.000, -122.123',lang:'en',unit:'c',theme:'auto',animated:true});});
+test('coordinates, defaults, rounding and zero',()=>{assert.deepEqual(parseOptions(new URLSearchParams('lat=0&lon=-122.12345')),{lat:0,lon:-122.123,name:'0.000, -122.123',lang:'en',unit:'c',theme:'auto',animated:true,style:'classic'});});
 for(const q of ['','lat=&lon=1','lat=91&lon=0','lat=0&lon=181','lat=NaN&lon=1','lat=0&lon=0&lang=xx','lat=0&lat=1&lon=0','lat=0&lon=0&x=1','lat=0&lon=0&name=%00'])test('reject '+q,async()=>assert.equal((await handle(req(q),null,opts)).status,400));
 test('localized SVG and escaping',async()=>{const r=await handle(req('lat=36.6&lon=127.5&lang=ko&name=%3Cscript%3E&unit=f&theme=dark'),null,opts);const s=await r.text();assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/image\/svg/);assert.match(s,/46\.4°F/);assert.match(s,/체감온도/);assert.match(s,/&lt;script&gt;/);assert.doesNotMatch(s,/<script>/);});
 test('night, auto theme and unknown WMO',async()=>{const r=await handle(req('lat=0&lon=0'),null,opts);assert.match(await r.text(),/prefers-color-scheme:dark/);assert.equal(condition(999),-1);assert.equal(condition(86),6);});
@@ -39,3 +40,38 @@ test('extended forecast and optional air quality',async()=>{
 });
 test('air quality failure preserves weather',async()=>{const r=await handle(req('lat=0&lon=0'),null,{fetcher:async u=>u.hostname==='air-quality-api.open-meteo.com'?new Response('',{status:503}):stub(u),cache:null});assert.equal(r.status,200);assert.match(await r.text(),/8\.0°C/);});
 test('invalid animation option',async()=>assert.equal((await handle(req('lat=0&lon=0&animated=yes'),null,opts)).status,400));
+
+test('pixel and classic styles retain all weather metrics',async()=>{
+  const pixel=await handle(req('lat=0&lon=0&style=pixel&lang=ko'),null,opts);
+  const classic=await handle(req('lat=0&lon=0&style=classic&lang=ko'),null,opts);
+  assert.equal(pixel.status,200);assert.equal(classic.status,200);
+  const p=await pixel.text(),c=await classic.text();
+  assert.match(p,/data-style="pixel"/);assert.match(p,/height="604"/);
+  assert.doesNotMatch(c,/data-style="pixel"/);
+  assert.match(c,/height="448"/);
+  for(const term of ['8.0°C','습도','미세먼지','시간별 예보','기상 데이터 시각']){assert.ok(p.includes(term));assert.ok(c.includes(term));}
+});
+test('pixel scenes react to weather with bounded deterministic particles',()=>{
+  const w={day:true,time:'2026-11-29T01:00',utcOffsetSeconds:32400,rainAmount:2,code:61};
+  const rain=renderPixelScene(w,5,true);
+  assert.equal(rain,renderPixelScene(w,5,true));assert.match(rain,/class="px-rain"/);
+  assert.ok((rain.match(/class="px-rain"/g)??[]).length<=54);
+  assert.match(renderPixelScene({...w,code:71,snowAmount:1},6,true),/class="px-snow"/);
+  assert.match(renderPixelScene({...w,code:96},7,true),/class="px-hail"/);
+  assert.match(renderPixelScene({...w,code:95},7,true),/class="px-bolt"/);
+  assert.match(renderPixelScene(w,3,true),/class="px-fog"/);
+  assert.doesNotMatch(renderPixelScene(w,5,false),/animation-delay|class="px-/);
+});
+test('lunar phase uses the supplied UTC offset',()=>{
+  const phase=moonPhase('2000-01-07T03:14',32400);
+  assert.ok(phase<0.00001);
+  assert.ok(Math.abs(moonPhase('2000-01-21T12:36',0)-.5)<.001);
+  assert.equal(moonPhase('invalid'),null);
+  assert.equal(moonPhase('2026-11-29T01:00',null),null);
+  assert.match(renderPixelScene({day:false,time:'2026-11-29T01:00',utcOffsetSeconds:32400,code:0},0,true),/data-moon-phase=/);
+});
+test('pixel static option and validation',async()=>{
+  const r=await handle(req('lat=0&lon=0&style=pixel&animated=false'),null,opts);
+  assert.equal(r.status,200);assert.doesNotMatch(await r.text(),/@keyframes/);
+  assert.equal((await handle(req('lat=0&lon=0&style=unknown'),null,opts)).status,400);
+});
