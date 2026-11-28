@@ -43,7 +43,8 @@ export function widgetURL(endpoint,values){
   if(base.protocol!=='https:'&&!(base.protocol==='http:'&&['localhost','127.0.0.1'].includes(base.hostname)))throw Error('Use an HTTPS Worker URL.');
   if(base.username||base.password)throw Error('Do not include credentials in the URL.');
   const point=coordinates(values.lat,values.lon),url=new URL('/weather.svg',base.origin);
-  for(const key of ['lat','lon','name','lang','unit','theme','animated','style','scene','eclipse']){
+  for(const key of ['lat','lon','name','lang','unit','theme','animated','style','scene','eclipse','layout','days','hours','sections','motion','bg','fg','accent']){
+    if(['bg','fg','accent'].includes(key)&&values.theme!=='custom')continue;
     const v=key==='lat'||key==='lon'?String(point[key]):key==='name'?displayName(values.name):String(values[key]??'');
     if(v)url.searchParams.set(key,v);
   }
