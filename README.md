@@ -73,7 +73,15 @@ Endpoint: `GET /weather.svg`
 
 Coordinates are rounded to three decimal places. Long display names may be abbreviated in the image. The automatic theme follows the rendering environment's color-scheme preference; use an explicit theme if needed.
 
-A browser-based [widget configurator](docs/index.html) is included. Serve the `docs` directory locally or publish it through GitHub Pages. Enter the deployed Worker URL to generate the Markdown snippet and preview the widget.
+## Location and widget configurator
+
+Open the [widget configurator](docs/index.html) through a local web server or GitHub Pages. Search for a place by name, optionally select a country or territory, and filter the returned results by administrative area. Search results include coordinates and time zone where available. Location search uses the [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) and GeoNames data; coverage varies by location and language.
+
+Alternatively, select a point on the interactive map, use the browser's location permission, or enter coordinates manually. The map loads on demand using Leaflet and OpenStreetMap tiles. Map and device selections provide coordinates, not reverse geocoding. Coordinates are rounded to three decimal places; the display label is editable.
+
+Device location is requested only on user action and requires HTTPS or localhost. The configurator does not persist location settings. Search queries are sent to Open-Meteo, and map requests are sent to the map provider when the map is opened. The generated widget URL contains coordinates; publishing it in a public README makes those coordinates public.
+
+Search and selection do not require a Worker. A deployed Worker URL is required for a live preview and a working custom widget link. The repository's scheduled example remains unchanged. For public deployment, review the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and Open-Meteo terms.
 
 ## Widget styles
 
@@ -114,7 +122,7 @@ The widget displays current temperature and apparent temperature to one decimal 
 
 Weather responses are cached for up to 10 minutes per coordinate at a Workers cache location. Weather and air-quality requests run concurrently. If air quality is unavailable, weather remains visible and the cache lifetime is shortened to one minute. SVG responses normally advertise a five-minute cache lifetime; active eclipses and unavailable air quality use one minute. Conditional requests with a matching ETag receive HTTP 304 without an image body. GitHub's image proxy and weather model update schedules can introduce additional delays. Updates are not guaranteed at fixed intervals.
 
-The service uses modeled weather data rather than measurements from individual buildings or streets. The weather icon or landscape uses CSS animation. Set `animated=false` to disable it; reduced-motion preferences are also respected. Animation support depends on the image viewer. Location-name search is not included in this release. Scheduled runs and image caches can delay updates; a failed weather request leaves the last successful image in place. The public Open-Meteo API is subject to its [terms and usage limits](https://open-meteo.com/en/terms); review them before making an endpoint publicly available. Configure appropriate Cloudflare rate limits for public deployments.
+The service uses modeled weather data rather than measurements from individual buildings or streets. The weather icon or landscape uses CSS animation. Set `animated=false` to disable it; reduced-motion preferences are also respected. Animation support depends on the image viewer. Scheduled runs and image caches can delay updates; a failed weather request leaves the last successful image in place. The public Open-Meteo API is subject to its [terms and usage limits](https://open-meteo.com/en/terms); review them before making an endpoint publicly available. Configure appropriate Cloudflare rate limits for public deployments.
 
 ## Verification
 
