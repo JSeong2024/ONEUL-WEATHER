@@ -100,7 +100,7 @@ test('pixel icon mapping differentiates weather codes and local day/night',()=>{
   assert.equal(pixelIconIndex(0,true),0);assert.equal(pixelIconIndex(0,false),14);
   assert.equal(pixelIconIndex(2,true),2);assert.equal(pixelIconIndex(81),6);
   assert.equal(pixelIconIndex(82),7);assert.equal(pixelIconIndex(99),11);
-  assert.equal(pixelIconIndex(999),-1);assert.equal(Object.keys(spriteLayout).length,13);
+  assert.equal(pixelIconIndex(999),-1);assert.equal(Object.keys(spriteLayout).length,11);
 });
 test('installed sprite pack renders reusable PNG sheets and static icons',{skip:!hasSprites},async()=>{
   const r=await handle(req('lat=0&lon=0&style=pixel'),null,opts);
@@ -110,7 +110,7 @@ test('installed sprite pack renders reusable PNG sheets and static icons',{skip:
   assert.equal((s.match(/id="px-icon-weather_icons"/g)||[]).length,1);
   assert.match(s,/px-scene-clip/);
   const storm=renderPixelScene({day:true,code:99,rainAmount:3,time:'2026-11-29T12:00',utcOffsetSeconds:32400},7,true);
-  for(const term of ['data-sprite="hail_particles:','data-sprite="lightning:2"','data-sprite="rain_splash:','class="px-frame"'])assert.ok(storm.includes(term),term);
+  for(const term of ['data-sprite="hail_particles:','data-sprite="lightning:2"'])assert.ok(storm.includes(term),term);
   const still=renderPixelScene({day:true,code:61,rainAmount:1},5,false);
   assert.doesNotMatch(still,/animation-delay|class="px-/);
   assert.match(still,/data-sprite="rain_particles:/);
@@ -160,4 +160,16 @@ test('error and pixel styles omit unused Classic motion rules',async()=>{
   assert.doesNotMatch(await pixel.text(),/@keyframes spin\{/);
   const classic=await handle(req('lat=0&lon=0&style=classic'),null,opts);
   assert.doesNotMatch(await classic.text(),/@keyframes px-/);
+});
+
+test('water splash and ripple overlays are absent in every weather scene',async()=>{
+  for(const code of [0,1,2,3,45,51,61,71,80,95,96,99,999])for(const day of [true,false])for(const animated of [true,false]){
+    const weather={day,code,time:'2026-11-29T01:00',utcOffsetSeconds:32400,rainAmount:2,snowAmount:1};
+    const svg=renderPixelScene(weather,condition(code),animated);
+    assert.doesNotMatch(svg,/rain_splash|water_ripple|px-frame|px-water/);
+    if(code===61&&animated)assert.match(svg,/class="px-rain"/);
+    if(code===71&&animated)assert.match(svg,/class="px-snow"/);
+  }
+  const r=await handle(req('lat=0&lon=0&style=pixel'),null,opts);
+  assert.equal(r.status,200);assert.doesNotMatch(await r.text(),/rain_splash|water_ripple|px-frame|px-water/);
 });
