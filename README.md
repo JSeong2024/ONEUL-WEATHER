@@ -105,3 +105,11 @@ The source code is distributed under the [MIT License](LICENSE). Weather data is
   <img src="https://raw.githubusercontent.com/JSeong2024/oneul/main/.github/assets/logo_ONEUL_01.png"
        width="10%" alt="ONEUL">
 </p>
+
+### Pixel Animation System (v0.3.2)
+
+Pixel scenes use separate PNG sprite sheets for celestial objects, atmospheric and precipitation particles, lightning, water effects and weather icons. Current, hourly and daily forecast icons use the same pixel-art style. Each required sprite sheet is embedded once in the SVG and reused.
+
+Place the 12 backgrounds and 13 animation sheets under `assets/pixel/`. Run `npm run verify:assets` to validate the complete pack. If all animation sheets are absent, the previous renderer remains available; an incomplete pack fails validation. The `animated=false` setting displays static frames. Reduced-motion preferences are also respected.
+
+Dust is a visual preview, not an observed yellow-dust alert. Lunar phase is approximate; eclipse detection is not included in this release.
