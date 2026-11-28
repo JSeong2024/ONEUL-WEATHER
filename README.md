@@ -100,9 +100,9 @@ The dust scene is a visual preview (`style=pixel&scene=dust`), not a yellow-dust
 
 ### Pixel Animation System (v0.3.2)
 
-Pixel scenes use separate PNG sprite sheets for celestial objects, atmospheric and precipitation particles, lightning, water effects and weather icons. Current, hourly and daily forecast icons use the same pixel-art style. Each required sprite sheet is embedded once in the SVG and reused.
+Pixel scenes use separate PNG sprite sheets for celestial objects, atmospheric and precipitation particles, lightning and weather icons. Current, hourly and daily forecast icons use the same pixel-art style. Each required sprite sheet is embedded once in the SVG and reused. Water surfaces remain part of the static landscape; splash and ripple overlays are not rendered.
 
-Place the 12 backgrounds and 13 animation sheets under `assets/pixel/`. Run `npm run verify:assets` to validate the complete pack. If all animation sheets are absent, the previous renderer remains available; an incomplete pack fails validation. The `animated=false` setting displays static frames. Reduced-motion preferences are also respected.
+Place the 12 backgrounds and 11 animation sheets under `assets/pixel/`. Run `npm run verify:assets` to validate the complete pack. If all animation sheets are absent, the previous renderer remains available; an incomplete pack fails validation. The `animated=false` setting displays static frames. Reduced-motion preferences are also respected.
 
 Dust is a visual preview, not an observed yellow-dust alert.
 
@@ -126,7 +126,7 @@ The service uses modeled weather data rather than measurements from individual b
 
 ## Verification
 
-GitHub Actions validates all 30 PNG files, prepares the embedded assets once per job, and runs the regression suite before publishing. The refresh script reuses the astronomy calculation for both language variants and skips unchanged files. Run `npm run verify:assets` and `node --test` to reproduce the checks after installing dependencies.
+GitHub Actions validates all 28 PNG files, prepares the embedded assets once per job, and runs the regression suite before publishing. The refresh script reuses the astronomy calculation for both language variants and skips unchanged files. Run `npm run verify:assets` and `node --test` to reproduce the checks after installing dependencies.
 
 ## License
 
