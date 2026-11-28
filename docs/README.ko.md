@@ -30,7 +30,7 @@ npm run deploy
 README의 이미지 주소에 Worker 주소와 지역 좌표를 지정합니다. 다음 예시의 `YOUR-WORKER.example.com`은 배포한 Worker의 호스트 이름으로 변경해야 합니다.
 
 ```markdown
-![날씨](https://YOUR-WORKER.example.com/weather.svg?lat=36.637&lon=127.48&name=%EC%84%9C%EC%9B%90%EA%B5%AC&lang=ko)
+![날씨](https://YOUR-WORKER.example.com/weather.svg?lat=36.625&lon=127.461&name=청주시%20서원구&lang=ko&unit=c&theme=auto)
 ```
 
 지역명은 화면에 표시되는 이름이며, 실제 기상 데이터는 위도와 경도를 기준으로 조회합니다. 예시의 좌표는 참고용입니다.
