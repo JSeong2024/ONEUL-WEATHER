@@ -15,11 +15,25 @@ export function condition(code) {
   if ([95,96,99].includes(code)) return 7;
   return -1;
 }
-function icon(code, day=true) {
+function icon(code, day=true, motion=false, intensity=0) {
   const k=condition(code);
   const sun='<circle cx="32" cy="30" r="13" fill="#F5B942"/><path d="M32 8v6m0 32v6M10 30h6m32 0h6M16 14l5 5m22 22 5 5m0-32-5 5M21 41l-5 5" stroke="#F5B942" stroke-width="3" stroke-linecap="round"/>';
   const moon='<path d="M39 10a22 22 0 1 0 15 32A22 22 0 0 1 39 10Z" fill="#E9C56E"/>';
   const cloud='<path d="M17 44a10 10 0 0 1 1-20 15 15 0 0 1 28 3 9 9 0 1 1 3 17Z" fill="#A9BDD4" stroke="#7792B0"/>';
+  if(motion && k>=0){
+    if(k===0)return day?'<g class="sun-spin">'+sun+'</g>':moon+'<circle class="star" cx="50" cy="14" r="2" fill="#E9C56E"/><circle class="star" cx="15" cy="9" r="1.6" fill="#E9C56E"/>';
+    if(k===1)return '<g transform="translate(-5 -6) scale(.8)">'+(day?sun:moon)+'</g><g transform="translate(6 7)"><g class="cloud-drift">'+cloud+'</g></g>';
+    if(k===2)return '<g class="cloud-drift">'+cloud+'</g>';
+    if(k===3)return cloud+'<g class="fog-drift" stroke="#92A6BA" stroke-width="3" stroke-linecap="round"><path d="M12 49h40M18 55h30"/></g>';
+    const snow=k===6, hail=code===96||code===99, storm=k===7;
+    const count=Math.max(3,Math.min(7,3+Math.ceil(Math.max(0,intensity)*2)));
+    const particles=Array.from({length:count},(_,i)=>{
+      const x=15+i*32/(count-1), delay=-(i*0.23).toFixed(2), duration=snow?2.4+i*.11:code>=80&&code<=82?.65:1.05;
+      const mark=snow?'<circle r="2.3" fill="#8EBBDF"/>':hail?'<circle r="2.7" fill="#B9DDF0" stroke="#729BB9"/>':'<path d="M0 0l-3 7" stroke="#65A9E8" stroke-width="2.5" stroke-linecap="round"/>';
+      return '<g transform="translate('+x+' 44)"><g class="'+(snow?'snow-fall':'rain-fall')+'" style="animation-delay:'+delay+'s;animation-duration:'+duration+'s">'+mark+'</g></g>';
+    }).join('');
+    return '<g class="cloud-drift">'+cloud+'</g><g clip-path="url(#precip-clip)">'+particles+'</g>'+(storm?'<path class="bolt" d="M34 42l-9 10h8l-4 10 15-15h-9l4-5Z" fill="#F5B942"/>':'');
+  }
   if(k===0) return day?sun:moon;
   if(k===1) return '<g transform="translate(-5 -6) scale(.8)">'+(day?sun:moon)+'</g><g transform="translate(6 7)">'+cloud+'</g>';
   if(k===2) return cloud;
@@ -30,19 +44,25 @@ function icon(code, day=true) {
   return '<text x="32" y="40" text-anchor="middle" class="muted" font-size="26">—</text>';
 }
 function short(s,n){return [...s].length>n?[...s].slice(0,n-1).join('')+'…':s;}
-function temp(v,unit){return v===null?'—':`${Math.round(unit==='f'?v*9/5+32:v)}°`;}
+function temp(v,unit,decimal=false){if(!Number.isFinite(v))return '—';const n=unit==='f'?v*9/5+32:v;return `${decimal?n.toFixed(1):Math.round(n)}°`;}
 function percent(v){return v===null?'—':`${Math.round(v)}%`;}
+const motionCss='.sun-spin{transform-origin:32px 30px;animation:spin 24s linear infinite}.cloud-drift{animation:drift 4s ease-in-out infinite alternate}.fog-drift{animation:drift 3s ease-in-out infinite alternate}.rain-fall{animation:rain 1s linear infinite}.snow-fall{animation:snow 2.4s linear infinite}.star{animation:twinkle 3s ease-in-out infinite}.bolt{animation:bolt 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@keyframes drift{from{transform:translateX(-2px)}to{transform:translateX(3px)}}@keyframes rain{0%{transform:translate(0,-4px);opacity:0}20%{opacity:1}85%{opacity:1}100%{transform:translate(-4px,18px);opacity:0}}@keyframes snow{0%{transform:translate(0,-3px);opacity:0}20%{opacity:1}50%{transform:translate(4px,8px)}90%{opacity:1}100%{transform:translate(-2px,18px);opacity:0}}@keyframes twinkle{50%{opacity:.35}}@keyframes bolt{0%,82%,100%{opacity:.35}85%,92%{opacity:1}}@media(prefers-reduced-motion:reduce){.sun-spin,.cloud-drift,.fog-drift,.rain-fall,.snow-fall,.star,.bolt{animation:none!important}}';
 function frame(o,body,title,height=248){
   const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254'};
   const p=o.theme==='dark'?dark:light;
   const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}" role="img" aria-labelledby="title"><title id="title">${escapeXml(title)}</title><style>text{font-family:Arial,'Noto Sans CJK KR','Noto Sans CJK JP',sans-serif}${css(p)}${o.theme==='auto'?`@media(prefers-color-scheme:dark){${css(dark)}}`:''}</style><rect class="bg" x=".5" y=".5" width="479" height="${height-1}" rx="12"/>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}" role="img" aria-labelledby="title"><title id="title">${escapeXml(title)}</title><style>text{font-family:Arial,'Noto Sans CJK KR','Noto Sans CJK JP',sans-serif}${css(p)}${o.theme==='auto'?`@media(prefers-color-scheme:dark){${css(dark)}}`:''}${o.animated?motionCss:''}</style><defs><clipPath id="precip-clip"><rect x="8" y="43" width="48" height="23"/></clipPath></defs><rect class="bg" x=".5" y=".5" width="479" height="${height-1}" rx="12"/>${body}</svg>`;
 }
 export function renderWeather(o,w){
   const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
-  const title=`${o.name}: ${t(w.temperature)}${o.unit.toUpperCase()}, ${label(w.code)}`;
+  const title=`${o.name}: ${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}, ${label(w.code)}`;
   const dayCells=w.days.map((d,i)=>{const x=20+i*150;const name=i===0?l.today:i===1?l.tomorrow:o.lang==='ko'&&d.date?`${Number(d.date.slice(5,7))}월 ${Number(d.date.slice(8,10))}일`:d.date.slice(5);return `<g transform="translate(${x} 157)"><text class="muted" x="0" y="11" font-size="12">${escapeXml(name)}</text><g transform="translate(-2 15) scale(.55)">${icon(d.code)}</g><text x="41" y="38" font-size="15" font-weight="600">${t(d.high)} / ${t(d.low)}</text></g>`;}).join('');
-  const body=`<text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted">ONEUL WEATHER</text><text x="20" y="49" font-size="18" font-weight="600">${escapeXml(short(o.name,24))}</text><g transform="translate(17 59) scale(1.15)">${icon(w.code,w.day)}</g><text x="100" y="100" font-size="35" font-weight="700">${t(w.temperature)}${o.unit.toUpperCase()}</text><text x="102" y="122" font-size="14" class="muted">${escapeXml(label(w.code))}</text><text x="265" y="76" font-size="12" class="muted">${l.feels}</text><text x="460" y="76" text-anchor="end" font-size="13">${t(w.apparent)}</text><text x="265" y="98" font-size="12" class="muted">${l.humidity}</text><text x="460" y="98" text-anchor="end" font-size="13">${percent(w.humidity)}</text><text x="265" y="120" font-size="11" class="muted">${l.rain}</text><text x="460" y="120" text-anchor="end" font-size="13">${percent(w.days[0].rain)}</text><path class="line" d="M20 140H460M20 210H460"/>${dayCells}<text x="20" y="229" font-size="10" class="muted">Open-Meteo</text><text x="460" y="229" text-anchor="end" font-size="10" class="muted">${l.updated}: ${escapeXml(w.time.replace('T',' '))}</text><text x="460" y="241" text-anchor="end" font-size="9" class="muted">${escapeXml(short(w.timezone,40))}</text>`;
-  return frame(o,body,title);
+  const extraLabels={en:['Wind','UV index','PM10','PM2.5','Sunrise / sunset','Hourly forecast','Wind direction'],ko:['풍속','자외선지수','미세먼지','초미세먼지','일출 / 일몰','시간별 예보','풍향'],ja:['風速','UV指数','PM10','PM2.5','日の出 / 日の入り','時間別予報','風向']}[o.lang];
+  const num=(v,suffix='',digits=1)=>Number.isFinite(v)?v.toFixed(digits)+suffix:'—';
+  const metrics=[[extraLabels[0],num(w.wind,' m/s')],[extraLabels[6],num(w.direction,'°',0)],[extraLabels[1],num(w.uv)],[extraLabels[2],num(w.air?.pm10,' µg/m³')],[extraLabels[3],num(w.air?.pm25,' µg/m³')],[extraLabels[4],(w.sunrise??'—')+' / '+(w.sunset??'—')]];
+  const metricCells=metrics.map(([k,v],i)=>{const x=20+(i%3)*150,y=230+Math.floor(i/3)*38;return '<text x="'+x+'" y="'+y+'" class="muted" font-size="10">'+escapeXml(k)+'</text><text x="'+x+'" y="'+(y+16)+'" font-size="13" font-weight="600">'+escapeXml(v)+'</text>';}).join('');
+  const hourly=(w.hours??[]).map((h,i)=>{const x=20+i*75;return '<g transform="translate('+x+' 335)"><text x="30" y="0" text-anchor="middle" class="muted" font-size="11">'+escapeXml(h.time.slice(11,16))+'</text><g transform="translate(17 6) scale(.42)">'+icon(h.code,h.day)+'</g><text x="30" y="46" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text><text x="30" y="61" text-anchor="middle" class="muted" font-size="10">'+percent(h.rain)+'</text></g>';}).join('');
+  const body=`<text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted">ONEUL WEATHER</text><text x="20" y="49" font-size="18" font-weight="600">${escapeXml(short(o.name,24))}</text><g transform="translate(17 59) scale(1.15)">${icon(w.code,w.day,o.animated,Math.max(w.rainAmount??0,w.showers??0,w.snowAmount??0))}</g><text x="100" y="100" font-size="31" font-weight="700">${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}</text><text x="102" y="122" font-size="14" class="muted">${escapeXml(label(w.code))}</text><text x="265" y="76" font-size="12" class="muted">${l.feels}</text><text x="460" y="76" text-anchor="end" font-size="13">${temp(w.apparent,o.unit,true)}</text><text x="265" y="98" font-size="12" class="muted">${l.humidity}</text><text x="460" y="98" text-anchor="end" font-size="13">${percent(w.humidity)}</text><text x="265" y="120" font-size="11" class="muted">${l.rain}</text><text x="460" y="120" text-anchor="end" font-size="13">${percent(w.days[0].rain)}</text><path class="line" d="M20 140H460M20 210H460"/>${dayCells}${metricCells}<path class="line" d="M20 300H460M20 410H460"/><text x="20" y="318" class="muted" font-size="12">${extraLabels[5]}</text>${hourly}<text x="20" y="428" font-size="9" class="muted">Open-Meteo · CAMS ENSEMBLE</text><text x="460" y="428" text-anchor="end" font-size="10" class="muted">${l.updated}: ${escapeXml(w.time.replace('T',' '))}</text><text x="460" y="441" text-anchor="end" font-size="9" class="muted">${escapeXml(short(w.timezone,40))}</text>`;
+  return frame(o,body,title,448);
 }
 export function renderError(o){const message=labels[o.lang].error;return frame(o,`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text><text x="20" y="58" font-size="17">${escapeXml(short(o.name,24))}</text><text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
