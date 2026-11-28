@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseOptions} from '../src/options.js';
+import {renderWeather} from '../src/render.js';
+import {getWeather,validWeather} from '../src/weather.js';
+import {widgetURL} from '../docs/location.js';
+const options=q=>parseOptions(new URLSearchParams('lat=36.625&lon=127.461&lang=ko&eclipse=off&'+q));
+const dates=Array.from({length:7},(_,i)=>'2026-12-0'+(i+1));
+const times=Array.from({length:24},(_,i)=>dates[0]+'T'+String(i).padStart(2,'0')+':00');
+const w={temperature:8,apparent:6,humidity:45,day:true,code:0,time:times[0],timezone:'Asia/Seoul',utcOffsetSeconds:32400,days:dates.map(date=>({date,code:0,high:12,low:1,rain:0})),hours:times.map(time=>({time,temperature:8,code:0,rain:0,day:true})),wind:2,direction:45,uv:1,air:{pm10:10,pm25:5}};
+const render=q=>renderWeather(options(q),w,new Date('2026-12-01T00:00:00Z'));
+const height=svg=>Number(svg.match(/<svg[^>]* height="(\d+)"/)[1]);
+test('layout presets preserve standard sizing and support extended forecasts',()=>{
+  const compact=render('layout=compact'),standard=render('layout=standard'),extended=render('layout=extended');
+  assert.equal(height(standard),448);assert.equal(height(compact),178);assert.equal(height(extended),810);
+  assert.doesNotMatch(compact,/시간별 예보|미세먼지|내일/);
+  assert.match(standard,/12월 3일/);assert.doesNotMatch(standard,/12월 4일|>06:00</);
+  assert.match(extended,/12월 7일/);assert.match(extended,/>23:00</);
+  assert.equal(height(render('layout=standard&style=pixel')),604);
+});
+test('explicit sections and forecast lengths override presets',()=>{
+  assert.match(render('layout=compact&days=5'),/12월 5일/);
+  const svg=render('layout=extended&days=5&hours=12&sections=daily,hourly');
+  assert.match(svg,/12월 5일/);assert.doesNotMatch(svg,/12월 6일|체감온도|미세먼지|>12:00</);
+  assert.match(svg,/>11:00</);assert.match(svg,/Open-Meteo/);
+  assert.equal(height(render('sections=none')),178);
+  assert.doesNotMatch(render('days=0&hours=0'),/내일|시간별 예보/);
+});
+test('custom palette and per-group motion use validated values',()=>{
+  const svg=render('style=pixel&theme=custom&bg=%23112233&fg=%23FFFFFF&accent=%23ABCDEF&motion=clouds');
+  assert.match(svg,/\.bg\{fill:#112233;stroke:#ABCDEF/);
+  assert.match(svg,/\.accent\{fill:#ABCDEF/);
+  assert.match(svg,/\.px-star,\.star,\.sun-spin,\.px-rain/);
+  assert.doesNotMatch(render('animated=false&motion=none'),/@keyframes/);
+  for(const query of ['bg=red','fg=%23fff','accent=%23FFFFFF%3Cscript%3E','layout=large','days=4','hours=48','sections=invalid','motion=clouds,clouds'])assert.throws(()=>options(query));
+});
+test('provider and cache support seven days and 24 hours',async()=>{
+  const data={timezone:'Asia/Seoul',current:{time:times[0],temperature_2m:8,is_day:1,weather_code:0},daily:{time:dates,weather_code:dates.map(()=>0)},hourly:{time:times,temperature_2m:times.map(()=>8),weather_code:times.map(()=>0)}};
+  const fetcher=async url=>{if(url.hostname.startsWith('air-quality'))return Response.json({current:{pm10:10}});assert.equal(url.searchParams.get('forecast_days'),'7');return Response.json(data);};
+  const result=await getWeather(options('layout=extended'),fetcher);
+  assert.equal(result.days.length,7);assert.equal(result.hours.length,24);assert.equal(validWeather(result),true);
+});
+test('configurator serializes all customization options safely',()=>{
+  const url=widgetURL('https://example.workers.dev',{lat:0,lon:0,layout:'extended',days:7,hours:24,sections:'daily,hourly',motion:'none',theme:'custom',bg:'#112233',fg:'#ffffff',accent:'#aabbcc'});
+  assert.equal(url.searchParams.get('sections'),'daily,hourly');assert.equal(url.searchParams.get('motion'),'none');assert.equal(url.searchParams.get('bg'),'#112233');
+  assert.equal(widgetURL('https://example.workers.dev',{lat:0,lon:0,theme:'dark',bg:'#ffffff'}).searchParams.has('bg'),false);
+});
