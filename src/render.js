@@ -1,0 +1,48 @@
+export const escapeXml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+const labels = {
+  en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
+  ko:{feels:'체감온도',humidity:'습도',rain:'강수확률 (일 최대)',today:'오늘',tomorrow:'내일',updated:'기상 데이터 시각',unknown:'정보 없음',error:'날씨 정보를 불러올 수 없습니다.',conditions:['맑음','구름 조금','흐림','안개','이슬비','비','눈','뇌우']},
+  ja:{feels:'体感温度',humidity:'湿度',rain:'降水確率（日最大）',today:'今日',tomorrow:'明日',updated:'データ時刻',unknown:'不明',error:'気象情報を取得できません。',conditions:['晴れ','晴れ時々曇り','曇り','霧','霧雨','雨','雪','雷雨']}
+};
+export function condition(code) {
+  if (code===0) return 0;
+  if ([1,2].includes(code)) return 1;
+  if (code===3) return 2;
+  if ([45,48].includes(code)) return 3;
+  if ([51,53,55,56,57].includes(code)) return 4;
+  if ([61,63,65,66,67,80,81,82].includes(code)) return 5;
+  if ([71,73,75,77,85,86].includes(code)) return 6;
+  if ([95,96,99].includes(code)) return 7;
+  return -1;
+}
+function icon(code, day=true) {
+  const k=condition(code);
+  const sun='<circle cx="32" cy="30" r="13" fill="#F5B942"/><path d="M32 8v6m0 32v6M10 30h6m32 0h6M16 14l5 5m22 22 5 5m0-32-5 5M21 41l-5 5" stroke="#F5B942" stroke-width="3" stroke-linecap="round"/>';
+  const moon='<path d="M39 10a22 22 0 1 0 15 32A22 22 0 0 1 39 10Z" fill="#E9C56E"/>';
+  const cloud='<path d="M17 44a10 10 0 0 1 1-20 15 15 0 0 1 28 3 9 9 0 1 1 3 17Z" fill="#A9BDD4" stroke="#7792B0"/>';
+  if(k===0) return day?sun:moon;
+  if(k===1) return '<g transform="translate(-5 -6) scale(.8)">'+(day?sun:moon)+'</g><g transform="translate(6 7)">'+cloud+'</g>';
+  if(k===2) return cloud;
+  if(k===3) return cloud+'<path d="M12 49h40M18 55h30" stroke="#92A6BA" stroke-width="3" stroke-linecap="round"/>';
+  if(k===4||k===5) return cloud+'<path d="M20 49l-3 7m16-7-3 7m16-7-3 7" stroke="#65A9E8" stroke-width="3" stroke-linecap="round"/>';
+  if(k===6) return cloud+'<g fill="#9BC6E8"><circle cx="20" cy="53" r="3"/><circle cx="33" cy="57" r="3"/><circle cx="46" cy="53" r="3"/></g>';
+  if(k===7) return cloud+'<path d="M34 42l-9 10h8l-4 10 15-15h-9l4-5Z" fill="#F5B942"/>';
+  return '<text x="32" y="40" text-anchor="middle" class="muted" font-size="26">—</text>';
+}
+function short(s,n){return [...s].length>n?[...s].slice(0,n-1).join('')+'…':s;}
+function temp(v,unit){return v===null?'—':`${Math.round(unit==='f'?v*9/5+32:v)}°`;}
+function percent(v){return v===null?'—':`${Math.round(v)}%`;}
+function frame(o,body,title,height=248){
+  const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254'};
+  const p=o.theme==='dark'?dark:light;
+  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}" role="img" aria-labelledby="title"><title id="title">${escapeXml(title)}</title><style>text{font-family:Arial,'Noto Sans CJK KR','Noto Sans CJK JP',sans-serif}${css(p)}${o.theme==='auto'?`@media(prefers-color-scheme:dark){${css(dark)}}`:''}</style><rect class="bg" x=".5" y=".5" width="479" height="${height-1}" rx="12"/>${body}</svg>`;
+}
+export function renderWeather(o,w){
+  const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
+  const title=`${o.name}: ${t(w.temperature)}${o.unit.toUpperCase()}, ${label(w.code)}`;
+  const dayCells=w.days.map((d,i)=>{const x=20+i*150;const name=i===0?l.today:i===1?l.tomorrow:d.date.slice(5);return `<g transform="translate(${x} 157)"><text class="muted" x="0" y="11" font-size="12">${escapeXml(name)}</text><g transform="translate(-2 15) scale(.55)">${icon(d.code)}</g><text x="41" y="38" font-size="15" font-weight="600">${t(d.high)} / ${t(d.low)}</text></g>`;}).join('');
+  const body=`<text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted">ONEUL WEATHER</text><text x="20" y="49" font-size="18" font-weight="600">${escapeXml(short(o.name,24))}</text><g transform="translate(17 59) scale(1.15)">${icon(w.code,w.day)}</g><text x="100" y="100" font-size="35" font-weight="700">${t(w.temperature)}${o.unit.toUpperCase()}</text><text x="102" y="122" font-size="14" class="muted">${escapeXml(label(w.code))}</text><text x="265" y="76" font-size="12" class="muted">${l.feels}</text><text x="460" y="76" text-anchor="end" font-size="13">${t(w.apparent)}</text><text x="265" y="98" font-size="12" class="muted">${l.humidity}</text><text x="460" y="98" text-anchor="end" font-size="13">${percent(w.humidity)}</text><text x="265" y="120" font-size="11" class="muted">${l.rain}</text><text x="460" y="120" text-anchor="end" font-size="13">${percent(w.days[0].rain)}</text><path class="line" d="M20 140H460M20 210H460"/>${dayCells}<text x="20" y="229" font-size="10" class="muted">Open-Meteo</text><text x="460" y="229" text-anchor="end" font-size="10" class="muted">${l.updated}: ${escapeXml(w.time.replace('T',' '))}</text><text x="460" y="241" text-anchor="end" font-size="9" class="muted">${escapeXml(short(w.timezone,40))}</text>`;
+  return frame(o,body,title);
+}
+export function renderError(o){const message=labels[o.lang].error;return frame(o,`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text><text x="20" y="58" font-size="17">${escapeXml(short(o.name,24))}</text><text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
