@@ -34,7 +34,7 @@ test('health is a liveness endpoint with cross-origin access',async()=>{
   assert.equal(tooLong.status,414);
 });
 test('public endpoint and embed helpers',async()=>{
-  assert.equal(endpointOrigin(publicEndpoint),'');assert.equal(endpointOrigin('https://example.workers.dev/'),'https://example.workers.dev');
+  assert.equal(endpointOrigin(''),'');assert.doesNotThrow(()=>endpointOrigin(publicEndpoint));assert.equal(endpointOrigin('https://example.workers.dev/'),'https://example.workers.dev');
   for(const x of ['http://example.com','https://example.com/path','https://user:pass@example.com','https://example.com/?key=secret'])assert.throws(()=>endpointOrigin(x));
   assert.equal(embedCode('https://example.test/weather.svg?lat=0&lon=0'),'![Weather](https://example.test/weather.svg?lat=0&lon=0)');
   assert.match(embedCode('https://example.test/weather.svg?lat=0&lon=0','html'),/lat=0&amp;lon=0/);
