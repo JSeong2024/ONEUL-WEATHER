@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseOptions} from '../src/options.js';
+import {handle} from '../src/index.js';
+import {condition} from '../src/render.js';
+const fixture={timezone:'Asia/Seoul',current:{time:'2026-11-28T21:30',temperature_2m:8,relative_humidity_2m:45,apparent_temperature:6,is_day:0,weather_code:0},daily:{time:['2026-11-28','2026-11-29','2026-11-30'],weather_code:[0,3,71],temperature_2m_max:[12,10,5],temperature_2m_min:[-2,-1,-4],precipitation_probability_max:[0,10,80]}};
+const req=(query='',path='/weather.svg')=>new Request('https://example.test'+path+(query?'?'+query:''));
+const stub=async url=>{assert.equal(url.hostname,'api.open-meteo.com');assert.equal(url.searchParams.get('timezone'),'auto');return Response.json(fixture);};
+const opts={fetcher:stub,cache:null};
+test('coordinates, defaults, rounding and zero',()=>{assert.deepEqual(parseOptions(new URLSearchParams('lat=0&lon=-122.12345')),{lat:0,lon:-122.123,name:'0.000, -122.123',lang:'en',unit:'c',theme:'auto'});});
+for(const q of ['','lat=&lon=1','lat=91&lon=0','lat=0&lon=181','lat=NaN&lon=1','lat=0&lon=0&lang=xx','lat=0&lat=1&lon=0','lat=0&lon=0&x=1','lat=0&lon=0&name=%00'])test('reject '+q,async()=>assert.equal((await handle(req(q),null,opts)).status,400));
+test('localized SVG and escaping',async()=>{const r=await handle(req('lat=36.6&lon=127.5&lang=ko&name=%3Cscript%3E&unit=f&theme=dark'),null,opts);const s=await r.text();assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/image\/svg/);assert.match(s,/46°F/);assert.match(s,/체감온도/);assert.match(s,/&lt;script&gt;/);assert.doesNotMatch(s,/<script>/);});
+test('night, auto theme and unknown WMO',async()=>{const r=await handle(req('lat=0&lon=0'),null,opts);assert.match(await r.text(),/prefers-color-scheme:dark/);assert.equal(condition(999),-1);assert.equal(condition(86),6);});
+test('provider outage is not cached',async()=>{const r=await handle(req('lat=0&lon=0'),null,{fetcher:async()=>new Response('',{status:429}),cache:null});assert.equal(r.status,503);assert.equal(r.headers.get('cache-control'),'no-store');});
+test('data cache shared across display options',async()=>{let calls=0;const store=new Map(),cache={match:async k=>store.get(k.url)?.clone(),put:async(k,r)=>{store.set(k.url,r.clone());}};const deps={fetcher:async u=>{calls++;return stub(u);},cache};const ctx={waitUntil:()=>{}};await handle(req('lat=1&lon=2&name=A'),ctx,deps);await handle(req('lat=1&lon=2&name=B&theme=dark'),ctx,deps);assert.equal(calls,1);});
+test('routes',async()=>{assert.equal((await handle(req('','/health'),null,opts)).status,200);assert.equal((await handle(req('','/missing'),null,opts)).status,404);assert.equal((await handle(new Request('https://example.test/weather.svg',{method:'POST'}),null,opts)).status,405);});
