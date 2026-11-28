@@ -120,6 +120,7 @@ test('independent providers start before either response completes',async()=>{
   const pending=new Map();
   const fetcher=url=>new Promise(resolve=>pending.set(url.hostname,resolve));
   const task=handle(req('lat=0&lon=0'),null,{fetcher,cache:null});
+  await new Promise(resolve=>setImmediate(resolve));
   assert.equal(pending.size,2);
   pending.get('api.open-meteo.com')(Response.json(fixture));
   pending.get('air-quality-api.open-meteo.com')(Response.json({current:{pm10:10,pm2_5:5}}));
