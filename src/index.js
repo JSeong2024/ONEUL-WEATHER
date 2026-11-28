@@ -7,12 +7,12 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default}={}) {
   const url=new URL(request.url);
   if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{allow:'GET'}});
-  if(url.pathname==='/health') return json({status:'ok',version:'0.4.1'});
+  if(url.pathname==='/health') return json({status:'ok',version:'0.5.0'});
   if(url.pathname!=='/weather.svg') return json({error:'Not found',endpoint:'/weather.svg'},404);
   let options;
   try{options=parseOptions(url.searchParams);}catch(e){if(e instanceof InputError)return json({error:e.message},400);throw e;}
   // Cache weather data independently of the display name, theme and language.
-  const key=new Request(`${url.origin}/__cache/weather-v4?lat=${options.lat}&lon=${options.lon}`);
+  const key=new Request(`${url.origin}/__cache/weather-v5?lat=${options.lat}&lon=${options.lon}`);
   let weather;
   try{
     try{const hit=await cache?.match(key);if(hit){const candidate=await hit.json();if(validWeather(candidate))weather=candidate;}}catch{/* Cache is optional. */}
