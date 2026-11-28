@@ -6,7 +6,7 @@ export const spriteLayout=Object.freeze({
   sun:[24,24,1,1],moon_phases:[24,24,4,2],stars:[8,8,4,1],
   clouds:[48,24,3,2],fog_layers:[110,24,1,3],dust_particles:[8,8,4,1],
   rain_particles:[8,16,3,1],snow_particles:[8,8,4,1],hail_particles:[8,8,3,1],
-  lightning:[32,48,3,1],water_ripple:[24,8,4,1],rain_splash:[16,8,4,1],
+  lightning:[32,48,3,1],
   weather_icons:[48,48,4,4]
 });
 export const eclipseLayout=Object.freeze({
@@ -54,7 +54,6 @@ export const spriteCss=`
 .px-dust{animation:px-dust 5s steps(25,end) infinite}
 .px-fog{animation:px-fog 18s steps(30,end) infinite alternate}
 .px-bolt{animation:px-bolt 11s steps(1,end) infinite}
-.px-frame{animation:px-frame 2s steps(1,end) infinite}
 @keyframes px-cloud{from{transform:translateX(-8px)}to{transform:translateX(12px)}}
 @keyframes px-star{50%{opacity:.35}}
 @keyframes px-fall{from{transform:translate(0,-80px)}to{transform:translate(var(--px-wind,-12px),80px)}}
@@ -62,15 +61,10 @@ export const spriteCss=`
 @keyframes px-dust{from{transform:translate(-55px,4px)}to{transform:translate(55px,-4px)}}
 @keyframes px-fog{from{transform:translateX(-10px)}to{transform:translateX(10px)}}
 @keyframes px-bolt{0%,89%,92%,100%{opacity:0}90%,91%{opacity:.9}}
-@keyframes px-frame{0%{opacity:1}25%,100%{opacity:0}}
-@media(prefers-reduced-motion:reduce){.px-cloud,.px-star,.px-rain,.px-snow,.px-hail,.px-dust,.px-fog,.px-bolt,.px-frame{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.px-cloud,.px-star,.px-rain,.px-snow,.px-hail,.px-dust,.px-fog,.px-bolt{animation:none!important}}
 `.trim().replace(/\n/g,'');
 function moving(body,name,animated,delay=0,duration=null,opacity=1){
   return group(body,(animated?'class="px-'+name+'" style="animation-delay:'+delay.toFixed(2)+'s;'+(duration?'animation-duration:'+duration.toFixed(2)+'s;':'')+'" ':'')+'opacity="'+opacity+'"');
-}
-function fourFrames(key,x,y,w,h,animated,duration,offset){
-  if(!animated)return sprite(key,0,x,y,w,h);
-  return Array.from({length:4},(_,i)=>group(sprite(key,i,x,y,w,h),'class="px-frame" opacity="'+(i===0?1:0)+'" style="animation-duration:'+duration+'s;animation-delay:'+(-((4-i)%4)*duration/4-offset).toFixed(2)+'s"')).join('');
 }
 export function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null){
   const night=w.day===false,dust=scene==='dust',snow=kind===6,storm=kind===7,wet=[4,5,7].includes(kind),fog=kind===3;
@@ -108,12 +102,6 @@ export function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null){
       effects+=moving(sprite(name,i%n,x,y,snow||hail?6:5,snow||hail?6:10),type,animated,-i*.173,duration,.85);
     }
     if(storm)effects+=moving(sprite('lightning',w.code===99?2:w.code===96?1:0,97,4,32,48),'bolt',animated,-3,11,.72);
-    if(wet)for(let i=0;i<4;i++)effects+=fourFrames('rain_splash',30+i*45,60+i%2*3,12,6,animated,1.6,i*.29);
-  }
-  // Pond locations are artwork-specific. Skip on snow scenes where the shoreline may be frozen.
-  if(!snow&&!dust&&!fog){
-    const x=key==='clear_night'?160:32;
-    effects+=fourFrames('water_ripple',x,55,20,7,animated,3.6,.4);
   }
   const wind=Number.isFinite(w.wind)?Math.min(28,Math.max(3,w.wind*3)):10;
   const direction=Number.isFinite(w.direction)?Math.sin(w.direction*Math.PI/180):.6;
