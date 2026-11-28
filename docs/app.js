@@ -1,3 +1,4 @@
+import {localPreview} from './preview.js';
 import {publicEndpoint,endpointOrigin,embedCode,checkService} from './service.js';
 import {language,t,matches,translatePage} from './i18n.js';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js';
@@ -9,12 +10,12 @@ const presets={compact:[0,0,['details']],standard:[3,6,['details','daily','metri
 function applyPreset(){const [days,hours,sections]=presets[el('layout').value];el('days').value=String(days);el('hours').value=String(hours);setChecks('sections',sections);}
 function syncControls(){el('custom-colors').hidden=el('theme').value!=='custom';el('motion-controls').disabled=el('animated').value!=='true';}
 function designValues(){return {...Object.fromEntries(fields.map(key=>[key,el(key).value])),sections:checkValues('sections'),motion:checkValues('motion')};}
-let results=[],request=null,map=null,marker=null,mapLoading=null,selectionRevision=0,previewTimer=null,lastSource='',previewRevision=0,serviceRevision=0;
+let results=[],request=null,map=null,marker=null,mapLoading=null,selectionRevision=0,previewTimer=null,lastSource='',previewRevision=0,serviceRevision=0,previewObjectURL=null;
 let configured='';try{configured=endpointOrigin(publicEndpoint);}catch{console.warn('Invalid public service origin; using self-hosted mode.');}
 const endpoint=()=>configured||el('endpoint').value.trim();
 el('ui-lang').value=language;
 el('ui-lang').addEventListener('change',()=>{const url=new URL(location.href);url.searchParams.set('ui',el('ui-lang').value);location.href=url.href;});
-el('endpoint-field').hidden=!!configured;el('endpoint').required=!configured;el('endpoint').value=configured;
+el('endpoint-field').hidden=!!configured;el('endpoint').required=false;el('endpoint').value=configured;
 el('service-mode').textContent=configured?'Public service configured':'Self-hosted mode';
 translatePage();
 const names=new Intl.DisplayNames([language],{type:'region'});
@@ -24,7 +25,7 @@ for(const [code,name] of countryCodes.map(code=>[code,names.of(code)]).sort((a,b
 function invalidate(){
   clearTimeout(previewTimer);previewRevision++;lastSource='';el('output').value='';el('copy').disabled=true;
   el('preview-note').textContent=t('Settings changed. Generate a widget to refresh the preview.');
-  if(configured)previewTimer=setTimeout(generate,900);
+  previewTimer=setTimeout(generate,configured?900:350);
 }
 function updateMarker(point,zoom=false){
   if(!map)return;
@@ -119,19 +120,35 @@ if(language==='ko'&&el('name').value==='Seowon-gu')el('name').value='청주시 �
 el('selected-location').textContent=t('Selected: ')+el('name').value+' (36.625, 127.461)';
 syncControls();
 if(location.hash==='#design-title'||location.hash==='#location-title')requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView());
-function generate(){
+async function generate(){
   clearTimeout(previewTimer);
+  const revision=++previewRevision;
+  const values=designValues();
+  lastSource='';el('output').value='';el('copy').disabled=true;
+  // A missing/invalid endpoint must not prevent local preview rendering.
+  let src='';
+  try{if(endpoint()){src=widgetURL(endpoint(),values).toString();lastSource=src;el('output').value=embedCode(src,el('format').value);el('copy').disabled=false;}}
+  catch(error){el('status').textContent=t(error.message);}
+  if(!endpoint())el('status').textContent=t('Preview works without a Worker. Set a Worker URL to copy a live widget.');
+  else if(src)el('status').textContent='';
+  el('preview-note').textContent=t('Loading weather data…');
   try{
-    if(!el('settings').checkValidity())return;
-    const url=widgetURL(endpoint(),designValues()),src=url.toString(),revision=++previewRevision;
-    lastSource=src;
-    el('output').value=embedCode(src,el('format').value);el('copy').disabled=false;
-    el('preview-note').textContent=t('Loading weather data…');
-    const image=new Image();
-    image.onload=()=>{if(revision!==previewRevision)return;const old=el('preview');image.id='preview';image.alt=old.alt;image.width=480;old.replaceWith(image);el('preview-note').textContent=t('Weather widget preview.');};
-    image.onerror=()=>{if(revision!==previewRevision)return;el('preview-note').textContent=t('Could not load the widget. Check the Worker URL and parameters.');};
-    image.src=src;el('status').textContent='';
-  }catch(error){el('status').textContent=t(error.message);}
+    if(configured&&src){
+      const image=new Image();
+      await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Service unavailable'));image.src=src;});
+      if(revision!==previewRevision)return;
+      const old=el('preview');image.id='preview';image.alt=old.alt;image.width=480;old.replaceWith(image);
+      if(previewObjectURL){URL.revokeObjectURL(previewObjectURL);previewObjectURL=null;}
+      el('preview-note').textContent=t('Weather widget preview.');return;
+    }
+    const result=await localPreview(values);
+    if(revision!==previewRevision)return;
+    const objectURL=URL.createObjectURL(new Blob([result.svg],{type:'image/svg+xml;charset=utf-8'}));
+    const oldURL=previewObjectURL;previewObjectURL=objectURL;
+    el('preview').src=objectURL;
+    if(oldURL)URL.revokeObjectURL(oldURL);
+    el('preview-note').textContent=t(result.sample?'Sample data · Weather provider unavailable.':'Local preview · Weather data from Open-Meteo.'); 
+  }catch(error){if(revision===previewRevision)el('preview-note').textContent=t('Preview could not be updated. Check coordinates, network and artwork.');}
 }
 el('settings').addEventListener('submit',event=>{event.preventDefault();generate();});
 el('format').addEventListener('change',()=>{if(lastSource)el('output').value=embedCode(lastSource,el('format').value);});
@@ -146,4 +163,4 @@ el('check-service').addEventListener('click',async()=>{
   finally{if(revision===serviceRevision)el('check-service').disabled=false;}
 });
 el('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(el('output').value);el('status').textContent=t('Code copied.');}catch{el('output').select();el('status').textContent=t('Copy the selected text manually.');}});
-if(configured){generate();el('check-service').click();}
+generate();if(configured)el('check-service').click();
