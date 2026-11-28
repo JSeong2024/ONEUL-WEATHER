@@ -1,6 +1,6 @@
 {
   "name": "oneul-weather",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,8 @@
     "predev": "npm run prepare:assets",
     "predeploy": "npm run prepare:assets",
     "prerefresh": "npm run prepare:assets",
-    "verify:assets": "node scripts/prepare-assets.js --strict"
+    "verify:assets": "node scripts/prepare-assets.js --strict",
+    "build:preview": "node scripts/build-preview.js"
   },
   "engines": {
     "node": ">=22"
