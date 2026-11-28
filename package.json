@@ -1,13 +1,18 @@
 {
   "name": "oneul-weather",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "scripts": {
     "test": "node --test",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "refresh": "node scripts/refresh.js"
+    "refresh": "node scripts/refresh.js",
+    "prepare:assets": "node scripts/prepare-assets.js",
+    "pretest": "npm run prepare:assets",
+    "predev": "npm run prepare:assets",
+    "predeploy": "npm run prepare:assets",
+    "prerefresh": "npm run prepare:assets"
   },
   "engines": {
     "node": ">=22"
