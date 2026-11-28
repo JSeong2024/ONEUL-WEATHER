@@ -54,9 +54,9 @@ function frame(o,body,title,height=248){
   const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254'};
   const p=o.theme==='dark'?dark:light;
   const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}" role="img" aria-labelledby="title"><title id="title">${escapeXml(title)}</title><style>text{font-family:Arial,'Noto Sans CJK KR','Noto Sans CJK JP',sans-serif}${css(p)}${o.theme==='auto'?`@media(prefers-color-scheme:dark){${css(dark)}}`:''}${o.animated?motionCss+(o.style==='pixel'?pixelCss:''):''}</style><defs><clipPath id="precip-clip"><rect x="8" y="43" width="48" height="23"/></clipPath>${o.style==='pixel'&&hasSprites?spriteDefs(body,'icon'):''}</defs><rect class="bg" x=".5" y=".5" width="479" height="${height-1}" rx="12"/>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}" role="img" aria-labelledby="title"><title id="title">${escapeXml(title)}</title><style>text{font-family:Arial,'Noto Sans CJK KR','Noto Sans CJK JP',sans-serif}${css(p)}${o.theme==='auto'?`@media(prefers-color-scheme:dark){${css(dark)}}`:''}${o.animated?(o.style==='pixel'?pixelCss:motionCss):''}</style><defs><clipPath id="precip-clip"><rect x="8" y="43" width="48" height="23"/></clipPath>${o.style==='pixel'&&hasSprites?spriteDefs(body,'icon'):''}</defs><rect class="bg" x=".5" y=".5" width="479" height="${height-1}" rx="12"/>${body}</svg>`;
 }
-export function renderWeather(o,w,renderTime=new Date()){
+export function renderWeather(o,w,renderTime=new Date(),astronomy=null){
   const weatherIcon=(...args)=>o.style==='pixel'&&hasSprites?pixelIcon(args[0],args[1]):icon(...args);
   const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
   const title=`${o.name}: ${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}, ${label(w.code)}`;
@@ -69,7 +69,7 @@ export function renderWeather(o,w,renderTime=new Date()){
   const body=`<text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted">ONEUL WEATHER</text><text x="20" y="49" font-size="18" font-weight="600">${escapeXml(short(o.name,24))}</text><g transform="translate(17 59) scale(1.15)">${weatherIcon(w.code,w.day,o.animated&&o.style!=='pixel',Math.max(w.rainAmount??0,w.showers??0,w.snowAmount??0))}</g><text x="100" y="100" font-size="31" font-weight="700">${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}</text><text x="102" y="122" font-size="14" class="muted">${escapeXml(label(w.code))}</text><text x="265" y="76" font-size="12" class="muted">${l.feels}</text><text x="460" y="76" text-anchor="end" font-size="13">${temp(w.apparent,o.unit,true)}</text><text x="265" y="98" font-size="12" class="muted">${l.humidity}</text><text x="460" y="98" text-anchor="end" font-size="13">${percent(w.humidity)}</text><text x="265" y="120" font-size="11" class="muted">${l.rain}</text><text x="460" y="120" text-anchor="end" font-size="13">${percent(w.days[0].rain)}</text><path class="line" d="M20 140H460M20 210H460"/>${dayCells}${metricCells}<path class="line" d="M20 300H460M20 410H460"/><text x="20" y="318" class="muted" font-size="12">${extraLabels[5]}</text>${hourly}<text x="20" y="428" font-size="9" class="muted">Open-Meteo · CAMS ENSEMBLE</text><text x="460" y="428" text-anchor="end" font-size="10" class="muted">${l.updated}: ${escapeXml(w.time.replace('T',' '))}</text><text x="460" y="441" text-anchor="end" font-size="9" class="muted">${escapeXml(short(w.timezone,40))}</text>`;
   if(o.style==='pixel'){
     const split=body.indexOf('<g transform="translate(17 59)');
-    const astro=getAstronomy(o,renderTime);
+    const astro=astronomy??getAstronomy(o,renderTime);
     const event=astro.event;
     // Preview changes only the scene, not current conditions or forecast data.
     const sceneWeather=event?.preview?{...w,day:event.kind.startsWith('solar')}:w;
@@ -86,4 +86,4 @@ export function renderWeather(o,w,renderTime=new Date()){
   }
   return frame(o,body,title,448);
 }
-export function renderError(o){const message=labels[o.lang].error;return frame(o,`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text><text x="20" y="58" font-size="17">${escapeXml(short(o.name,24))}</text><text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
+export function renderError(o){const message=labels[o.lang].error;return frame({...o,animated:false},`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text><text x="20" y="58" font-size="17">${escapeXml(short(o.name,24))}</text><text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
