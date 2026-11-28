@@ -6,7 +6,7 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:
 export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default}={}) {
   const url=new URL(request.url);
   if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{allow:'GET'}});
-  if(url.pathname==='/health') return json({status:'ok',version:'0.3.2'});
+  if(url.pathname==='/health') return json({status:'ok',version:'0.3.3'});
   if(url.pathname!=='/weather.svg') return json({error:'Not found',endpoint:'/weather.svg'},404);
   let options;
   try{options=parseOptions(url.searchParams);}catch(e){if(e instanceof InputError)return json({error:e.message},400);throw e;}
