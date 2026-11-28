@@ -15,12 +15,12 @@ function updateMarker(point,zoom=false){
   marker.setLatLng([Math.max(-85,Math.min(85,point.lat)),point.lon]);
   if(zoom)map.setView(marker.getLatLng(),Math.max(map.getZoom(),9));
 }
-function selectLocation(point,name,context=''){
+function selectLocation(point,name,context='',zoom=true){
   selectionRevision++;
   el('lat').value=point.lat;el('lon').value=point.lon;
   el('name').value=displayName(name)||coordinateLabel(point);
   el('selected-location').textContent='Selected: '+(name||coordinateLabel(point))+(context?' · '+context:'')+' ('+coordinateLabel(point)+')';
-  updateMarker(point,true);invalidate();
+  updateMarker(point,zoom);invalidate();
   for(const button of el('places').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.point===coordinateLabel(point)));
 }
 function renderResults(){
@@ -58,7 +58,6 @@ el('locate').addEventListener('click',()=>{
   },error=>{el('locate').disabled=false;if(revision===selectionRevision)el('selected-location').textContent=error.code===1?'Location permission denied. Search or enter coordinates.':'Could not obtain device location. Search or enter coordinates.';},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
 });
 function loadLeaflet(){
-  if(window.L)return Promise.resolve(window.L);
   if(mapLoading)return mapLoading;
   mapLoading=new Promise((resolve,reject)=>{
     const css=document.createElement('link');css.rel='stylesheet';css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';css.crossOrigin='anonymous';
@@ -84,14 +83,14 @@ el('open-map').addEventListener('click',async()=>{
     const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,noWrap:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
     tiles.on('tileerror',()=>{el('map-status').textContent='Some map tiles failed to load. Coordinate entry remains available.';});tiles.addTo(map);
     marker=L.circleMarker([lat,point.lon],{radius:7,color:'#ffffff',weight:2,fillColor:'#2763b8',fillOpacity:1,interactive:false}).addTo(map);
-    map.on('click',event=>{try{const p=coordinates(event.latlng.lat,Math.max(-180,Math.min(180,event.latlng.lng)));selectLocation(p,coordinateLabel(p),'Map selection');}catch(error){el('map-status').textContent=error.message;}});
+    map.on('click',event=>{try{const p=coordinates(event.latlng.lat,Math.max(-180,Math.min(180,event.latlng.lng)));selectLocation(p,coordinateLabel(p),'Map selection',false);}catch(error){el('map-status').textContent=error.message;}});
     el('map-status').textContent='';map.invalidateSize();
   }catch(error){el('map-status').textContent=error.message;}
   finally{el('open-map').disabled=false;}
 });
 for(const id of ['lat','lon'])el(id).addEventListener('change',()=>{
   selectionRevision++;
-  try{const point=coordinates(el('lat').value,el('lon').value);selectLocation(point,coordinateLabel(point),'Manual coordinates');}catch(error){el('selected-location').textContent=error.message;invalidate();}
+  try{const point=coordinates(el('lat').value,el('lon').value);selectLocation(point,el('name').value.trim()||coordinateLabel(point),'Manual coordinates');}catch(error){el('selected-location').textContent=error.message;invalidate();}
 });
 for(const id of [...fields,'endpoint'])el(id).addEventListener('input',invalidate);
 el('settings').addEventListener('submit',event=>{
