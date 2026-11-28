@@ -4,11 +4,11 @@
 <p align="center"><a href="docs/README.ko.md">한국어</a></p>
 <p align="center"><img src="docs/live/weather.svg" width="480" alt="Current weather in Seowon-gu"></p>
 
-The widget displays current weather conditions and a three-day forecast for a specified location. Weather data is provided by [Open-Meteo](https://open-meteo.com/). The image above is updated by GitHub Actions. Until the first successful run, it displays an update-pending message.
+The widget displays current weather conditions and forecasts for a specified location. The repository uses the Pixel style by default. [Classic widget](docs/live/weather.classic.svg). Weather data is provided by [Open-Meteo](https://open-meteo.com/). The image above is updated by GitHub Actions. Until the first successful run, it displays an update-pending message.
 
 ## Scheduled weather updates
 
-The repository includes the **Update weather** workflow. After merging the release into `main`, open the Actions tab, select **Update weather**, and run the workflow if the initial push-triggered run has not completed. The workflow retrieves weather data and updates the English and Korean SVG files every 30 minutes. It requires permission to commit the generated images to `main`; branch protection or organization policies may prevent this.
+The repository includes the **Update weather** workflow. After merging the release into `main`, open the Actions tab, select **Update weather**, and run the workflow if the initial push-triggered run has not completed. The workflow retrieves weather data and updates both styles in English and Korean every 30 minutes. It requires permission to commit the generated images to `main`; branch protection or organization policies may prevent this.
 
 To change the location of these repository images, edit `scripts/refresh.js`. The default location is Seowon-gu, Cheongju, using reference coordinates 36.625, 127.461. These images can be embedded without a Worker deployment. A Worker is needed for arbitrary URL-based location settings.
 
@@ -67,10 +67,20 @@ Endpoint: `GET /weather.svg`
 | `unit` | No | `c`, `f` | `c` |
 | `theme` | No | `light`, `dark`, `auto` | `auto` |
 | `animated` | No | `true`, `false` | `true` |
+| `style` | No | `classic`, `pixel` | `classic` |
 
 Coordinates are rounded to three decimal places. Long display names may be abbreviated in the image. The automatic theme follows the rendering environment's color-scheme preference; use an explicit theme if needed.
 
 A browser-based [widget configurator](docs/index.html) is included. Serve the `docs` directory locally or publish it through GitHub Pages. Enter the deployed Worker URL to generate the Markdown snippet and preview the widget.
+
+## Widget styles
+
+- **Classic:** Current conditions and forecasts with animated weather icons.
+- **Pixel:** The same weather information with an animated pixel-art landscape. The scene changes with weather conditions and local day/night status. Precipitation density varies with the modeled amount.
+
+To select Pixel in a Worker request, append `&style=pixel`. The original endpoint defaults to Classic for compatibility. The repository-generated images use Pixel by default; the Classic images are available at `docs/live/weather.classic.svg` and `docs/live/weather.classic.ko.svg`.
+
+The landscape is illustrative and does not represent the actual surroundings, snow depth or the position of the Moon in the sky. Lunar illumination is approximated from the model time using the mean synodic cycle ([NASA phase catalog](https://eclipse.gsfc.nasa.gov/phase/phasecat.html)). Animation can be disabled with `animated=false`.
 
 ## Data and caching
 
@@ -78,7 +88,7 @@ The widget displays current temperature and apparent temperature to one decimal 
 
 Weather responses are cached for up to 10 minutes per coordinate at a Workers cache location. SVG responses advertise a five-minute cache lifetime. GitHub's image proxy and weather model update schedules can introduce additional delays. Updates are not guaranteed at fixed intervals.
 
-The service uses modeled weather data rather than measurements from individual buildings or streets. The current weather icon uses CSS animation. Set `animated=false` to disable it; reduced-motion preferences are also respected. Animation support depends on the image viewer. Location-name search is not included in this release. Scheduled runs and image caches can delay updates; a failed weather request leaves the last successful image in place. The public Open-Meteo API is subject to its [terms and usage limits](https://open-meteo.com/en/terms); review them before making an endpoint publicly available. Configure appropriate Cloudflare rate limits for public deployments.
+The service uses modeled weather data rather than measurements from individual buildings or streets. The weather icon or landscape uses CSS animation. Set `animated=false` to disable it; reduced-motion preferences are also respected. Animation support depends on the image viewer. Location-name search is not included in this release. Scheduled runs and image caches can delay updates; a failed weather request leaves the last successful image in place. The public Open-Meteo API is subject to its [terms and usage limits](https://open-meteo.com/en/terms); review them before making an endpoint publicly available. Configure appropriate Cloudflare rate limits for public deployments.
 
 ## License
 
