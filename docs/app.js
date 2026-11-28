@@ -1,6 +1,12 @@
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js';
 const el=id=>document.getElementById(id);
-const fields=['lat','lon','name','lang','unit','theme','animated','style','scene','eclipse'];
+const fields=['lat','lon','name','lang','unit','theme','animated','style','scene','eclipse','layout','days','hours','bg','fg','accent'];
+const checkValues=name=>[...document.querySelectorAll('input[name="'+name+'"]:checked')].map(input=>input.value).join(',')||'none';
+const setChecks=(name,values)=>{for(const input of document.querySelectorAll('input[name="'+name+'"]'))input.checked=values.includes(input.value);};
+const presets={compact:[0,0,['details']],standard:[3,6,['details','daily','metrics','hourly']],extended:[7,24,['details','daily','metrics','hourly']]};
+function applyPreset(){const [days,hours,sections]=presets[el('layout').value];el('days').value=String(days);el('hours').value=String(hours);setChecks('sections',sections);}
+function syncControls(){el('custom-colors').hidden=el('theme').value!=='custom';el('motion-controls').disabled=el('animated').value!=='true';}
+function designValues(){return {...Object.fromEntries(fields.map(key=>[key,el(key).value])),sections:checkValues('sections'),motion:checkValues('motion')};}
 let results=[],request=null,map=null,marker=null,mapLoading=null,selectionRevision=0;
 const names=new Intl.DisplayNames([navigator.language||'en'],{type:'region'});
 for(const [code,name] of countryCodes.map(code=>[code,names.of(code)]).sort((a,b)=>a[1].localeCompare(b[1]))) {
@@ -93,10 +99,18 @@ for(const id of ['lat','lon'])el(id).addEventListener('change',()=>{
   try{const point=coordinates(el('lat').value,el('lon').value);selectLocation(point,el('name').value.trim()||coordinateLabel(point),'Manual coordinates');}catch(error){el('selected-location').textContent=error.message;invalidate();}
 });
 for(const id of [...fields,'endpoint'])el(id).addEventListener('input',invalidate);
+el('layout').addEventListener('change',()=>{applyPreset();invalidate();});
+for(const id of ['theme','animated'])el(id).addEventListener('change',syncControls);
+for(const input of document.querySelectorAll('input[name="sections"],input[name="motion"]'))input.addEventListener('change',invalidate);
+for(const [id,group] of [['days','daily'],['hours','hourly']])el(id).addEventListener('change',()=>{document.querySelector('input[name="sections"][value="'+group+'"]').checked=el(id).value!=='0';});
+el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',style:'pixel',unit:'c',scene:'auto',eclipse:'auto',animated:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});
+if(new URLSearchParams(location.search).get('lang')==='ko')el('lang').value='ko';
+syncControls();
+if(location.hash==='#design-title'||location.hash==='#location-title')requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView());
 el('settings').addEventListener('submit',event=>{
   event.preventDefault();
   try{
-    const url=widgetURL(el('endpoint').value,Object.fromEntries(fields.map(key=>[key,el(key).value])));
+    const url=widgetURL(el('endpoint').value,designValues());
     const src=url.toString();
     el('output').value='![Weather]('+src+')';el('copy').disabled=false;
     el('preview-note').textContent='Loading weather data…';

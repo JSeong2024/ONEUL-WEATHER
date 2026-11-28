@@ -3,6 +3,7 @@
 <p align="center">Weather widgets for GitHub profiles and README files.</p>
 <p align="center"><a href="docs/README.ko.md">한국어</a></p>
 <p align="center"><img src="docs/live/weather.svg" width="480" alt="Current weather in Seowon-gu"></p>
+<p align="center"><a href="https://jseong2024.github.io/ONEUL-WEATHER/#location-title">Change location</a> · <a href="https://jseong2024.github.io/ONEUL-WEATHER/#design-title">Customize widget</a></p>
 
 The widget displays current weather conditions and forecasts for a specified location. The repository uses the Pixel style by default. [Classic widget](docs/live/weather.classic.svg). Weather data is provided by [Open-Meteo](https://open-meteo.com/). The image above is updated by GitHub Actions. Until the first successful run, it displays an update-pending message.
 
@@ -65,7 +66,7 @@ Endpoint: `GET /weather.svg`
 | `name` | No | Display name, 1–48 characters | Coordinates |
 | `lang` | No | `en`, `ko`, `ja` | `en` |
 | `unit` | No | `c`, `f` | `c` |
-| `theme` | No | `light`, `dark`, `auto` | `auto` |
+| `theme` | No | `light`, `dark`, `auto`, `custom` | `auto` |
 | `animated` | No | `true`, `false` | `true` |
 | `style` | No | `classic`, `pixel` | `classic` |
 | `scene` | No | `auto`, `dust` (Pixel visual preview only) | `auto` |
@@ -75,13 +76,29 @@ Coordinates are rounded to three decimal places. Long display names may be abbre
 
 ## Location and widget configurator
 
-Open the [widget configurator](docs/index.html) through a local web server or GitHub Pages. Search for a place by name, optionally select a country or territory, and filter the returned results by administrative area. Search results include coordinates and time zone where available. Location search uses the [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) and GeoNames data; coverage varies by location and language.
+Open the [widget configurator](https://jseong2024.github.io/ONEUL-WEATHER/) through a local web server or GitHub Pages. Search for a place by name, optionally select a country or territory, and filter the returned results by administrative area. Search results include coordinates and time zone where available. Location search uses the [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) and GeoNames data; coverage varies by location and language.
 
 Alternatively, select a point on the interactive map, use the browser's location permission, or enter coordinates manually. The map loads on demand using Leaflet and OpenStreetMap tiles. Map and device selections provide coordinates, not reverse geocoding. Coordinates are rounded to three decimal places; the display label is editable.
 
 Device location is requested only on user action and requires HTTPS or localhost. The configurator does not persist location settings. Search queries are sent to Open-Meteo, and map requests are sent to the map provider when the map is opened. The generated widget URL contains coordinates; publishing it in a public README makes those coordinates public.
 
 Search and selection do not require a Worker. A deployed Worker URL is required for a live preview and a working custom widget link. The repository's scheduled example remains unchanged. For public deployment, review the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and Open-Meteo terms.
+
+## Customization (v0.5.0)
+
+Compact displays current conditions, Standard retains the existing 3-day / 6-hour layout, and Extended displays 7-day / 24-hour forecasts. Forecasts, current details and additional metrics can be selected independently.
+
+| Parameter | Values |
+| --- | --- |
+| `layout` | `compact`, `standard`, `extended` |
+| `days` | `0`, `3`, `5`, `7` |
+| `hours` | `0`, `6`, `12`, `24` |
+| `sections` | Comma-separated `details,daily,metrics,hourly` or `none` |
+| `motion` | Comma-separated `celestial,clouds,precipitation,atmosphere` or `none` |
+| `theme` | `light`, `dark`, `auto`, `custom` |
+| `bg`, `fg`, `accent` | Six-digit HEX colors (Custom theme only; encode `#` as `%23`) |
+
+Explicit options override layout defaults. Motion controls disable movement while retaining static weather elements. Source attribution and model time remain visible. The README links open the configurator after GitHub Pages is published.
 
 ## Widget styles
 
@@ -118,7 +135,7 @@ The scheduled README update remains every 30 minutes; brief eclipse phases may b
 
 ## Data and caching
 
-The widget displays current temperature and apparent temperature to one decimal place, relative humidity, daily maximum precipitation probability, wind speed and direction, UV index, PM10 and PM2.5 concentrations, sunrise and sunset, a six-hour forecast (when available), and a three-day forecast. Particulate matter data is provided by CAMS ENSEMBLE via Open-Meteo. Air quality may be unavailable and is shown separately from the weather data. The timestamp is the weather model's local data time, not the time the image was downloaded.
+The widget displays current temperature and apparent temperature to one decimal place, relative humidity, daily maximum precipitation probability, wind speed and direction, UV index, PM10 and PM2.5 concentrations, sunrise and sunset, an hourly forecast (6, 12 or 24 hours, when available), and a daily forecast (3, 5 or 7 days). Particulate matter data is provided by CAMS ENSEMBLE via Open-Meteo. Air quality may be unavailable and is shown separately from the weather data. The timestamp is the weather model's local data time, not the time the image was downloaded.
 
 Weather responses are cached for up to 10 minutes per coordinate at a Workers cache location. Weather and air-quality requests run concurrently. If air quality is unavailable, weather remains visible and the cache lifetime is shortened to one minute. SVG responses normally advertise a five-minute cache lifetime; active eclipses and unavailable air quality use one minute. Conditional requests with a matching ETag receive HTTP 304 without an image body. GitHub's image proxy and weather model update schedules can introduce additional delays. Updates are not guaranteed at fixed intervals.
 
