@@ -64,6 +64,7 @@ README의 이미지 주소에 Worker 주소와 지역 좌표를 지정합니다.
 | `animated` | 아니요 | `true`, `false` | `true` |
 | `style` | 아니요 | `classic`, `pixel` | `classic` |
 | `scene` | 아니요 | `auto`, `dust` (Pixel 배경 미리보기) | `auto` |
+| `eclipse` | 아니요 | `auto`, `off` 또는 식 미리보기 모드(Pixel 전용) | `auto` |
 
 한글, 일본어, 공백 등을 URL에 포함할 때는 URL 인코딩을 적용합니다. 좌표는 소수점 셋째 자리까지 반올림되며, 긴 지역명은 위젯에서 생략될 수 있습니다.
 
@@ -78,7 +79,7 @@ README의 이미지 주소에 Worker 주소와 지역 좌표를 지정합니다.
 
 Worker 주소에 `&style=pixel`을 추가하면 Pixel 스타일을 사용할 수 있습니다. 기존 요청과의 호환성을 위해 API 기본값은 Classic으로 유지합니다. 저장소의 기본 위젯은 Pixel이며, Classic 이미지는 `live/weather.classic.ko.svg`에서 확인할 수 있습니다.
 
-풍경은 기상 상태를 표현한 그래픽이며 실제 지역의 경관, 적설 깊이 또는 달의 위치를 나타내지 않습니다. 달의 위상은 기상 데이터 시각과 평균 삭망월을 기준으로 근사 계산합니다([NASA 달 위상 자료](https://eclipse.gsfc.nasa.gov/phase/phasecat.html)). 애니메이션은 `animated=false`로 비활성화할 수 있습니다.
+풍경은 기상 상태를 표현한 그래픽이며 실제 지역의 경관, 적설 깊이 또는 달의 위치를 나타내지 않습니다. 달의 위상은 Astronomy Engine을 통해 렌더링 시각을 기준으로 계산합니다. 애니메이션은 `animated=false`로 비활성화할 수 있습니다.
 
 ### Pixel 배경 에셋
 
@@ -92,7 +93,17 @@ Worker 주소에 `&style=pixel`을 추가하면 Pixel 스타일을 사용할 수
 
 배경 12종과 애니메이션 시트 13종을 `assets/pixel/` 아래에 배치합니다. `npm run verify:assets`로 전체 파일 규격을 검사할 수 있습니다. 애니메이션 시트 전체가 없는 경우 기존 렌더러를 사용하고, 일부 파일만 누락된 경우 검사를 실패 처리합니다. `animated=false`에서는 정적인 프레임을 표시합니다. 모션 감소 환경 설정도 지원합니다.
 
-황사 배경은 시각적 미리보기이며, 실제 황사 발생 판정은 제공하지 않습니다. 달의 위상은 근사 계산이며 일식·월식 판정은 이 버전에 포함되지 않습니다.
+황사 배경은 시각적 미리보기이며, 실제 황사 발생 판정은 제공하지 않습니다.
+
+### 천문 현상 (v0.3.3)
+
+[Astronomy Engine](https://github.com/cosinekitty/astronomy)을 사용하여 요청 좌표와 렌더링 시점의 UTC 시각에 따른 달의 위상과 일식·월식 발생 구간을 계산합니다. 해당 천체가 관측 지역의 지평선 위에 있는 경우에만 식을 표시합니다. 구름이나 강수로 천체가 가려질 수 있으며, 식의 진행 단계와 색상은 시각적 표현으로 실제 가려진 면적, 방향 또는 고도를 정확하게 재현하지 않습니다.
+
+`assets/pixel/eclipse/`에 투명 PNG 시트 5개(스프라이트 27종)를 배치합니다. `npm run verify:assets`로 전체 에셋 규격을 확인할 수 있습니다.
+
+`eclipse=off`로 식 표시를 비활성화할 수 있습니다. `style=pixel&eclipse=solar-total`과 같이 지정하면 실제 발생 여부와 무관하게 미리보기를 표시합니다. 지원 모드는 `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`입니다. 미리보기는 별도 문구로 구분하며 기상 데이터는 변경하지 않습니다. 다이아몬드 링은 미리보기에서만 지원합니다.
+
+자동 갱신은 기존 30분 간격을 유지합니다. 지속 시간이 짧은 식의 단계는 표시되지 않을 수 있으며 이미지 캐시 지연도 발생할 수 있습니다. 본 위젯은 관측 안내 또는 실시간 특보를 제공하지 않습니다. 적절한 태양 관측용 보호 장비 없이 태양을 직접 보지 마십시오.
 
 ## 기상 데이터 및 갱신
 

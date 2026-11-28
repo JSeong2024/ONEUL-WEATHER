@@ -13,7 +13,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Verify complete animation asset pack
+      - run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Verify complete animation and eclipse asset packs
         if: github.ref == 'refs/heads/main' || (github.event_name == 'pull_request' && !github.event.pull_request.draft)
         run: npm run verify:assets
       - run: npm test

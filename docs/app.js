@@ -6,7 +6,7 @@ el('settings').addEventListener('submit',event=>{
     if(endpoint.protocol!=='https:'&&!(endpoint.protocol==='http:'&&['localhost','127.0.0.1'].includes(endpoint.hostname)))throw Error('Use an HTTPS Worker URL.');
     if(endpoint.username||endpoint.password)throw Error('Do not include credentials in the URL.');
     const url=new URL('/weather.svg',endpoint.origin);
-    for(const key of ['lat','lon','name','lang','unit','theme','animated','style','scene']){const value=el(key).value.trim();if(key!=='name'||value)url.searchParams.set(key,value);}
+    for(const key of ['lat','lon','name','lang','unit','theme','animated','style','scene','eclipse']){const value=el(key).value.trim();if(key!=='name'||value)url.searchParams.set(key,value);}
     const src=url.toString();
     el('output').value=`![Weather](${src})`;
     el('copy').disabled=false;

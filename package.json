@@ -1,6 +1,6 @@
 {
   "name": "oneul-weather",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,5 +20,8 @@
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "astronomy-engine": "2.1.19"
   }
 }

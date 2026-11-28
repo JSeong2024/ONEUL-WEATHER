@@ -33,9 +33,9 @@ export function selectBackground(w,kind,scene='auto'){
   const condition=scene==='dust'?'dust':kind===6?'snowy':kind===3?'foggy':[4,5,7].includes(kind)?'rainy':kind===0?'clear':'cloudy';
   return condition+'_'+(w.day===false?'night':'day');
 }
-export function renderPixelScene(w,kind,animated,scene='auto'){
+export function renderPixelScene(w,kind,animated,scene='auto',astro=null){
   const key=selectBackground(w,kind,scene);
-  if(hasSprites)return renderSpriteScene(w,kind,animated,key,moonPhase(w.time,w.utcOffsetSeconds),scene);
+  if(hasSprites)return renderSpriteScene(w,kind,animated,key,astro?.phase??moonPhase(w.time,w.utcOffsetSeconds),scene,astro);
   const snow=kind===6, storm=kind===7, wet=kind===4||kind===5||storm, fog=kind===3;
   const night=w.day===false;
   const dust=scene==='dust';
