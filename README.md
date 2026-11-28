@@ -68,6 +68,7 @@ Endpoint: `GET /weather.svg`
 | `theme` | No | `light`, `dark`, `auto` | `auto` |
 | `animated` | No | `true`, `false` | `true` |
 | `style` | No | `classic`, `pixel` | `classic` |
+| `scene` | No | `auto`, `dust` (Pixel visual preview only) | `auto` |
 
 Coordinates are rounded to three decimal places. Long display names may be abbreviated in the image. The automatic theme follows the rendering environment's color-scheme preference; use an explicit theme if needed.
 
@@ -81,6 +82,12 @@ A browser-based [widget configurator](docs/index.html) is included. Serve the `d
 To select Pixel in a Worker request, append `&style=pixel`. The original endpoint defaults to Classic for compatibility. The repository-generated images use Pixel by default; the Classic images are available at `docs/live/weather.classic.svg` and `docs/live/weather.classic.ko.svg`.
 
 The landscape is illustrative and does not represent the actual surroundings, snow depth or the position of the Moon in the sky. Lunar illumination is approximated from the model time using the mean synodic cycle ([NASA phase catalog](https://eclipse.gsfc.nasa.gov/phase/phasecat.html)). Animation can be disabled with `animated=false`.
+
+### Pixel assets
+
+The Pixel renderer embeds 220 × 72 PNG backgrounds at a 2× display scale. The twelve files in `assets/pixel/backgrounds/` cover clear, cloudy, rainy, snowy, foggy and dust scenes in day and night variants. `npm run prepare:assets` validates the files and generates the embedded module; npm test, development, deployment and scheduled refresh commands run this step automatically. No external image requests are needed.
+
+The dust scene is a visual preview (`style=pixel&scene=dust`), not a yellow-dust detection or advisory. PM10 alone does not identify yellow dust. Weather metrics remain unchanged. Automatic scene selection uses WMO weather codes and local day/night status.
 
 ## Data and caching
 
