@@ -1,3 +1,4 @@
+import {hasSprites,renderSpriteScene,spriteCss} from './sprites.js';
 // Embedded PNG background and independent, clipped SVG weather effects.
 import {pixelAssets} from './pixel-assets.generated.js';
 const rect=(x,y,w,h,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'"/>';
@@ -25,14 +26,16 @@ function moon(phase){
   }
   return group(dark+light,'data-moon-phase="'+Math.round(phase*8)%8+'"');
 }
-export const pixelCss='.px-cloud{animation:px-drift 8s steps(8,end) infinite alternate}.px-star{animation:px-twinkle 3s steps(2,end) infinite}.px-rain{animation:px-rain 1s steps(12,end) infinite}.px-snow{animation:px-snow 4s steps(18,end) infinite}.px-hail{animation:px-rain .85s steps(12,end) infinite}.px-fog{animation:px-drift 7s steps(7,end) infinite alternate}.px-water{animation:px-water 2s steps(3,end) infinite alternate}.px-bolt{animation:px-bolt 9s steps(1,end) infinite}@keyframes px-drift{from{transform:translateX(-2px)}to{transform:translateX(6px)}}@keyframes px-twinkle{50%{opacity:.4}}@keyframes px-rain{from{transform:translate(0,-36px)}to{transform:translate(-9px,36px)}}@keyframes px-snow{0%{transform:translate(0,-36px)}50%{transform:translate(3px,0)}100%{transform:translate(-2px,36px)}}@keyframes px-water{to{transform:translateX(3px)}}@keyframes px-bolt{0%,90%,94%,100%{opacity:0}91%,93%{opacity:.9}}@media(prefers-reduced-motion:reduce){.px-cloud,.px-star,.px-rain,.px-snow,.px-hail,.px-fog,.px-water,.px-bolt{animation:none!important}}';
+const fallbackCss='.px-cloud{animation:px-drift 8s steps(8,end) infinite alternate}.px-star{animation:px-twinkle 3s steps(2,end) infinite}.px-rain{animation:px-rain 1s steps(12,end) infinite}.px-snow{animation:px-snow 4s steps(18,end) infinite}.px-hail{animation:px-rain .85s steps(12,end) infinite}.px-fog{animation:px-drift 7s steps(7,end) infinite alternate}.px-water{animation:px-water 2s steps(3,end) infinite alternate}.px-bolt{animation:px-bolt 9s steps(1,end) infinite}@keyframes px-drift{from{transform:translateX(-2px)}to{transform:translateX(6px)}}@keyframes px-twinkle{50%{opacity:.4}}@keyframes px-rain{from{transform:translate(0,-36px)}to{transform:translate(-9px,36px)}}@keyframes px-snow{0%{transform:translate(0,-36px)}50%{transform:translate(3px,0)}100%{transform:translate(-2px,36px)}}@keyframes px-water{to{transform:translateX(3px)}}@keyframes px-bolt{0%,90%,94%,100%{opacity:0}91%,93%{opacity:.9}}@media(prefers-reduced-motion:reduce){.px-cloud,.px-star,.px-rain,.px-snow,.px-hail,.px-fog,.px-water,.px-bolt{animation:none!important}}';
 
+export const pixelCss=hasSprites?spriteCss:fallbackCss;
 export function selectBackground(w,kind,scene='auto'){
   const condition=scene==='dust'?'dust':kind===6?'snowy':kind===3?'foggy':[4,5,7].includes(kind)?'rainy':kind===0?'clear':'cloudy';
   return condition+'_'+(w.day===false?'night':'day');
 }
 export function renderPixelScene(w,kind,animated,scene='auto'){
   const key=selectBackground(w,kind,scene);
+  if(hasSprites)return renderSpriteScene(w,kind,animated,key,moonPhase(w.time,w.utcOffsetSeconds),scene);
   const snow=kind===6, storm=kind===7, wet=kind===4||kind===5||storm, fog=kind===3;
   const night=w.day===false;
   const dust=scene==='dust';

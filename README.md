@@ -89,6 +89,14 @@ The Pixel renderer embeds 220 × 72 PNG backgrounds at a 2× display scale. The 
 
 The dust scene is a visual preview (`style=pixel&scene=dust`), not a yellow-dust detection or advisory. PM10 alone does not identify yellow dust. Weather metrics remain unchanged. Automatic scene selection uses WMO weather codes and local day/night status.
 
+### Pixel Animation System (v0.3.2)
+
+Pixel scenes use separate PNG sprite sheets for celestial objects, atmospheric and precipitation particles, lightning, water effects and weather icons. Current, hourly and daily forecast icons use the same pixel-art style. Each required sprite sheet is embedded once in the SVG and reused.
+
+Place the 12 backgrounds and 13 animation sheets under `assets/pixel/`. Run `npm run verify:assets` to validate the complete pack. If all animation sheets are absent, the previous renderer remains available; an incomplete pack fails validation. The `animated=false` setting displays static frames. Reduced-motion preferences are also respected.
+
+Dust is a visual preview, not an observed yellow-dust alert. Lunar phase is approximate; eclipse detection is not included in this release.
+
 ## Data and caching
 
 The widget displays current temperature and apparent temperature to one decimal place, relative humidity, daily maximum precipitation probability, wind speed and direction, UV index, PM10 and PM2.5 concentrations, sunrise and sunset, a six-hour forecast (when available), and a three-day forecast. Particulate matter data is provided by CAMS ENSEMBLE via Open-Meteo. Air quality may be unavailable and is shown separately from the weather data. The timestamp is the weather model's local data time, not the time the image was downloaded.
