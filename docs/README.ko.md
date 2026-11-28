@@ -4,7 +4,9 @@
 
 ONEUL WEATHER는 GitHub 프로필 및 README에 날씨 정보를 표시하는 SVG 위젯입니다. 지정한 좌표의 현재 날씨와 3일간의 예보를 제공하며, 기상 데이터는 Open-Meteo에서 수집합니다.
 
-![위젯 예시. 실제 날씨가 아닌 샘플 데이터입니다.](preview.svg)
+![충북대학교 날씨 위젯 예시](preview.ko.svg)
+
+위젯에 표시된 기상 정보는 예시 데이터입니다.
 
 ## 설치 및 배포
 
@@ -16,7 +18,7 @@ npm test
 npm run dev
 ```
 
-브라우저에서 `http://localhost:8787/weather.svg?lat=36.63&lon=127.49&name=Cheongju`에 접속하여 위젯을 확인합니다. Cloudflare에 배포하려면 다음 명령을 실행합니다.
+브라우저에서 `http://localhost:8787/weather.svg?lat=36.625&lon=127.461&name=%EC%B6%A9%EB%B6%81%EB%8C%80%ED%95%99%EA%B5%90&lang=ko`에 접속하여 위젯을 확인합니다. Cloudflare에 배포하려면 다음 명령을 실행합니다.
 
 ```sh
 npx wrangler login
@@ -30,10 +32,10 @@ npm run deploy
 README의 이미지 주소에 Worker 주소와 지역 좌표를 지정합니다. 다음 예시의 `YOUR-WORKER.example.com`은 배포한 Worker의 호스트 이름으로 변경해야 합니다.
 
 ```markdown
-![날씨](https://YOUR-WORKER.example.com/weather.svg?lat=36.625&lon=127.461&name=청주시%20서원구&lang=ko&unit=c&theme=auto)
+![날씨](https://YOUR-WORKER.example.com/weather.svg?lat=36.625&lon=127.461&name=%EC%B6%A9%EB%B6%81%EB%8C%80%ED%95%99%EA%B5%90&lang=ko&unit=c&theme=auto)
 ```
 
-지역명은 화면에 표시되는 이름이며, 실제 기상 데이터는 위도와 경도를 기준으로 조회합니다. 예시의 좌표는 참고용입니다.
+지역명은 화면에 표시되는 이름이며, 실제 기상 데이터는 위도와 경도를 기준으로 조회합니다. 예시에서는 충북대학교의 참고 좌표를 사용합니다.
 
 ### 요청 매개변수
 
