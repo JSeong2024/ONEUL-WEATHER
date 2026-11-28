@@ -18,7 +18,9 @@ export const hasEclipseSprites=Object.keys(eclipseLayout).every(key=>typeof pixe
 export const hasSprites=Object.keys(spriteLayout).every(key=>typeof pixelAssets[key]==='string');
 const group=(body,attrs='')=>'<g '+attrs+'>'+body+'</g>';
 export function sprite(key,index,x,y,width,height,ns='scene'){
-  const [w,h,cols,rows]=allLayout[key];
+  const layout=allLayout[key];
+  if(!layout)return '';
+  const [w,h,cols,rows]=layout;
   if(typeof pixelAssets[key]!=='string'||!Number.isInteger(index)||index<0||index>=cols*rows)return '';
   return '<svg x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" viewBox="'+(index%cols*w)+' '+(Math.floor(index/cols)*h)+' '+w+' '+h+'" overflow="hidden" data-sprite="'+key+':'+index+'"><use href="#px-'+ns+'-'+key+'"/></svg>';
 }
@@ -62,7 +64,7 @@ export const spriteCss=`
 @keyframes px-bolt{0%,89%,92%,100%{opacity:0}90%,91%{opacity:.9}}
 @keyframes px-frame{0%{opacity:1}25%,100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.px-cloud,.px-star,.px-rain,.px-snow,.px-hail,.px-dust,.px-fog,.px-bolt,.px-frame{animation:none!important}}
-`;
+`.trim().replace(/\n/g,'');
 function moving(body,name,animated,delay=0,duration=null,opacity=1){
   return group(body,(animated?'class="px-'+name+'" style="animation-delay:'+delay.toFixed(2)+'s;'+(duration?'animation-duration:'+duration.toFixed(2)+'s;':'')+'" ':'')+'opacity="'+opacity+'"');
 }

@@ -112,9 +112,13 @@ The scheduled README update remains every 30 minutes; brief eclipse phases may b
 
 The widget displays current temperature and apparent temperature to one decimal place, relative humidity, daily maximum precipitation probability, wind speed and direction, UV index, PM10 and PM2.5 concentrations, sunrise and sunset, a six-hour forecast (when available), and a three-day forecast. Particulate matter data is provided by CAMS ENSEMBLE via Open-Meteo. Air quality may be unavailable and is shown separately from the weather data. The timestamp is the weather model's local data time, not the time the image was downloaded.
 
-Weather responses are cached for up to 10 minutes per coordinate at a Workers cache location. SVG responses advertise a five-minute cache lifetime. GitHub's image proxy and weather model update schedules can introduce additional delays. Updates are not guaranteed at fixed intervals.
+Weather responses are cached for up to 10 minutes per coordinate at a Workers cache location. Weather and air-quality requests run concurrently. If air quality is unavailable, weather remains visible and the cache lifetime is shortened to one minute. SVG responses normally advertise a five-minute cache lifetime; active eclipses and unavailable air quality use one minute. Conditional requests with a matching ETag receive HTTP 304 without an image body. GitHub's image proxy and weather model update schedules can introduce additional delays. Updates are not guaranteed at fixed intervals.
 
 The service uses modeled weather data rather than measurements from individual buildings or streets. The weather icon or landscape uses CSS animation. Set `animated=false` to disable it; reduced-motion preferences are also respected. Animation support depends on the image viewer. Location-name search is not included in this release. Scheduled runs and image caches can delay updates; a failed weather request leaves the last successful image in place. The public Open-Meteo API is subject to its [terms and usage limits](https://open-meteo.com/en/terms); review them before making an endpoint publicly available. Configure appropriate Cloudflare rate limits for public deployments.
+
+## Verification
+
+GitHub Actions validates all 30 PNG files, prepares the embedded assets once per job, and runs the regression suite before publishing. The refresh script reuses the astronomy calculation for both language variants and skips unchanged files. Run `npm run verify:assets` and `node --test` to reproduce the checks after installing dependencies.
 
 ## License
 
