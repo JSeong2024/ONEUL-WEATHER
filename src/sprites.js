@@ -1,3 +1,4 @@
+import {eclipseSprite} from './astronomy.js';
 // Source sheets are normalized to a fixed grid before embedding.
 import {pixelAssets} from './pixel-assets.generated.js';
 
@@ -8,15 +9,21 @@ export const spriteLayout=Object.freeze({
   lightning:[32,48,3,1],water_ripple:[24,8,4,1],rain_splash:[16,8,4,1],
   weather_icons:[48,48,4,4]
 });
+export const eclipseLayout=Object.freeze({
+  solar_eclipse_partial:[32,32,4,2],solar_eclipse_special:[32,32,2,2],
+  lunar_eclipse_penumbral:[24,24,2,2],lunar_eclipse_partial:[24,24,4,2],lunar_eclipse_total:[24,24,3,1]
+});
+const allLayout={...spriteLayout,...eclipseLayout};
+export const hasEclipseSprites=Object.keys(eclipseLayout).every(key=>typeof pixelAssets[key]==='string');
 export const hasSprites=Object.keys(spriteLayout).every(key=>typeof pixelAssets[key]==='string');
 const group=(body,attrs='')=>'<g '+attrs+'>'+body+'</g>';
 export function sprite(key,index,x,y,width,height,ns='scene'){
-  const [w,h,cols,rows]=spriteLayout[key];
-  if(!hasSprites||!Number.isInteger(index)||index<0||index>=cols*rows)return '';
+  const [w,h,cols,rows]=allLayout[key];
+  if(typeof pixelAssets[key]!=='string'||!Number.isInteger(index)||index<0||index>=cols*rows)return '';
   return '<svg x="'+x+'" y="'+y+'" width="'+width+'" height="'+height+'" viewBox="'+(index%cols*w)+' '+(Math.floor(index/cols)*h)+' '+w+' '+h+'" overflow="hidden" data-sprite="'+key+':'+index+'"><use href="#px-'+ns+'-'+key+'"/></svg>';
 }
 export function spriteDefs(body,ns='scene'){
-  return Object.entries(spriteLayout).filter(([key])=>body.includes('href="#px-'+ns+'-'+key+'"')).map(([key,[w,h,c,r]])=>'<image id="px-'+ns+'-'+key+'" width="'+w*c+'" height="'+h*r+'" href="'+pixelAssets[key]+'" style="image-rendering:pixelated"/>').join('');
+  return Object.entries(allLayout).filter(([key])=>body.includes('href="#px-'+ns+'-'+key+'"')).map(([key,[w,h,c,r]])=>'<image id="px-'+ns+'-'+key+'" width="'+w*c+'" height="'+h*r+'" href="'+pixelAssets[key]+'" style="image-rendering:pixelated"/>').join('');
 }
 export function pixelIconIndex(code,day=true){
   if(code===0)return day?0:14;
@@ -63,12 +70,22 @@ function fourFrames(key,x,y,w,h,animated,duration,offset){
   if(!animated)return sprite(key,0,x,y,w,h);
   return Array.from({length:4},(_,i)=>group(sprite(key,i,x,y,w,h),'class="px-frame" opacity="'+(i===0?1:0)+'" style="animation-duration:'+duration+'s;animation-delay:'+(-((4-i)%4)*duration/4-offset).toFixed(2)+'s"')).join('');
 }
-export function renderSpriteScene(w,kind,animated,key,phase,scene){
+export function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null){
   const night=w.day===false,dust=scene==='dust',snow=kind===6,storm=kind===7,wet=[4,5,7].includes(kind),fog=kind===3;
   let body='<image width="220" height="72" href="'+pixelAssets[key]+'" style="image-rendering:pixelated"/>';
   let effects='';
+  const event=astro?.event;
+  const showEclipse=event&&hasEclipseSprites&&!dust&&(kind===0||kind===1);
+  if(showEclipse&&event.kind.startsWith('solar')){
+    const dim=event.kind==='solar-total'?.76:event.kind==='solar-annular'?.28:Math.min(.45,event.strength*.45);
+    body+='<rect width="220" height="72" fill="#101c35" opacity="'+dim+'"/>';
+  }
   if(!dust&&(kind===0||kind===1)){
-    if(night){
+    if(showEclipse){
+      const [sheet,index]=eclipseSprite(event);
+      const solar=event.kind.startsWith('solar'),size=solar?28:20;
+      effects+=sprite(sheet,index,130-size/2,14-size/2,size,size);
+    }else if(night){
       const index=phase===null?null:Math.round(phase*8)%8;
       if(index!==null)effects+=group(index===0?'':sprite('moon_phases',index,120,4,20,20),'data-moon-phase="'+index+'"');
       for(const [i,x,y] of [[0,57,7],[1,81,14],[2,102,3],[0,151,9],[1,178,6]])effects+=moving(sprite('stars',i,x,y,5,5),'star',animated,-x/25,2.6+i*.55,.8);
@@ -99,5 +116,5 @@ export function renderSpriteScene(w,kind,animated,key,phase,scene){
   const wind=Number.isFinite(w.wind)?Math.min(28,Math.max(3,w.wind*3)):10;
   const direction=Number.isFinite(w.direction)?Math.sin(w.direction*Math.PI/180):.6;
   body+=effects;
-  return '<svg x="20" y="60" width="440" height="144" viewBox="0 0 220 72" overflow="hidden" shape-rendering="crispEdges" data-style="pixel" data-background="'+key+'"'+(animated?' style="--px-wind:'+(-wind*direction).toFixed(1)+'px"':'')+'><defs><clipPath id="px-scene-clip"><rect width="220" height="72" rx="3"/></clipPath>'+spriteDefs(body)+'</defs><g clip-path="url(#px-scene-clip)">'+body+'</g></svg>';
+  return '<svg x="20" y="60" width="440" height="144" viewBox="0 0 220 72" overflow="hidden" shape-rendering="crispEdges" data-style="pixel" data-background="'+key+'"'+(event?' data-eclipse="'+event.kind+'" data-eclipse-mode="'+(event.preview?'preview':'auto')+'"':'')+(animated?' style="--px-wind:'+(-wind*direction).toFixed(1)+'px"':'')+'><defs><clipPath id="px-scene-clip"><rect width="220" height="72" rx="3"/></clipPath>'+spriteDefs(body)+'</defs><g clip-path="url(#px-scene-clip)">'+body+'</g></svg>';
 }
