@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import {parseOptions} from '../src/options.js';
 import {handle} from '../src/index.js';
 import {condition} from '../src/render.js';
-import {moonPhase,renderPixelScene} from '../src/pixel.js';
+import {moonPhase,renderPixelScene,selectBackground} from '../src/pixel.js';
 const fixture={timezone:'Asia/Seoul',current:{time:'2026-11-28T21:30',temperature_2m:8,relative_humidity_2m:45,apparent_temperature:6,is_day:0,weather_code:0},daily:{time:['2026-11-28','2026-11-29','2026-11-30'],weather_code:[0,3,71],temperature_2m_max:[12,10,5],temperature_2m_min:[-2,-1,-4],precipitation_probability_max:[0,10,80]}};
 const req=(query='',path='/weather.svg')=>new Request('https://example.test'+path+(query?'?'+query:''));
 const stub=async url=>{if(url.hostname==='air-quality-api.open-meteo.com')return Response.json({current:{time:fixture.current.time,pm10:15,pm2_5:8}});assert.equal(url.hostname,'api.open-meteo.com');assert.equal(url.searchParams.get('timezone'),'auto');return Response.json(fixture);};
 const opts={fetcher:stub,cache:null};
-test('coordinates, defaults, rounding and zero',()=>{assert.deepEqual(parseOptions(new URLSearchParams('lat=0&lon=-122.12345')),{lat:0,lon:-122.123,name:'0.000, -122.123',lang:'en',unit:'c',theme:'auto',animated:true,style:'classic'});});
+test('coordinates, defaults, rounding and zero',()=>{assert.deepEqual(parseOptions(new URLSearchParams('lat=0&lon=-122.12345')),{lat:0,lon:-122.123,name:'0.000, -122.123',lang:'en',unit:'c',theme:'auto',animated:true,style:'classic',scene:'auto'});});
 for(const q of ['','lat=&lon=1','lat=91&lon=0','lat=0&lon=181','lat=NaN&lon=1','lat=0&lon=0&lang=xx','lat=0&lat=1&lon=0','lat=0&lon=0&x=1','lat=0&lon=0&name=%00'])test('reject '+q,async()=>assert.equal((await handle(req(q),null,opts)).status,400));
 test('localized SVG and escaping',async()=>{const r=await handle(req('lat=36.6&lon=127.5&lang=ko&name=%3Cscript%3E&unit=f&theme=dark'),null,opts);const s=await r.text();assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/image\/svg/);assert.match(s,/46\.4°F/);assert.match(s,/체감온도/);assert.match(s,/&lt;script&gt;/);assert.doesNotMatch(s,/<script>/);});
 test('night, auto theme and unknown WMO',async()=>{const r=await handle(req('lat=0&lon=0'),null,opts);assert.match(await r.text(),/prefers-color-scheme:dark/);assert.equal(condition(999),-1);assert.equal(condition(86),6);});
@@ -74,4 +74,23 @@ test('pixel static option and validation',async()=>{
   const r=await handle(req('lat=0&lon=0&style=pixel&animated=false'),null,opts);
   assert.equal(r.status,200);assert.doesNotMatch(await r.text(),/@keyframes/);
   assert.equal((await handle(req('lat=0&lon=0&style=unknown'),null,opts)).status,400);
+});
+
+test('PNG backgrounds are selected by weather and local daylight',()=>{
+  for(const [kind,name] of [[0,'clear'],[1,'cloudy'],[2,'cloudy'],[3,'foggy'],[4,'rainy'],[5,'rainy'],[6,'snowy'],[7,'rainy'],[-1,'cloudy']]){
+    for(const day of [true,false]){
+      const w={day,code:0,time:'2026-11-29T01:00',utcOffsetSeconds:32400};
+      const key=name+'_'+(day?'day':'night');
+      assert.equal(selectBackground(w,kind),key);
+      const svg=renderPixelScene(w,kind,false);
+      assert.ok(svg.includes('data-background="'+key+'"'));assert.match(svg,/href="data:image\/png;base64,iVBORw0KGgo/);
+    }
+  }
+  assert.equal(selectBackground({day:false},0,'dust'),'dust_night');
+  assert.equal(selectBackground({day:true,air:{pm10:400}},0),'clear_day');
+});
+test('dust preview overrides the illustration only',async()=>{
+  const r=await handle(req('lat=0&lon=0&style=pixel&scene=dust'),null,opts);
+  assert.equal(r.status,200);const s=await r.text();assert.match(s,/data-background="dust_night"/);assert.match(s,/8\.0°C/);
+  assert.equal((await handle(req('lat=0&lon=0&scene=invalid'),null,opts)).status,400);
 });
