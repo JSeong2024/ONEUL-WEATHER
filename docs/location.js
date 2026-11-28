@@ -43,7 +43,7 @@ export function searchCandidates(query,country,lang){
   const q=String(query).trim().normalize('NFC');
   const native=/[\uac00-\ud7a3]/u.test(q)?'ko':/[\u3040-\u30ff]/u.test(q)?'ja':lang;
   const list=[[q,native]];
-  for(const [code,table] of Object.entries(aliases))if(!country||country===code)for(const alias of table[q]??[]){list.push([alias,/[A-Za-z]/.test(alias)?lang:native]);if(/[A-Za-z]/.test(alias)&&lang!=='en')list.push([alias,'en']);}
+  for(const [code,table] of Object.entries(aliases))if(!country||country===code)for(const alias of (Object.hasOwn(table,q)?table[q]:[])){list.push([alias,/[A-Za-z]/.test(alias)?lang:native]);if(/[A-Za-z]/.test(alias)&&lang!=='en')list.push([alias,'en']);}
   if(/^[\uac00-\ud7a3]{2,4}$/u.test(q)&&(!country||country==='KR')&&!q.endsWith('시'))list.push([q+'시','ko']);
   if(native!==lang)list.push([q,lang]);
   return [...new Map(list.map(item=>[item.join('|'),item])).values()].slice(0,4);
