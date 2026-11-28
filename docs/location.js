@@ -31,12 +31,34 @@ export function normalizeResults(data){
   }
   return result;
 }
+// Local short names can miss the provider's exact-match index. Retry known aliases.
+const aliases={
+  KR:{서울:['서울특별시','Seoul'],부산:['부산광역시','Busan'],대구:['대구광역시','Daegu'],인천:['인천광역시','Incheon'],광주:['광주광역시','Gwangju'],대전:['대전광역시','Daejeon'],울산:['울산광역시','Ulsan'],세종:['세종특별자치시','Sejong'],청주:['청주시','Cheongju'],수원:['수원시','Suwon'],전주:['전주시','Jeonju'],제주:['제주시','Jeju'],춘천:['춘천시','Chuncheon'],포항:['포항시','Pohang'],창원:['창원시','Changwon'],천안:['천안시','Cheonan'],충주:['충주시','Chungju'],원주:['원주시','Wonju'],강릉:['강릉시','Gangneung'],목포:['목포시','Mokpo'],여수:['여수시','Yeosu'],구미:['구미시','Gumi'],안동:['안동시','Andong']},
+  JP:{東京:['東京都','Tokyo'],大阪:['大阪市','Osaka'],京都:['京都市','Kyoto'],札幌:['札幌市','Sapporo'],福岡:['福岡市','Fukuoka'],名古屋:['名古屋市','Nagoya'],横浜:['横浜市','Yokohama'],도쿄:['Tokyo'],오사카:['Osaka'],교토:['Kyoto'],후쿠오카:['Fukuoka']},
+  CN:{北京:['北京市','Beijing'],上海:['上海市','Shanghai'],广州:['广州市','Guangzhou'],深圳:['深圳市','Shenzhen'],베이징:['Beijing'],상하이:['Shanghai']},
+  US:{뉴욕:['New York'],시카고:['Chicago'],보스턴:['Boston']},
+  GB:{런던:['London']},FR:{파리:['Paris']}
+};
+export function searchCandidates(query,country,lang){
+  const q=String(query).trim().normalize('NFC');
+  const native=/[\uac00-\ud7a3]/u.test(q)?'ko':/[\u3040-\u30ff]/u.test(q)?'ja':lang;
+  const list=[[q,native]];
+  for(const [code,table] of Object.entries(aliases))if(!country||country===code)for(const alias of (Object.hasOwn(table,q)?table[q]:[])){list.push([alias,/[A-Za-z]/.test(alias)?lang:native]);if(/[A-Za-z]/.test(alias)&&lang!=='en')list.push([alias,'en']);}
+  if(/^[\uac00-\ud7a3]{2,4}$/u.test(q)&&(!country||country==='KR')&&!q.endsWith('시'))list.push([q+'시','ko']);
+  if(native!==lang)list.push([q,lang]);
+  return [...new Map(list.map(item=>[item.join('|'),item])).values()].slice(0,4);
+}
 export async function searchPlaces(query,country,lang,fetcher=fetch,signal=undefined){
-  const url=searchURL(query,country,lang);
-  const timeout=AbortSignal.timeout(8000);
-  const response=await fetcher(url,{signal:signal?AbortSignal.any([signal,timeout]):timeout,headers:{accept:'application/json'}});
-  if(!response.ok)throw Error('Location search is temporarily unavailable.');
-  return normalizeResults(await response.json());
+  searchURL(query,country,lang); // Validate even if fallback candidates exist.
+  const timeout=AbortSignal.timeout(12000),combined=signal?AbortSignal.any([signal,timeout]):timeout;
+  for(const [name,language] of searchCandidates(query,country,lang)){
+    combined.throwIfAborted();
+    const response=await fetcher(searchURL(name,country,language),{signal:combined,headers:{accept:'application/json'}});
+    if(!response.ok)throw Error('Location search is temporarily unavailable.');
+    const results=normalizeResults(await response.json()).filter(p=>!country||!p.countryCode||p.countryCode===country);
+    if(results.length)return results;
+  }
+  return [];
 }
 export function widgetURL(endpoint,values){
   const base=new URL(endpoint);

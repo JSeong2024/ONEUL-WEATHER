@@ -22,7 +22,7 @@ The configurator supports a shared Worker endpoint, but no production origin is 
 3. Verify the deployed origin at `/health` and test a real `/weather.svg?lat=36.625&lon=127.461&style=pixel` request.
 4. Set `publicEndpoint` in `docs/service.js` to that verified HTTPS origin and publish the change through GitHub Pages. Until then, the configurator supports self-hosted URLs.
 
-The public mode hides the manual Worker field and refreshes the preview after a 900 ms delay on settings changes. The interface supports English, Korean and Japanese; changing interface language reloads the page. Markdown and centered HTML embedding are supported. The health check reports Worker liveness, not upstream weather availability.
+The public mode hides the manual Worker field and refreshes the preview after a 900 ms delay on settings changes. Self-hosted mode refreshes the local preview after 350 ms. Short localized place names are retried with known administrative and romanized aliases if the initial search returns no results. The interface supports English, Korean and Japanese; changing interface language reloads the page. Markdown and centered HTML embedding are supported. The health check reports Worker liveness, not upstream weather availability.
 
 ### Traffic protection
 
@@ -99,7 +99,7 @@ Alternatively, select a point on the interactive map, use the browser's location
 
 Device location is requested only on user action and requires HTTPS or localhost. The configurator does not persist location settings. Search queries are sent to Open-Meteo, and map requests are sent to the map provider when the map is opened. The generated widget URL contains coordinates; publishing it in a public README makes those coordinates public.
 
-Search and selection do not require a Worker. A deployed Worker URL is required for a live preview and a working custom widget link. The repository's scheduled example remains unchanged. For public deployment, review the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and Open-Meteo terms.
+Search, selection and browser previews do not require a Worker. In self-hosted mode the browser queries Open-Meteo directly and renders the selected settings using the shared renderer. Weather is reused for up to ten minutes per coordinate in memory. If the provider is unavailable, the preview explicitly identifies sample data. Pixel artwork is loaded from the public repository; automatic eclipse detection remains a Worker feature, while manual eclipse previews are supported locally. A deployed Worker URL is required for a working custom widget link. The repository's scheduled example remains unchanged. For public deployment, review the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and Open-Meteo terms.
 
 ## Customization (v0.5.0)
 
@@ -159,6 +159,9 @@ Weather responses are cached for up to 10 minutes per coordinate at a Workers ca
 The service uses modeled weather data rather than measurements from individual buildings or streets. The weather icon or landscape uses CSS animation. Set `animated=false` to disable it; reduced-motion preferences are also respected. Animation support depends on the image viewer. Scheduled runs and image caches can delay updates; a failed weather request leaves the last successful image in place. The public Open-Meteo API is subject to its [terms and usage limits](https://open-meteo.com/en/terms); review them before making an endpoint publicly available. Configure appropriate Cloudflare rate limits for public deployments.
 
 ## Verification
+
+Run `npm run build:preview` after changing the shared rendering modules. CI checks that the committed browser renderer is up to date.
+
 
 GitHub Actions validates all 28 PNG files, prepares the embedded assets once per job, and runs the regression suite before publishing. The refresh script reuses the astronomy calculation for both language variants and skips unchanged files. Run `npm run verify:assets` and `node --test` to reproduce the checks after installing dependencies.
 

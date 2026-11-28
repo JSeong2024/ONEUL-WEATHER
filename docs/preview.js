@@ -1,0 +1,42 @@
+import {createPreviewEngine} from './preview-engine.js';
+import {widgetURL} from './location.js';
+
+const base='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/pixel/';
+const manifest=[
+ ...['clear','cloudy','rainy','snowy','foggy','dust'].flatMap(s=>['day','night'].map(t=>[s+'_'+t,'backgrounds/pixel_bg_'+s+'_'+t+'.png'])),
+ ...Object.entries({celestial:['sun','moon_phases','stars'],atmosphere:['clouds','fog_layers','dust_particles'],precipitation:['rain_particles','snow_particles','hail_particles','lightning'],icons:['weather_icons'],eclipse:['solar_eclipse_partial','solar_eclipse_special','lunar_eclipse_penumbral','lunar_eclipse_partial','lunar_eclipse_total']}).flatMap(([dir,names])=>names.map(name=>[name,dir+'/'+name+'.png']))
+];
+const classic=createPreviewEngine();
+let pixelPromise;
+function pixelEngine(fetcher=fetch){
+ if(!pixelPromise)pixelPromise=Promise.all(manifest.map(async ([key,path])=>{
+   const response=await fetcher(base+path,{signal:AbortSignal.timeout(10000)});
+   if(!response.ok)throw Error('Preview artwork unavailable.');
+   const bytes=new Uint8Array(await response.arrayBuffer());
+   if(bytes.length<8||bytes.length>100000||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)throw Error('Invalid preview artwork.');
+   let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+   return [key,'data:image/png;base64,'+btoa(binary)];
+ })).then(rows=>createPreviewEngine(Object.fromEntries(rows))).catch(error=>{pixelPromise=null;throw error;});
+ return pixelPromise;
+}
+const cache=new Map();
+function weatherFor(o,fetcher){
+ const key=o.lat+','+o.lon,now=Date.now(),old=cache.get(key);
+ if(old&&now-old.time<600000)return old.promise;
+ const promise=classic.getWeather(o,fetcher).catch(error=>{if(cache.get(key)?.promise===promise)cache.delete(key);throw error;});
+ cache.set(key,{time:now,promise});
+ while(cache.size>8)cache.delete(cache.keys().next().value);
+ return promise;
+}
+// Explicit demo data only if provider fetch fails. Never describe it as live weather.
+export function sampleWeather(date=new Date()){
+ const dates=Array.from({length:7},(_,i)=>new Date(date.getTime()+i*86400000).toISOString().slice(0,10));
+ return {temperature:18,apparent:17,humidity:60,code:1,day:true,time:dates[0]+'T12:00',timezone:'UTC',utcOffsetSeconds:0,wind:2,direction:90,uv:3,air:{pm10:12,pm25:6},sunrise:'06:30',sunset:'18:30',days:dates.map((d,i)=>({date:d,code:i%2,high:21+i%3,low:12+i%2,rain:10})),hours:Array.from({length:24},(_,i)=>({time:new Date(Date.parse(dates[0]+'T12:00Z')+i*3600000).toISOString().slice(0,16),temperature:18+i%4,code:1,rain:10,day:i<6||i>=18}))};
+}
+export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,date=new Date()}={}){
+ const url=widgetURL('https://preview.invalid',values);
+ const o=classic.parseOptions(url.searchParams);
+ const enginePromise=o.style==='pixel'?pixelEngine(artworkFetcher):Promise.resolve(classic);
+ const [engine,result]=await Promise.all([enginePromise,weatherFor(o,fetcher).then(weather=>({weather,sample:false}),()=>({weather:sampleWeather(date),sample:true}))]);
+ return {svg:engine.renderWeather(o,result.weather,date),sample:result.sample};
+}
