@@ -135,11 +135,11 @@ async function generate(){
   try{
     if(configured&&src){
       const image=new Image();
-      await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error('Service unavailable'));image.src=src;});
+      const loaded=await new Promise(resolve=>{image.onload=()=>resolve(true);image.onerror=()=>resolve(false);image.src=src;});
       if(revision!==previewRevision)return;
-      const old=el('preview');image.id='preview';image.alt=old.alt;image.width=480;old.replaceWith(image);
+      if(loaded){const old=el('preview');image.id='preview';image.alt=old.alt;image.width=480;old.replaceWith(image);
       if(previewObjectURL){URL.revokeObjectURL(previewObjectURL);previewObjectURL=null;}
-      el('preview-note').textContent=t('Weather widget preview.');return;
+      el('preview-note').textContent=t('Weather widget preview.');return;}
     }
     const result=await localPreview(values);
     if(revision!==previewRevision)return;
