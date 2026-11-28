@@ -128,7 +128,7 @@ function generate(){
     el('output').value=embedCode(src,el('format').value);el('copy').disabled=false;
     el('preview-note').textContent=t('Loading weather data…');
     const image=new Image();
-    image.onload=()=>{if(revision!==previewRevision)return;el('preview').src=src;el('preview-note').textContent=t('Weather widget preview.');};
+    image.onload=()=>{if(revision!==previewRevision)return;const old=el('preview');image.id='preview';image.alt=old.alt;image.width=480;old.replaceWith(image);el('preview-note').textContent=t('Weather widget preview.');};
     image.onerror=()=>{if(revision!==previewRevision)return;el('preview-note').textContent=t('Could not load the widget. Check the Worker URL and parameters.');};
     image.src=src;el('status').textContent='';
   }catch(error){el('status').textContent=t(error.message);}
