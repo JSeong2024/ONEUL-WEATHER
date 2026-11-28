@@ -10,7 +10,7 @@ function applyPreset(){const [days,hours,sections]=presets[el('layout').value];e
 function syncControls(){el('custom-colors').hidden=el('theme').value!=='custom';el('motion-controls').disabled=el('animated').value!=='true';}
 function designValues(){return {...Object.fromEntries(fields.map(key=>[key,el(key).value])),sections:checkValues('sections'),motion:checkValues('motion')};}
 let results=[],request=null,map=null,marker=null,mapLoading=null,selectionRevision=0,previewTimer=null,lastSource='',previewRevision=0,serviceRevision=0;
-const configured=endpointOrigin(publicEndpoint);
+let configured='';try{configured=endpointOrigin(publicEndpoint);}catch{console.warn('Invalid public service origin; using self-hosted mode.');}
 const endpoint=()=>configured||el('endpoint').value.trim();
 el('ui-lang').value=language;
 el('ui-lang').addEventListener('change',()=>{const url=new URL(location.href);url.searchParams.set('ui',el('ui-lang').value);location.href=url.href;});
@@ -116,6 +116,7 @@ for(const [id,group] of [['days','daily'],['hours','hourly']])el(id).addEventLis
 el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',style:'pixel',unit:'c',scene:'auto',eclipse:'auto',animated:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});
 const initialLang=new URLSearchParams(location.search).get('lang');el('lang').value=['en','ko','ja'].includes(initialLang)?initialLang:language;
 if(language==='ko'&&el('name').value==='Seowon-gu')el('name').value='청주시 서원구';
+el('selected-location').textContent=t('Selected: ')+el('name').value+' (36.625, 127.461)';
 syncControls();
 if(location.hash==='#design-title'||location.hash==='#location-title')requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView());
 function generate(){
