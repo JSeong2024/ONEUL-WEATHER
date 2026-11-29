@@ -1,7 +1,7 @@
 import {getAstronomy} from './astronomy.js';
 import {hasSprites,pixelIcon,spriteDefs} from './sprites.js';
 import {pixelCss,renderPixelScene} from './pixel.js';
-import {renderCityScene,citySceneConditions} from './city.js';
+import {renderCityScene,citySceneConditions,localWeatherTime} from './city.js';
 import {cityAssets} from './pixel-assets.generated.js';
 export const escapeXml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const labels = {
@@ -75,14 +75,7 @@ function eclipseAnnotation(event,lang,y){
 }
 // Use local civil time and the forecast's daylight windows for an illustrative arc.
 export function celestialMotion(weather, date, options) {
-  let local = new Date(date.getTime() + (weather.utcOffsetSeconds ?? 0)*1000);
-  if (weather.timezone) {
-    try {
-      const parts = new Intl.DateTimeFormat('en-GB',{timeZone:weather.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
-      const values = Object.fromEntries(parts.map(({type,value})=>[type,value]));
-      local = new Date(values.year+'-'+values.month+'-'+values.day+'T'+values.hour+':'+values.minute+':'+values.second+'Z');
-    } catch { /* Use the provider's UTC offset when its zone is unavailable. */ }
-  }
+  const local = localWeatherTime(weather,date);
   if (!Number.isFinite(local.getTime())) return body => body;
   const day = Math.floor(local.getTime()/86400000);
   const minutes = (local.getTime()-day*86400000)/60000;
@@ -169,7 +162,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
   if(o.style==='city'){
     const astro=astronomy??getAstronomy(o,renderTime);
     const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
-    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o));
+    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime);
     const annotation=eclipseAnnotation(astro.event,o.lang,286);
     if(scene)return frame(o,header+scene+annotation+'<g transform="translate(0 260)">'+body+'</g>',title,height+260);
   }

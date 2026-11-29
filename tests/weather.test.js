@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseOptions} from '../src/options.js';
 import {handle} from '../src/index.js';
-import {condition} from '../src/render.js';
+import {condition,renderWeather} from '../src/render.js';
 import {hasSprites,pixelIconIndex,spriteLayout} from '../src/sprites.js';
 import {moonPhase,renderPixelScene,selectBackground} from '../src/pixel.js';
 const fixture={timezone:'Asia/Seoul',current:{time:'2026-11-28T21:30',temperature_2m:8,relative_humidity_2m:45,apparent_temperature:6,is_day:0,weather_code:0},daily:{time:['2026-11-28','2026-11-29','2026-11-30'],weather_code:[0,3,71],temperature_2m_max:[12,10,5],temperature_2m_min:[-2,-1,-4],precipitation_probability_max:[0,10,80]}};
@@ -42,12 +42,12 @@ test('extended forecast and optional air quality',async()=>{
 test('air quality failure preserves weather',async()=>{const r=await handle(req('lat=0&lon=0'),null,{fetcher:async u=>u.hostname==='air-quality-api.open-meteo.com'?new Response('',{status:503}):stub(u),cache:null});assert.equal(r.status,200);assert.match(await r.text(),/8\.0°C/);});
 test('invalid animation option',async()=>assert.equal((await handle(req('lat=0&lon=0&animated=yes'),null,opts)).status,400));
 
-test('pixel and classic styles retain all weather metrics',async()=>{
+test('legacy Pixel links render City and retain all weather metrics',async()=>{
   const pixel=await handle(req('lat=0&lon=0&style=pixel&lang=ko'),null,opts);
   const classic=await handle(req('lat=0&lon=0&style=classic&lang=ko'),null,opts);
   assert.equal(pixel.status,200);assert.equal(classic.status,200);
   const p=await pixel.text(),c=await classic.text();
-  assert.match(p,/data-style="pixel"/);assert.match(p,/height="604"/);
+  assert.match(p,/data-style="city"/);assert.match(p,/height="708"/);
   assert.doesNotMatch(c,/data-style="pixel"/);
   assert.match(c,/height="448"/);
   for(const term of ['8.0°C','습도','미세먼지','시간별 예보','기상 데이터 시각']){assert.ok(p.includes(term));assert.ok(c.includes(term));}
@@ -91,8 +91,8 @@ test('PNG backgrounds are selected by weather and local daylight',()=>{
   assert.equal(selectBackground({day:true,air:{pm10:400}},0),'clear_day');
 });
 test('dust preview overrides the illustration only',async()=>{
-  const r=await handle(req('lat=0&lon=0&style=pixel&scene=dust'),null,opts);
-  assert.equal(r.status,200);const s=await r.text();assert.match(s,/data-background="dust_night"/);assert.match(s,/8\.0°C/);
+  const r=await handle(req('lat=0&lon=0&style=city&scene=dust'),null,opts);
+  assert.equal(r.status,200);const s=await r.text();assert.match(s,/data-background="dust"/);assert.match(s,/8\.0°C/);
   assert.equal((await handle(req('lat=0&lon=0&scene=invalid'),null,opts)).status,400);
 });
 
@@ -102,9 +102,9 @@ test('pixel icon mapping differentiates weather codes and local day/night',()=>{
   assert.equal(pixelIconIndex(82),7);assert.equal(pixelIconIndex(99),11);
   assert.equal(pixelIconIndex(999),-1);assert.equal(Object.keys(spriteLayout).length,11);
 });
-test('installed sprite pack renders reusable PNG sheets and static icons',{skip:!hasSprites},async()=>{
-  const r=await handle(req('lat=0&lon=0&style=pixel'),null,opts);
-  assert.equal(r.status,200);const s=await r.text();
+test('installed sprite pack renders reusable PNG sheets and static icons',{skip:!hasSprites},()=>{
+  const o={...parseOptions(new URLSearchParams('lat=0&lon=0')),style:'pixel'};
+  const s=renderWeather(o,{temperature:8,code:0,day:false,time:'2026-11-28T21:30',timezone:'Asia/Seoul',days:[],hours:[]},new Date('2026-11-28T12:30Z'),{phase:.5,event:null});
   assert.match(s,/data-sprite="weather_icons:14"/);
   assert.match(s,/id="px-icon-weather_icons"/);
   assert.equal((s.match(/id="px-icon-weather_icons"/g)||[]).length,1);

@@ -16,7 +16,7 @@ test('layout presets preserve standard sizing and support extended forecasts',()
   assert.doesNotMatch(compact,/시간별 예보|미세먼지|내일/);
   assert.match(standard,/내일/);assert.doesNotMatch(standard,/12월 3일|>06:00</);
   assert.match(extended,/내일/);assert.doesNotMatch(extended,/12월 3일/);assert.match(extended,/>23:00</);
-  assert.equal(height(render('layout=standard&style=pixel')),604);
+  assert.equal(height(render('layout=standard&style=pixel')),height(render('layout=standard&style=city')));
 });
 test('explicit sections and forecast lengths override presets',()=>{
   for(const days of [2,3,5,7]){
@@ -30,7 +30,8 @@ test('explicit sections and forecast lengths override presets',()=>{
   assert.doesNotMatch(render('days=0&hours=0'),/내일|시간별 예보/);
 });
 test('custom palette and per-group motion use validated values',()=>{
-  const svg=render('style=pixel&theme=custom&bg=%23112233&fg=%23FFFFFF&accent=%23ABCDEF&motion=clouds');
+  const o={...options('theme=custom&bg=%23112233&fg=%23FFFFFF&accent=%23ABCDEF&motion=clouds'),style:'pixel'};
+  const svg=renderWeather(o,w,new Date('2026-12-01T00:00:00Z'));
   assert.match(svg,/\.bg\{fill:#112233;stroke:#ABCDEF/);
   assert.match(svg,/\.accent\{fill:#ABCDEF/);
   assert.match(svg,/\.px-star,\.star,\.sun-spin,\.px-rain/);
