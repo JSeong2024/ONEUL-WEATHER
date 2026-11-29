@@ -16,7 +16,7 @@ function syncControls(){
   el('motion-controls').disabled=el('animated').value!=='true';
 }
 function designValues(){return {...Object.fromEntries(fields.map(key=>[key,el(key).value])),sections:checkValues('sections'),motion:checkValues('motion')};}
-let results=[],request=null,map=null,marker=null,mapLoading=null,selectionRevision=0,previewTimer=null,lastSource='',previewRevision=0,serviceRevision=0,previewObjectURL=null;
+let results=[],request=null,map=null,marker=null,mapLoading=null,previewTimer=null,lastSource='',previewRevision=0,serviceRevision=0,previewObjectURL=null;
 let configured='';try{configured=endpointOrigin(publicEndpoint);}catch{console.warn('Invalid public service origin; using self-hosted mode.');}
 const endpoint=()=>configured||el('endpoint').value.trim();
 el('ui-lang').value=language;
@@ -39,7 +39,6 @@ function updateMarker(point,zoom=false){
   if(zoom)map.setView(marker.getLatLng(),Math.max(map.getZoom(),9));
 }
 function selectLocation(point,name,context='',zoom=true){
-  selectionRevision++;
   el('lat').value=point.lat;el('lon').value=point.lon;
   el('name').value=displayName(name)||coordinateLabel(point);
   el('selected-location').textContent=t('Selected: ')+(name||coordinateLabel(point))+(context?' · '+context:'')+' ('+coordinateLabel(point)+')';
@@ -71,15 +70,6 @@ el('location-search').addEventListener('submit',async event=>{
 });
 for(const id of ['query','country','lang'])el(id).addEventListener('input',()=>{if(request){request.abort();request=null;el('search-button').removeAttribute('aria-busy');}results=[];el('results').hidden=true;el('search-status').textContent='';});
 el('area').addEventListener('input',renderResults);
-el('locate').addEventListener('click',()=>{
-  if(!window.isSecureContext||!navigator.geolocation){el('selected-location').textContent=t('Location access requires a supported browser and HTTPS or localhost. Enter coordinates instead.');return;}
-  const revision=++selectionRevision;
-  el('locate').disabled=true;el('selected-location').textContent=t('Requesting device location…');
-  navigator.geolocation.getCurrentPosition(position=>{
-    el('locate').disabled=false;if(revision!==selectionRevision)return;
-    try{const point=coordinates(position.coords.latitude,position.coords.longitude);selectLocation(point,coordinateLabel(point),t('Device location'));}catch(error){el('selected-location').textContent=t(error.message);}
-  },error=>{el('locate').disabled=false;if(revision===selectionRevision)el('selected-location').textContent=error.code===1?t('Location permission denied. Search or enter coordinates.'):t('Could not obtain device location. Search or enter coordinates.');},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
-});
 function loadLeaflet(){
   if(mapLoading)return mapLoading;
   mapLoading=new Promise((resolve,reject)=>{
@@ -112,7 +102,6 @@ el('open-map').addEventListener('click',async()=>{
   finally{el('open-map').disabled=false;}
 });
 for(const id of ['lat','lon'])el(id).addEventListener('change',()=>{
-  selectionRevision++;
   try{const point=coordinates(el('lat').value,el('lon').value);selectLocation(point,el('name').value.trim()||coordinateLabel(point),t('Manual coordinates'));}catch(error){el('selected-location').textContent=t(error.message);invalidate();}
 });
 for(const id of [...fields,'endpoint'])el(id).addEventListener('input',invalidate);
