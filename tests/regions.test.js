@@ -60,10 +60,12 @@ test('release catalog contains all 3,839 original KMA rows',async()=>{
  const response=await handle(new Request('https://example.test/weather.svg?region=4311200000&lang=ko&style=classic&utm_source=chatgpt.com'),null,{cache:null,fetcher:async url=>Response.json(url.hostname.startsWith('air-quality')?{current:{pm10:10,pm2_5:5}}:{timezone:'Asia/Seoul',utc_offset_seconds:32400,current:{time:'2026-11-29T12:00',temperature_2m:8,weather_code:0,is_day:1},daily:{time:['2026-11-29','2026-11-30','2026-12-01'],weather_code:[0,0,0]}})});
  assert.equal(response.status,200);assert.match(await response.text(),/청주시 서원구/);
 });
-test('README examples do not expose numeric latitude or longitude',async()=>{
+test('README coordinate examples use only the public Seoul terminal location',async()=>{
  for(const path of ['../README.md','../docs/README.ko.md']){
   const content=await readFile(new URL(path,import.meta.url),'utf8');
-  assert.doesNotMatch(content,/lat=-?\d|lon=-?\d|36\.625|127\.461|YOUR-WORKER\.example\.com/);
+  const example='https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false';
+  assert.ok(content.includes(example));
+  assert.doesNotMatch(content.replaceAll(example,''),/lat=-?\d|lon=-?\d|36\.625|127\.461|YOUR-WORKER\.example\.com/);
   assert.match(content,/region=4311200000/);
  }
 });
