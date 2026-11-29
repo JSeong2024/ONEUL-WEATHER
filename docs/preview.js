@@ -2,23 +2,7 @@ import {createPreviewEngine} from './preview-engine.js';
 import {widgetURL} from './location.js';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
-const manifest=[
- ...['clear','cloudy','rainy','snowy','foggy','dust'].flatMap(s=>['day','night'].map(t=>[s+'_'+t,'backgrounds/pixel_bg_'+s+'_'+t+'.png'])),
- ...Object.entries({celestial:['sun','moon_phases','stars'],atmosphere:['clouds','fog_layers','dust_particles'],precipitation:['rain_particles','snow_particles','hail_particles','lightning'],icons:['weather_icons'],eclipse:['solar_eclipse_partial','solar_eclipse_special','lunar_eclipse_penumbral','lunar_eclipse_partial','lunar_eclipse_total']}).flatMap(([dir,names])=>names.map(name=>[name,dir+'/'+name+'.png']))
-];
 const classic=createPreviewEngine();
-let pixelPromise;
-function pixelEngine(fetcher=fetch){
- if(!pixelPromise)pixelPromise=Promise.all(manifest.map(async ([key,path])=>{
-   const response=await fetcher(assetBase+'pixel/'+path,{signal:AbortSignal.timeout(10000)});
-   if(!response.ok)throw Error('Preview artwork unavailable.');
-   const bytes=new Uint8Array(await response.arrayBuffer());
-   if(bytes.length<8||bytes.length>100000||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)throw Error('Invalid preview artwork.');
-   let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
-   return [key,'data:image/png;base64,'+btoa(binary)];
- })).then(rows=>createPreviewEngine(Object.fromEntries(rows))).catch(error=>{pixelPromise=null;throw error;});
- return pixelPromise;
-}
 // Reuse successful artwork and 404s during a preview session. Retry transient failures.
 const cityArtwork=new WeakMap();
 function loadCityArtwork(cache,key,path,mime,validate,fetcher){
@@ -38,11 +22,11 @@ function loadCityArtwork(cache,key,path,mime,validate,fetcher){
  return cache.get(key);
 }
 
-async function cityEngine(currentWeather,options,astro,fetcher){
+async function cityEngine(currentWeather,options,astro,fetcher,date){
  const {weather,kind,scene}=classic.citySceneConditions(currentWeather,options.scene,astro.event);
  let cache=cityArtwork.get(fetcher);
  if(!cache){cache=new Map();cityArtwork.set(fetcher,cache);}
- for(const key of classic.cityBackgrounds(weather,scene)){
+ for(const key of classic.cityBackgrounds(weather,scene,date,astro.event)){
    const image=await loadCityArtwork(cache,key,'backgrounds/'+classic.cityFiles[key],'image/webp',classic.isCityWebP,fetcher);
    if(!image)continue;
    const assets={[key]:image};
@@ -86,9 +70,8 @@ export function sampleWeather(date=new Date()){
 export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,date=new Date()}={}){
  const url=widgetURL('https://preview.invalid',values);
  const o=classic.parseOptions(url.searchParams);
- const enginePromise=o.images!==false&&o.style==='pixel'?pixelEngine(artworkFetcher):Promise.resolve(classic);
- const [baseEngine,result]=await Promise.all([enginePromise,weatherFor(o,fetcher).then(weather=>({weather,sample:false}),()=>({weather:sampleWeather(date),sample:true}))]);
+ const result=await weatherFor(o,fetcher).then(weather=>({weather,sample:false}),()=>({weather:sampleWeather(date),sample:true}));
  const astro=o.images!==false&&o.style==='city'?classic.getAstronomy(o,date):null;
- const engine=astro?await cityEngine(result.weather,o,astro,artworkFetcher):baseEngine;
+ const engine=astro?await cityEngine(result.weather,o,astro,artworkFetcher,date):classic;
  return {svg:engine.renderWeather(o,result.weather,date,astro),sample:result.sample};
 }

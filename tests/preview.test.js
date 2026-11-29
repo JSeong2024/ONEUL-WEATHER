@@ -209,3 +209,15 @@ test('City twinkles only on clear nights and respects existing motion preference
  assert.match(svg,/data-city-celestial="moon"/);
  for(const other of [render({animated:false}),render({motion:['clouds']}),render({scene:'dust'}),render({images:false}),render({}, {day:true}),render({}, {code:3}),render({}, {code:61})])assert.doesNotMatch(other,/data-city-stars/);
 });
+
+test('City uses clear twilight artwork only within local sunrise and sunset windows',()=>{
+ const asset='data:image/webp;base64,background';
+ const engine=createPreviewEngine({},Object.fromEntries(['clear-day','clear-night','clear-dawn','clear-dusk','rain-night'].map(key=>[key,asset])));
+ const o=engine.parseOptions(new URLSearchParams('lat=36.625&lon=127.461&style=city&eclipse=off'));
+ const weather={...sampleWeather(new Date('2026-11-29T00:00Z')),timezone:'Asia/Seoul',code:0,day:false,sunrise:'07:21',sunset:'17:15'};
+ for(const [time,key,w] of [['06:50','clear-night',weather],['06:51','clear-dawn',weather],['07:20','clear-dawn',weather],['07:21','clear-day',{...weather,day:true}],['17:14','clear-day',{...weather,day:true}],['17:15','clear-dusk',weather],['17:44','clear-dusk',weather],['17:45','clear-night',weather],['17:25','rain-night',{...weather,code:61}]]){
+   const svg=engine.renderWeather(o,w,new Date('2026-11-29T'+time+':00+09:00'),{phase:.5,event:null});
+   assert.ok(svg.includes('data-background="'+key+'"'),time+' '+key);
+   if(key==='clear-dawn'||key==='clear-dusk')assert.doesNotMatch(svg,/data-city-stars|data-city-celestial/);
+ }
+});

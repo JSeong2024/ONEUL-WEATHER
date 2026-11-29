@@ -11,7 +11,6 @@ Live weather and forecasts for GitHub profiles and README files.
 | Style | Display | Live example |
 | --- | --- | --- |
 | **City (2D)** | Hand-drawn waterfront with weather-specific backgrounds, lunar phases and solar and lunar eclipses | [English](docs/live/weather.city.svg) · [한국어](docs/live/weather.city.ko.svg) |
-| **Pixel** | Animated pixel landscape with weather and eclipse effects | [English](docs/live/weather.svg) · [한국어](docs/live/weather.ko.svg) |
 | **Classic** | Weather data with compact illustrated icons | [English](docs/live/weather.classic.svg) · [한국어](docs/live/weather.classic.ko.svg) |
 
 ## Quick start
@@ -163,7 +162,7 @@ Endpoint: `GET /weather.svg`
 | `theme` | No | `light`, `dark`, `auto`, `custom` | `auto` |
 | `animated` | No | `true`, `false` | `true` |
 | `images` | No | `true`, `false` (decorative images) | `true` |
-| `style` | No | `classic`, `pixel`, `city` | `city` |
+| `style` | No | `classic`, `city` | `city` |
 | `scene` | No | `auto`, `dust` (Pixel and City visual preview) | `auto` |
 | `eclipse` | No | `auto`, `off`, or an eclipse preview mode (City and Pixel) | `auto` |
 
@@ -172,15 +171,17 @@ Coordinates are rounded to three decimal places. Long display names may be abbre
 </details>
 
 <details>
-<summary>City backgrounds, Pixel assets and astronomical events</summary>
+<summary>City backgrounds and astronomical events</summary>
 
 ### City (2D)
+
+On clear days, City shows dawn for the 30 minutes before local sunrise and dusk for the 30 minutes after local sunset. Pixel support is paused. Existing Pixel links render City.
 
 City uses an SVG Sun on clear or partly cloudy days and a phase-specific WebP Moon on clear nights. The Moon is hidden at new moon. During an eclipse, the matching transparent PNG can replace the normal celestial illustration.
 
 | Asset | Directory | Format |
 | --- | --- | --- |
-| Weather backgrounds | `assets/city/backgrounds/` | 11 WebP images, 880 × 495 |
+| Weather backgrounds | `assets/city/backgrounds/` | 13 WebP images, 880 × 495 |
 | Moon phases | `assets/city/celestial/` | 7 transparent WebP images, 256 × 256 |
 | Eclipses | `assets/city/eclipse/` | 7 transparent PNG images, 256 × 256 |
 | Weather effects | `assets/city/effects/` | 4 transparent WebP images |
@@ -191,29 +192,16 @@ City uses daytime and nighttime versions of the soft and wispy cloud WebPs for p
 
 On clear nights, City stars gently twinkle at staggered intervals, respecting the animation and reduced-motion settings. Sun and Moon positions remain unchanged. Turn off Use images in the configurator or set `images=false` to hide decorative scenery and effects while retaining compact weather icons and weather information.
 
-### Pixel assets
-
-The Pixel renderer embeds 220 × 72 PNG backgrounds at a 2× display scale. The twelve files in `assets/pixel/backgrounds/` cover clear, cloudy, rainy, snowy, foggy and dust scenes in day and night variants. `npm run prepare:assets` validates the files and generates the embedded module; npm test, development, deployment and scheduled refresh commands run this step automatically. No external image requests are needed.
-
-The dust scene is a visual preview (`style=pixel&scene=dust`), not a yellow-dust detection or advisory. PM10 alone does not identify yellow dust. Weather metrics remain unchanged. Automatic scene selection uses WMO weather codes and local day/night status.
-
-### Pixel Animation System (v0.3.2)
-
-Pixel scenes use separate PNG sprite sheets for celestial objects, atmospheric and precipitation particles, lightning and weather icons. Current, hourly and daily forecast icons use the same pixel-art style. Each required sprite sheet is embedded once in the SVG and reused. Water surfaces remain part of the static landscape; splash and ripple overlays are not rendered.
-
-Place the 12 backgrounds and 11 animation sheets under `assets/pixel/`. Run `npm run verify:assets` to validate the complete pack. If all animation sheets are absent, the previous renderer remains available; an incomplete pack fails validation. The `animated=false` setting displays static frames. Reduced-motion preferences are also respected.
-
-Dust is a visual preview, not an observed yellow-dust alert.
 
 ### Sun and Moon motion
 
-City and Pixel move the Sun and Moon along an illustrative arc using local sunrise and sunset. Refreshing the widget starts at the position for the current local time. Turning off animation or the celestial motion group holds that position. Eclipse artwork follows the same arc during real events. Manual eclipse previews use a fixed position.
+City moves the Sun and Moon along an illustrative arc using local sunrise and sunset. Refreshing the widget starts at the position for the current local time. Turning off animation or the celestial motion group holds that position. Eclipse artwork follows the same arc during real events. Manual eclipse previews use a fixed position.
 
 ### Solar and lunar eclipses
 
 [Astronomy Engine](https://github.com/cosinekitty/astronomy) calculates lunar phase and local solar/lunar eclipse windows using the requested coordinates and UTC rendering time. The Sun or Moon must be above the local horizon. Cloud cover and precipitation can obscure the celestial illustration even while an event label is present. Eclipse artwork is illustrative, not an exact representation of obscuration, orientation or apparent altitude.
 
-City uses one painted frame per eclipse type. Pixel uses five sprite sheets in `assets/pixel/eclipse/` to show representative stages. Run `npm run verify:assets` after updating any artwork.
+City uses one painted frame per eclipse type. Run `npm run verify:assets` after updating any artwork.
 
 To disable eclipse detection, set `eclipse=off`. To preview the artwork independently of actual events, select an eclipse in the configurator or append `&style=city&eclipse=solar-total` or choose one of the following modes: `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`. Preview scenes are explicitly labeled; weather metrics remain unchanged. Diamond-ring effects are preview-only.
 

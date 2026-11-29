@@ -2,6 +2,8 @@
 export const cityFiles = Object.freeze({
   'clear-day': '00_clear-day.webp',
   'clear-night': '01_clear-night.webp',
+  'clear-dawn': '11_clear-dawn.webp',
+  'clear-dusk': '12_clear-dusk.webp',
   'overcast-day': '02_overcast-day.webp',
   'overcast-night': '03_overcast-night.webp',
   'rain-day': '04_rain-day.webp',
@@ -58,12 +60,42 @@ export function cityEffectKeys(weather,kind,scene,options,eclipse=false){
   return [];
 }
 
-export function cityBackgrounds(weather, kind, scene) {
+export function localWeatherTime(weather, date) {
+  let local = new Date(date.getTime() + (weather.utcOffsetSeconds ?? 0)*1000);
+  if (weather.timezone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB',{timeZone:weather.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
+      const values = Object.fromEntries(parts.map(({type,value})=>[type,value]));
+      local = new Date(values.year+'-'+values.month+'-'+values.day+'T'+values.hour+':'+values.minute+':'+values.second+'Z');
+    } catch { /* Use the provider's UTC offset when its zone is unavailable. */ }
+  }
+  return local;
+}
+
+function twilightBackground(weather, date) {
+  if (!date) return null;
+  const local = localWeatherTime(weather, date);
+  if (!Number.isFinite(local.getTime())) return null;
+  const day = weather.days?.find(entry => entry.date === local.toISOString().slice(0, 10));
+  const minute = local.getUTCHours() * 60 + local.getUTCMinutes();
+  const clock = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+    ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3)) : NaN;
+  const sunrise = clock(day?.sunrise ?? weather.sunrise);
+  const sunset = clock(day?.sunset ?? weather.sunset);
+  if (minute >= sunrise - 30 && minute < sunrise) return 'clear-dawn';
+  if (minute >= sunset && minute < sunset + 30) return 'clear-dusk';
+  return null;
+}
+
+export function cityBackgrounds(weather, kind, scene, date, event) {
   const time = weather.day === false ? 'night' : 'day';
   const fallback = 'clear-' + time;
   const cloudy = 'overcast-' + time;
   if (scene === 'dust') return ['dust', cloudy, fallback];
-  if (kind === 0) return [fallback];
+  if (kind === 0) {
+    const twilight = event?.preview || event?.visible ? null : twilightBackground(weather, date);
+    return twilight ? [twilight, fallback] : [fallback];
+  }
   if (kind === 1 && time === 'day') return ['partly-cloudy-day', cloudy, fallback];
   if (kind === 3) return ['fog', cloudy, fallback];
   if (kind === 6) return ['snow-' + time, cloudy, fallback];
@@ -191,8 +223,8 @@ function cityStars(weather,kind,scene,key,options,event){
   return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r],i)=>'<circle class="city-star" cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>').join('')+'</g>';
 }
 
-export function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body) {
-  const key = cityBackgrounds(weather, kind, scene).find(candidate => assets[candidate]);
+export function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date) {
+  const key = cityBackgrounds(weather, kind, scene, date, event).find(candidate => assets[candidate]);
   if (!key) return '';
   const file = cityEclipseFile(weather, kind, scene, event);
   const sprite = file && assets[file];
@@ -201,7 +233,8 @@ export function renderCityScene(weather, kind, scene, assets, phase, event, opti
   const eclipse = sprite
     ? `<g data-city-celestial="eclipse" transform="translate(92 53)" aria-hidden="true"><image x="-18" y="-18" width="36" height="36"${mirrored ? ' transform="scale(-1 1)"' : ''} href="${sprite}"/></g>`
     : '';
-  const sky = eclipse || (scene === 'dust' ? '' : citySky(weather, kind, phase, assets));
+  const twilight = key === 'clear-dawn' || key === 'clear-dusk';
+  const sky = eclipse || (scene === 'dust' || twilight ? '' : citySky(weather, kind, phase, assets));
   const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
     ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
     : '';
