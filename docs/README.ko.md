@@ -4,7 +4,11 @@
 
 **[위젯 만들기](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)** · [English](../README.md)
 
-<p align="center"><img src="live/weather.city.ko.svg" width="480" alt="서울시 서초구 City 실시간 날씨 위젯"></p>
+<p align="center">
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/docs/README.ko.md">
+    <img src="live/weather.city.ko.svg" width="480" alt="서울시 서초구 City 실시간 날씨 위젯">
+  </a>
+</p>
 
 ## 빠른 시작
 
