@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ONEUL WEATHER · 플립 시계</title>
+  <link rel="stylesheet" href="clock.css">
+  <script defer src="clock.js"></script>
+</head>
+<body data-clock="flip">
+  <header>
+    <a class="brand" href="https://github.com/JSeong2024/ONEUL-WEATHER"><span aria-hidden="true"></span> ONEUL WEATHER</a>
+    <nav aria-label="시계 스타일"><a href="digital.html">디지털</a> <a href="flip.html" aria-current="page">플립</a></nav>
+  </header>
+  <main>
+    <section class="stage" aria-label="플립 시계">
+      <img class="scene" id="fallback" src="assets/01_clear-night.webp" alt="">
+      <img class="scene live" id="live" alt="">
+      <div class="shade"></div>
+      <div class="clock">
+        <h1>서울 · 서초구</h1>
+        <time id="time" class="sr-only"></time>
+        <div id="face" aria-hidden="true"></div>
+        <p id="date"></p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <p id="status" role="status" data-state="loading">라이브 배경 확인 중…</p>
+    <button type="button" id="refresh">배경 갱신</button>
+  </footer>
+</body>
+</html>
