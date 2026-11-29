@@ -8,11 +8,9 @@ GitHub 프로필과 README에 현재 날씨와 예보를 표시하는 위젯입�
 
 ## 빠른 시작
 
-1. [위젯 설정 페이지](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)에서 지역을 선택합니다.
-2. 스타일, 테마, 언어를 고르고 미리보기를 확인합니다.
-3. Markdown 또는 HTML 코드를 복사해 README에 붙여넣습니다.
+**서울시 서초구 예시**는 아래 코드 중 하나를 복사해 README에 붙여넣으면 됩니다. 위젯을 클릭하면 ONEUL WEATHER 저장소가 열립니다.
 
-위젯 설정 페이지는 ONEUL WEATHER 공용 서비스를 사용합니다. 서울시 서초구 위젯은 아래 코드를 그대로 붙여넣어 사용할 수 있습니다.
+**다른 지역**은 [위젯 설정 페이지](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)에서 지역과 디자인을 선택하고 Markdown 또는 HTML을 복사합니다.
 
 ### Markdown
 
@@ -54,6 +52,81 @@ GitHub 프로필과 README에 현재 날씨와 예보를 표시하는 위젯입�
 - **레이아웃** — Compact는 현재 날씨만, Standard는 오늘·내일과 6시간 예보를 표시합니다. Extended는 시간별 예보를 24시간까지 표시합니다.
 - **디자인** — 한국어·영어·일본어, 섭씨·화씨, 테마를 선택할 수 있습니다. 장식 이미지와 애니메이션도 끌 수 있습니다.
 
+## 참고
+
+<details>
+<summary>위젯 URL 옵션</summary>
+
+### 브라우저에서 바로 보기
+
+[서울고속버스터미널 인근 위젯 열기](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false)
+
+다른 지역은 주소에서 `lat`(위도)와 `lon`(경도)을 함께 바꿉니다. 이 예시는 한국어 City 위젯입니다. `showName=false`는 화면에서 지역명을 숨기며, 조회 좌표는 주소에 남습니다.
+
+```text
+https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false
+```
+
+### 매개변수
+
+`GET /weather.svg`에 `region` 또는 `lat`와 `lon`을 지정합니다. 여러 값은 쉼표로 구분하며 `#2763B8` 같은 색상 코드는 `%232763B8`로 인코딩합니다.
+
+| 매개변수 | 값 | 기본값 |
+| --- | --- | --- |
+| `region` | 기상청 행정구역코드 10자리 | — |
+| `lat`, `lon` | 위도와 경도 | — |
+| `name` | 표시 이름, 1~48자 | 선택한 지역명 |
+| `showName` | `true`(표시), `false`(숨김) | `true` |
+| `style` | `city`, `classic` | `city` |
+| `lang` | `en`, `ko`, `ja` | `en` |
+| `unit` | `c`(섭씨), `f`(화씨) | `c` |
+| `layout` | `compact`, `standard`, `extended` | `standard` |
+| `days` | `0`(끄기), `2`(오늘·내일) | 레이아웃에 따름 |
+| `hours` | `0`, `6`, `12`, `24` | 레이아웃에 따름 |
+| `sections` | `none` 또는 `details`, `daily`, `metrics`, `hourly` | 레이아웃에 따름 |
+| `theme` | `auto`, `light`, `dark`, `custom` | `auto` |
+| `bg`, `fg`, `accent` | 사용자 지정 테마의 6자리 HEX 색상 | 흰색, 남색, 파란색 |
+| `images`, `animated` | `true`, `false` | `true` |
+| `motion` | `none` 또는 `celestial`, `clouds`, `precipitation`, `atmosphere` | 모든 그룹 |
+| `scene` | `auto`, `dust`(City 미리보기) | `auto` |
+| `eclipse` | `auto`, `off` 또는 City 미리보기 모드 | `auto` |
+
+```markdown
+![청주시 서원구 날씨](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=ko&style=city)
+```
+
+기존 `style=pixel` 링크는 City 스타일로 표시됩니다. 기존 `days=3`, `5`, `7` 링크는 오늘·내일을 표시합니다.
+
+</details>
+
+<details>
+<summary>City 배경과 천문 현상</summary>
+
+맑은 날에는 현지 일출 30분 전부터 여명 배경을, 일몰부터 30분간 황혼 배경을 표시합니다. 구름 이미지는 낮과 밤에 맞춰 바뀝니다. 태양과 달은 현지 일출·일몰을 기준으로 움직이며 달의 그림자는 렌더링 시각의 조명률에 따라 바뀝니다. 맑은 밤에는 별이 반짝이고, 등록된 유성우 극대 전후 24시간에는 유성이 나타날 수 있습니다.
+
+[Astronomy Engine](https://github.com/cosinekitty/astronomy)으로 지역별 일식·월식 관측 가능 여부를 계산합니다. 기상 조건에 따라 식 이미지가 가려질 수 있습니다. 설정 페이지에서 일식·월식을 미리 보거나 `&style=city&eclipse=solar-total`을 추가할 수 있습니다. 수동 미리보기에서는 천체 위치가 고정됩니다.
+
+미리보기 모드 `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`.
+
+| 에셋 | 경로 | 형식 |
+| --- | --- | --- |
+| 배경 | `assets/city/backgrounds/` | 880 × 495 WebP |
+| 달 위상 | `assets/city/celestial/` | 256 × 256 투명 WebP |
+| 일식·월식 | `assets/city/eclipse/` | 256 × 256 투명 PNG |
+| 기상 효과 | `assets/city/effects/` | 투명 WebP |
+
+</details>
+
+<details>
+<summary>기상 데이터, 갱신 시각 및 위치 정보</summary>
+
+- **기상청** — 연동이 설정된 국내 지역에서 이용 가능한 실황과 예보를 사용합니다. 오늘의 최고 또는 최저 예보가 빠져 있으면 최대 24시간 전까지 기상청 발표분을 조회한 뒤 Open-Meteo로 보완합니다. 체감온도는 같은 관측의 기온·습도·풍속이 있을 때 계산합니다.
+- **Open-Meteo와 CAMS** — 부족한 기상 값과 대기질을 제공하며, 내일 날씨 아이콘과 자외선지수, 일출·일몰에는 Open-Meteo를 사용합니다.
+- **갱신 시각** — 위젯에 관측 또는 모델 시각을 표시합니다. GitHub 이미지 캐시나 예약 실행 지연으로 실제 표시가 늦어질 수 있습니다. 자동 갱신 SVG에는 이미지 생성 시각이 표시되며, 오래된 데이터에는 안내가 붙습니다.
+- **위치 정보** — 설정 페이지는 직접 선택한 지역을 사용합니다. 검색어와 좌표는 관련 데이터 제공처로 전송되며, 지도를 열면 지도 타일을 불러옵니다. 공개 위젯 URL에는 행정구역코드 또는 좌표가 포함됩니다.
+
+</details>
+
 ## 직접 배포
 
 <details>
@@ -91,68 +164,6 @@ npx wrangler secret put KMA_SERVICE_KEY
 ### 변경 사항 검증
 
 `npm run verify:assets`로 이미지 에셋을 검사하고, `npm test`로 회귀 테스트를 실행합니다. 공통 렌더러를 변경했으면 `npm run build:preview`로 브라우저 번들을 다시 생성합니다.
-
-</details>
-
-## 참고
-
-<details>
-<summary>위젯 URL 옵션</summary>
-
-`GET /weather.svg`에 `region` 또는 `lat`와 `lon`을 지정합니다. 여러 값은 쉼표로 구분하며 `#2763B8` 같은 색상 코드는 `%232763B8`로 인코딩합니다.
-
-| 매개변수 | 값 | 기본값 |
-| --- | --- | --- |
-| `region` | 기상청 행정구역코드 10자리 | — |
-| `lat`, `lon` | 위도와 경도 | — |
-| `name` | 표시 이름, 1~48자 | 선택한 지역명 |
-| `style` | `city`, `classic` | `city` |
-| `lang` | `en`, `ko`, `ja` | `en` |
-| `unit` | `c`(섭씨), `f`(화씨) | `c` |
-| `layout` | `compact`, `standard`, `extended` | `standard` |
-| `days` | `0`(끄기), `2`(오늘·내일) | 레이아웃에 따름 |
-| `hours` | `0`, `6`, `12`, `24` | 레이아웃에 따름 |
-| `sections` | `none` 또는 `details`, `daily`, `metrics`, `hourly` | 레이아웃에 따름 |
-| `theme` | `auto`, `light`, `dark`, `custom` | `auto` |
-| `bg`, `fg`, `accent` | 사용자 지정 테마의 6자리 HEX 색상 | 흰색, 남색, 파란색 |
-| `images`, `animated` | `true`, `false` | `true` |
-| `motion` | `none` 또는 `celestial`, `clouds`, `precipitation`, `atmosphere` | 모든 그룹 |
-| `scene` | `auto`, `dust`(City 미리보기) | `auto` |
-| `eclipse` | `auto`, `off` 또는 City 미리보기 모드 | `auto` |
-
-```markdown
-![청주시 서원구 날씨](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=ko&style=city)
-```
-
-기존 `style=pixel` 링크는 City 스타일로 표시됩니다. 기존 `days=3`, `5`, `7` 링크는 오늘·내일을 표시합니다.
-
-</details>
-
-<details>
-<summary>City 배경과 천문 현상</summary>
-
-맑은 날에는 현지 일출 30분 전부터 여명 배경을, 일몰부터 30분간 황혼 배경을 표시합니다. 구름 이미지는 낮과 밤에 맞춰 바뀝니다. 태양과 달은 현지 일출·일몰을 기준으로 움직이며 달의 모습은 위상에 따라 달라집니다.
-
-[Astronomy Engine](https://github.com/cosinekitty/astronomy)으로 지역별 일식·월식 관측 가능 여부를 계산합니다. 기상 조건에 따라 식 이미지가 가려질 수 있습니다. 설정 페이지에서 일식·월식을 미리 보거나 `&style=city&eclipse=solar-total`을 추가할 수 있습니다. 수동 미리보기에서는 천체 위치가 고정됩니다.
-
-미리보기 모드 `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`.
-
-| 에셋 | 경로 | 형식 |
-| --- | --- | --- |
-| 배경 | `assets/city/backgrounds/` | 880 × 495 WebP |
-| 달 위상 | `assets/city/celestial/` | 256 × 256 투명 WebP |
-| 일식·월식 | `assets/city/eclipse/` | 256 × 256 투명 PNG |
-| 기상 효과 | `assets/city/effects/` | 투명 WebP |
-
-</details>
-
-<details>
-<summary>기상 데이터, 갱신 시각 및 위치 정보</summary>
-
-- **기상청** — 연동이 설정된 국내 지역에서 이용 가능한 실황과 예보를 사용합니다. 오늘의 최고 또는 최저 예보가 빠져 있으면 최대 24시간 전까지 기상청 발표분을 조회한 뒤 Open-Meteo로 보완합니다. 체감온도는 같은 관측의 기온·습도·풍속이 있을 때 계산합니다.
-- **Open-Meteo와 CAMS** — 부족한 기상 값과 대기질을 제공하며, 내일 날씨 아이콘과 자외선지수, 일출·일몰에는 Open-Meteo를 사용합니다.
-- **갱신 시각** — 위젯에 관측 또는 모델 시각을 표시합니다. GitHub 이미지 캐시나 예약 실행 지연으로 실제 표시가 늦어질 수 있습니다. 자동 갱신 SVG에는 이미지 생성 시각이 표시되며, 오래된 데이터에는 안내가 붙습니다.
-- **위치 정보** — 설정 페이지는 직접 선택한 지역을 사용합니다. 검색어와 좌표는 관련 데이터 제공처로 전송되며, 지도를 열면 지도 타일을 불러옵니다. 공개 위젯 URL에는 행정구역코드 또는 좌표가 포함됩니다.
 
 </details>
 
