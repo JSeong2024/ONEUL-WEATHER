@@ -39,9 +39,11 @@ return {eclipseModes,eclipseSprite,previewEclipse,getAstronomy};
 const options=(()=>{
 const {eclipseModes}=astro;
 class InputError extends Error {}
-const allowed = new Set(['lat','lon','name','lang','unit','theme','animated','style','scene','eclipse','layout','days','hours','sections','motion','bg','fg','accent']);
-function parseOptions(params) {
+const allowed = new Set(['region','lat','lon','name','lang','unit','theme','animated','style','scene','eclipse','layout','days','hours','sections','motion','bg','fg','accent']);
+const tracking=new Set(['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','msclkid']);
+function parseOptions(params,lookup=null) {
   for (const key of params.keys()) {
+    if (tracking.has(key)) continue;
     if (!allowed.has(key) || params.getAll(key).length !== 1) throw new InputError('Invalid or repeated parameter: ' + key);
   }
   const coord = (key, limit) => {
@@ -54,8 +56,16 @@ function parseOptions(params) {
     if (!values.includes(value)) throw new InputError('Invalid ' + key);
     return value;
   };
-  const lat = coord('lat',90), lon = coord('lon',180);
-  const name = (params.get('name') ?? `${lat.toFixed(3)}, ${lon.toFixed(3)}`).trim().normalize('NFC');
+  const lang=choice('lang',['en','ko','ja'],'en');
+  let region=null;
+  if(params.has('region')){
+    if(params.has('lat')||params.has('lon')||!/^\d{10}$/.test(params.get('region')))throw new InputError('Invalid region or conflicting coordinates');
+    region=lookup?.(params.get('region'));
+    if(!region)throw new InputError('Unknown region');
+  }
+  const lat=region?Number(region.lat.toFixed(3)):coord('lat',90),lon=region?Number(region.lon.toFixed(3)):coord('lon',180);
+  const fallback={en:'Selected region',ko:'선택한 지역',ja:'選択した地域'}[lang];
+  const name=(params.get('name')??region?.name??fallback).trim().normalize('NFC');
   if (!name || [...name].length > 48 || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ufffe\uffff]/u.test(name)) throw new InputError('Invalid name (1–48 characters)');
   const layout=choice('layout',['compact','standard','extended'],'standard');
   const defaults={compact:['0','0','details'],standard:['3','6','details,daily,metrics,hourly'],extended:['7','24','details,daily,metrics,hourly']}[layout];
@@ -65,7 +75,7 @@ function parseOptions(params) {
   const defaultSections=new Set(defaults[2].split(','));
   if(params.has('days')){if(days)defaultSections.add('daily');else defaultSections.delete('daily');}
   if(params.has('hours')){if(hours)defaultSections.add('hourly');else defaultSections.delete('hourly');}
-  return {lat,lon,name,layout,days,hours,sections:list('sections',['details','daily','metrics','hourly'],[...defaultSections].join(',')),motion:list('motion',['celestial','clouds','precipitation','atmosphere'],'celestial,clouds,precipitation,atmosphere'),bg:color('bg','#FFFFFF'),fg:color('fg','#182435'),accent:color('accent','#2763B8'),lang:choice('lang',['en','ko','ja'],'en'),unit:choice('unit',['c','f'],'c'),theme:choice('theme',['light','dark','auto','custom'],'auto'),animated:choice('animated',['true','false'],'true')==='true',style:choice('style',['classic','pixel','city'],'classic'),scene:choice('scene',['auto','dust'],'auto'),eclipse:choice('eclipse',eclipseModes,'auto')};
+  return {lat,lon,name,...(region?{kmaGrid:{nx:region.nx,ny:region.ny}}:{}),layout,days,hours,sections:list('sections',['details','daily','metrics','hourly'],[...defaultSections].join(',')),motion:list('motion',['celestial','clouds','precipitation','atmosphere'],'celestial,clouds,precipitation,atmosphere'),bg:color('bg','#FFFFFF'),fg:color('fg','#182435'),accent:color('accent','#2763B8'),lang,unit:choice('unit',['c','f'],'c'),theme:choice('theme',['light','dark','auto','custom'],'auto'),animated:choice('animated',['true','false'],'true')==='true',style:choice('style',['classic','pixel','city'],'classic'),scene:choice('scene',['auto','dust'],'auto'),eclipse:choice('eclipse',eclipseModes,'auto')};
 }
 
 return {InputError,parseOptions};

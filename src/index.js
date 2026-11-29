@@ -1,6 +1,10 @@
 import {InputError,parseOptions} from './options.js';
 import {getWeather,validWeather} from './weather.js';
 import {enrichKma} from './kma.js';
+import krData from '../docs/locations/kr.json' with {type:'json'};
+import {catalogRows,regionName,nearestKoreanRegion} from '../docs/regions.js';
+const regions=krData.rows.length?catalogRows(krData):[];
+const byCode=new Map(regions.map(row=>[row.code,{...row,name:regionName(row)}]));
 import {getAstronomy} from './astronomy.js';
 import {renderWeather,renderError} from './render.js';
 const svgHeaders={'content-type':'image/svg+xml; charset=utf-8','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:"};
@@ -8,18 +12,22 @@ const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{stat
 export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default,limiter=null,upstreamLimiter=null,kmaServiceKey=''}={}) {
   const url=new URL(request.url);
   if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{allow:'GET'}});
-  if(url.pathname==='/health') return json({status:'ok',version:'0.7.0',rateLimit:!!limiter},200,{'access-control-allow-origin':'*'});
+  if(url.pathname==='/health') return json({status:'ok',version:'0.7.1',rateLimit:!!limiter},200,{'access-control-allow-origin':'*'});
   if(url.pathname!=='/weather.svg') return json({error:'Not found',endpoint:'/weather.svg'},404);
   if(url.search.length>2048)return json({error:'Query too long'},414);
   let options;
-  try{options=parseOptions(url.searchParams);}catch(e){if(e instanceof InputError)return json({error:e.message},400);throw e;}
+  try{options=parseOptions(url.searchParams,code=>byCode.get(code));}catch(e){if(e instanceof InputError)return json({error:e.message},400);throw e;}
+  if(!url.searchParams.has('name')&&!url.searchParams.has('region')){
+    const near=nearestKoreanRegion(regions,options);
+    if(near){const name=regionName(near);options.name=options.lang==='ko'?name+' 인근':options.lang==='ja'?name+' 付近':'Near '+name;}
+  }
   // Cloudflare supplies the client address. Never include it in application logs.
   const client=request.headers.get('CF-Connecting-IP')||'unknown';
   try{
     if(limiter&&!(await limiter.limit({key:client})).success)return json({error:'Too many requests'},429,{'retry-after':'60'});
   }catch{return json({error:'Request limiter unavailable'},503,{'retry-after':'60'});}
   // Cache weather data independently of the display name, theme and language.
-  const key=new Request(`${url.origin}/__cache/weather-v6?lat=${options.lat}&lon=${options.lon}`);
+  const key=new Request(`${url.origin}/__cache/weather-v7?lat=${options.lat}&lon=${options.lon}${options.kmaGrid?'&nx='+options.kmaGrid.nx+'&ny='+options.kmaGrid.ny:''}`);
   let weather;
   try{
     try{const hit=await cache?.match(key);if(hit){const candidate=await hit.json();if(validWeather(candidate))weather=candidate;}}catch{/* Cache is optional. */}

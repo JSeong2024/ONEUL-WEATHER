@@ -60,12 +60,15 @@ export async function searchPlaces(query,country,lang,fetcher=fetch,signal=undef
   }
   return [];
 }
-export function widgetURL(endpoint,values){
+export function widgetURL(endpoint,values,{regionCodes=false}={}){
   const base=new URL(endpoint);
   if(base.protocol!=='https:'&&!(base.protocol==='http:'&&['localhost','127.0.0.1'].includes(base.hostname)))throw Error('Use an HTTPS Worker URL.');
   if(base.username||base.password)throw Error('Do not include credentials in the URL.');
   const point=coordinates(values.lat,values.lon),url=new URL('/weather.svg',base.origin);
+  const useRegion=regionCodes&&/^\d{10}$/.test(values.region??'');
+  if(useRegion)url.searchParams.set('region',values.region);
   for(const key of ['lat','lon','name','lang','unit','theme','animated','style','scene','eclipse','layout','days','hours','sections','motion','bg','fg','accent']){
+    if(useRegion&&(key==='lat'||key==='lon'))continue;
     if(['bg','fg','accent'].includes(key)&&values.theme!=='custom')continue;
     const v=key==='lat'||key==='lon'?String(point[key]):key==='name'?displayName(values.name):String(values[key]??'');
     if(v)url.searchParams.set(key,v);
