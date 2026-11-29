@@ -62,10 +62,27 @@
 
 ## 스타일과 설정
 
-| 스타일 | 표시 내용 | 실시간 예시 |
-| --- | --- | --- |
-| **City (2D)** | 날씨와 시간대에 따라 바뀌는 손그림 강변 풍경 | [English](live/weather.city.svg) · [한국어](live/weather.city.ko.svg) |
-| **Classic** | 간결한 날씨 아이콘과 기상 정보 | [English](live/weather.classic.svg) · [한국어](live/weather.classic.ko.svg) |
+<table align="center">
+  <thead>
+    <tr>
+      <th>스타일</th>
+      <th>표시 내용</th>
+      <th>실시간 예시</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>City (2D)</strong></td>
+      <td>날씨와 시간대에 따라 바뀌는 손그림 강변 풍경</td>
+      <td><a href="live/weather.city.svg">English</a> · <a href="live/weather.city.ko.svg">한국어</a></td>
+    </tr>
+    <tr>
+      <td><strong>Classic</strong></td>
+      <td>간결한 날씨 아이콘과 기상 정보</td>
+      <td><a href="live/weather.classic.svg">English</a> · <a href="live/weather.classic.ko.svg">한국어</a></td>
+    </tr>
+  </tbody>
+</table>
 
 - **지역** — 지명 검색, 국내 행정구역 선택, 지도 선택, 좌표 입력을 지원합니다.
 - **레이아웃** — Compact는 현재 날씨만, Standard는 오늘·내일과 6시간 예보를 표시합니다. Extended는 시간별 예보를 24시간까지 표시합니다.
@@ -90,25 +107,102 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
 
 `GET /weather.svg`에 `region` 또는 `lat`와 `lon`을 지정합니다. 여러 값은 쉼표로 구분하며 `#2763B8` 같은 색상 코드는 `%232763B8`로 인코딩합니다.
 
-| 매개변수 | 값 | 기본값 |
-| --- | --- | --- |
-| `region` | 기상청 행정구역코드 10자리 | — |
-| `lat`, `lon` | 위도와 경도 | — |
-| `name` | 표시 이름, 1~48자 | 선택한 지역명 |
-| `showName` | `true`(표시), `false`(숨김) | `true` |
-| `style` | `city`, `classic` | `city` |
-| `lang` | `en`, `ko`, `ja` | `en` |
-| `unit` | `c`(섭씨), `f`(화씨) | `c` |
-| `layout` | `compact`, `standard`, `extended` | `standard` |
-| `days` | `0`(끄기), `2`(오늘·내일) | 레이아웃에 따름 |
-| `hours` | `0`, `6`, `12`, `24` | 레이아웃에 따름 |
-| `sections` | `none` 또는 `details`, `daily`, `metrics`, `hourly` | 레이아웃에 따름 |
-| `theme` | `auto`, `light`, `dark`, `custom` | `auto` |
-| `bg`, `fg`, `accent` | 사용자 지정 테마의 6자리 HEX 색상 | 흰색, 남색, 파란색 |
-| `images`, `animated` | `true`, `false` | `true` |
-| `motion` | `none` 또는 `celestial`, `clouds`, `precipitation`, `atmosphere` | 모든 그룹 |
-| `scene` | `auto`, `dust`(City 미리보기) | `auto` |
-| `eclipse` | `auto`, `off` 또는 City 미리보기 모드 | `auto` |
+<table align="center">
+  <thead>
+    <tr>
+      <th>매개변수</th>
+      <th>값</th>
+      <th>기본값</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>region</code></td>
+      <td>기상청 행정구역코드 10자리</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td><code>lat</code>, <code>lon</code></td>
+      <td>위도와 경도</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td><code>name</code></td>
+      <td>표시 이름, 1~48자</td>
+      <td>선택한 지역명</td>
+    </tr>
+    <tr>
+      <td><code>showName</code></td>
+      <td><code>true</code>(표시), <code>false</code>(숨김)</td>
+      <td><code>true</code></td>
+    </tr>
+    <tr>
+      <td><code>style</code></td>
+      <td><code>city</code>, <code>classic</code></td>
+      <td><code>city</code></td>
+    </tr>
+    <tr>
+      <td><code>lang</code></td>
+      <td><code>en</code>, <code>ko</code>, <code>ja</code></td>
+      <td><code>en</code></td>
+    </tr>
+    <tr>
+      <td><code>unit</code></td>
+      <td><code>c</code>(섭씨), <code>f</code>(화씨)</td>
+      <td><code>c</code></td>
+    </tr>
+    <tr>
+      <td><code>layout</code></td>
+      <td><code>compact</code>, <code>standard</code>, <code>extended</code></td>
+      <td><code>standard</code></td>
+    </tr>
+    <tr>
+      <td><code>days</code></td>
+      <td><code>0</code>(끄기), <code>2</code>(오늘·내일)</td>
+      <td>레이아웃에 따름</td>
+    </tr>
+    <tr>
+      <td><code>hours</code></td>
+      <td><code>0</code>, <code>6</code>, <code>12</code>, <code>24</code></td>
+      <td>레이아웃에 따름</td>
+    </tr>
+    <tr>
+      <td><code>sections</code></td>
+      <td><code>none</code> 또는 <code>details</code>, <code>daily</code>, <code>metrics</code>, <code>hourly</code></td>
+      <td>레이아웃에 따름</td>
+    </tr>
+    <tr>
+      <td><code>theme</code></td>
+      <td><code>auto</code>, <code>light</code>, <code>dark</code>, <code>custom</code></td>
+      <td><code>auto</code></td>
+    </tr>
+    <tr>
+      <td><code>bg</code>, <code>fg</code>, <code>accent</code></td>
+      <td>사용자 지정 테마의 6자리 HEX 색상</td>
+      <td>흰색, 남색, 파란색</td>
+    </tr>
+    <tr>
+      <td><code>images</code>, <code>animated</code></td>
+      <td><code>true</code>, <code>false</code></td>
+      <td><code>true</code></td>
+    </tr>
+    <tr>
+      <td><code>motion</code></td>
+      <td><code>none</code> 또는 <code>celestial</code>, <code>clouds</code>, <code>precipitation</code>, <code>atmosphere</code></td>
+      <td>모든 그룹</td>
+    </tr>
+    <tr>
+      <td><code>scene</code></td>
+      <td><code>auto</code>, <code>dust</code>(City 미리보기)</td>
+      <td><code>auto</code></td>
+    </tr>
+    <tr>
+      <td><code>eclipse</code></td>
+      <td><code>auto</code>, <code>off</code> 또는 City 미리보기 모드</td>
+      <td><code>auto</code></td>
+    </tr>
+  </tbody>
+</table>
 
 ```markdown
 ![청주시 서원구 날씨](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=ko&style=city)
@@ -127,12 +221,37 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
 
 미리보기 모드 `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`.
 
-| 에셋 | 경로 | 형식 |
-| --- | --- | --- |
-| 배경 | `assets/city/backgrounds/` | 880 × 495 WebP |
-| 달 위상 | `assets/city/celestial/` | 256 × 256 투명 WebP |
-| 일식·월식 | `assets/city/eclipse/` | 256 × 256 투명 PNG |
-| 기상 효과 | `assets/city/effects/` | 투명 WebP |
+<table align="center">
+  <thead>
+    <tr>
+      <th>에셋</th>
+      <th>경로</th>
+      <th>형식</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>배경</td>
+      <td><code>assets/city/backgrounds/</code></td>
+      <td>880 × 495 WebP</td>
+    </tr>
+    <tr>
+      <td>달 위상</td>
+      <td><code>assets/city/celestial/</code></td>
+      <td>256 × 256 투명 WebP</td>
+    </tr>
+    <tr>
+      <td>일식·월식</td>
+      <td><code>assets/city/eclipse/</code></td>
+      <td>256 × 256 투명 PNG</td>
+    </tr>
+    <tr>
+      <td>기상 효과</td>
+      <td><code>assets/city/effects/</code></td>
+      <td>투명 WebP</td>
+    </tr>
+  </tbody>
+</table>
 
 </details>
 
