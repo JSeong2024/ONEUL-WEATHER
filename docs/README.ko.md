@@ -5,17 +5,17 @@
 ONEUL WEATHER는 GitHub 프로필 및 README에 날씨 정보를 표시하는 SVG 위젯입니다. 지정한 좌표의 현재 날씨와 최대 7일간의 예보를 제공하며, 기상 데이터는 Open-Meteo에서 수집합니다.
 
 <p align="center">
-  <img src="live/weather.ko.svg" width="480" alt="청주시 서원구 현재 날씨">
+  <img src="live/weather.city.ko.svg" width="480" alt="청주시 서원구 현재 날씨">
 </p>
 <p align="center"><a href="https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko#location-title">지역 변경</a> · <a href="https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko#design-title">위젯 설정</a></p>
 
-위젯은 GitHub Actions를 통해 주기적으로 갱신됩니다. 기본 디자인은 Pixel이며, [Classic 위젯](live/weather.classic.ko.svg)도 제공합니다. 첫 갱신 전에는 기상 데이터 대기 안내가 표시됩니다.
+위젯은 GitHub Actions를 통해 주기적으로 갱신됩니다. 대표 이미지는 도시 (2D) 스타일입니다. [Pixel 위젯](live/weather.ko.svg) · [Classic 위젯](live/weather.classic.ko.svg) 첫 갱신 전에는 기상 데이터 대기 안내가 표시됩니다.
 
 ## 자동 갱신
 
 `main` 브랜치에 변경 사항을 병합한 후 GitHub의 Actions 탭에서 **Update weather** 워크플로를 확인합니다. 최초 실행이 완료되지 않았다면 **Run workflow**를 선택하여 실행합니다.
 
-워크플로는 15분 간격(매시 7·22·37·52분)으로 기상 데이터를 조회하여 Pixel 및 Classic 스타일의 영문·한국어 SVG 파일을 갱신합니다. 생성된 이미지 파일을 `main`에 커밋할 수 있어야 하며, 브랜치 보호 규칙이나 조직 정책에 따라 실행이 제한될 수 있습니다.
+워크플로는 15분 간격(매시 7·22·37·52분)으로 기상 데이터를 조회하여 도시 (2D), Pixel, Classic 스타일의 영문·한국어 SVG 파일을 갱신합니다. 생성된 이미지 파일을 `main`에 커밋할 수 있어야 하며, 브랜치 보호 규칙이나 조직 정책에 따라 실행이 제한될 수 있습니다.
 
 기본 지역은 청주시 서원구입니다. 지역을 변경하려면 `scripts/refresh.js`의 좌표와 표시 이름을 수정합니다. 저장소의 자동 갱신 이미지는 Cloudflare 배포 없이 사용할 수 있습니다. URL에서 임의의 지역을 지정하려면 Worker를 배포해야 합니다.
 
@@ -117,7 +117,7 @@ Compact는 현재 기상 정보만 표시하며 Standard는 기존 구성(3일·
 - **Classic:** 기존 날씨 아이콘과 기상 정보 중심의 디자인입니다.
 - **Pixel:** 날씨와 현지 낮·밤 상태에 따라 픽셀 아트 풍경이 달라집니다. 강수량에 따라 빗방울과 눈송이의 밀도를 조절합니다.
 
-Worker 주소에 `&style=pixel`을 추가하면 Pixel 스타일을 사용할 수 있습니다. 기존 요청과의 호환성을 위해 API 기본값은 Classic으로 유지합니다. 저장소의 기본 위젯은 Pixel이며, Classic 이미지는 `live/weather.classic.ko.svg`에서 확인할 수 있습니다.
+Worker 주소에 `&style=pixel`을 추가하면 Pixel 스타일을 사용할 수 있습니다. 기존 요청과의 호환성을 위해 API 기본값은 Classic으로 유지합니다. README 대표 이미지는 도시 (2D)이며, Classic 이미지는 `live/weather.classic.ko.svg`에서 확인할 수 있습니다.
 
 풍경은 기상 상태를 표현한 그래픽이며 실제 지역의 경관, 적설 깊이 또는 달의 위치를 나타내지 않습니다. 달의 위상은 Astronomy Engine을 통해 렌더링 시각을 기준으로 계산합니다. 애니메이션은 `animated=false`로 비활성화할 수 있습니다.
 
