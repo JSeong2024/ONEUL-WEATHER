@@ -226,8 +226,10 @@ The Tests workflow validates the artwork, checks the generated browser renderer,
 
 ### Korea Meteorological Administration (Planned)
 
-<p>
-  <a href="https://www.kma.go.kr/"><img src="https://www.kma.go.kr/kma/resources/images/sub/sig3.png" height="40" alt="Korea Meteorological Administration"></a>
+<p align="center">
+  <a href="https://www.kma.go.kr/">
+    <img src=".github/assets/kma-logo.webp" width="280" alt="Korea Meteorological Administration · 기상청">
+  </a>
 </p>
 
 [KMA Short-term Forecast API](https://www.data.go.kr/data/15084084/openapi.do) · KOGL Type 1 (Attribution)

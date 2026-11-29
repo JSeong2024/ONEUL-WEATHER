@@ -230,8 +230,10 @@ Tests 워크플로는 이미지 에셋과 브라우저 렌더러의 최신 상�
 
 ### 기상청 (연동 예정)
 
-<p>
-  <a href="https://www.kma.go.kr/"><img src="https://www.kma.go.kr/kma/resources/images/sub/sig2.png" height="40" alt="기상청"></a>
+<p align="center">
+  <a href="https://www.kma.go.kr/">
+    <img src="../.github/assets/kma-logo.webp" width="280" alt="기상청 · Korea Meteorological Administration">
+  </a>
 </p>
 
 [기상청 단기예보 조회서비스](https://www.data.go.kr/data/15084084/openapi.do) · 공공누리 제1유형(출처표시)
