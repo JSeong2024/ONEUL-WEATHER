@@ -1,6 +1,6 @@
 // Set a verified production Worker origin after deployment. Empty means self-hosted mode.
 export const publicEndpoint='';
-export const serviceVersion='0.6.2';
+export const serviceVersion='0.7.0';
 export function endpointOrigin(value){
   if(!value)return '';
   const u=new URL(value);

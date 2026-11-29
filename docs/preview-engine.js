@@ -607,7 +607,9 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
     body+=hours.map((h,i)=>{const x=20+(i%6)*75,row=y+35+Math.floor(i/6)*74;return '<g transform="translate('+x+' '+row+')"><text x="30" y="0" text-anchor="middle" class="muted" font-size="11">'+escapeXml(h.time.slice(11,16))+'</text><g transform="translate(17 6) scale(.42)">'+weatherIcon(h.code,h.day)+'</g><text x="30" y="46" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text><text x="30" y="61" text-anchor="middle" class="muted" font-size="10">'+percent(h.rain)+'</text></g>';}).join('');
     y+=110+Math.max(0,Math.ceil(hours.length/6)-1)*74;
   }
-  body+=line()+'<text x="20" y="'+(y+18)+'" font-size="9" class="muted">Open-Meteo · CAMS ENSEMBLE</text><text x="460" y="'+(y+18)+'" text-anchor="end" font-size="10" class="muted">'+l.updated+': '+escapeXml(w.time.replace('T',' '))+'</text><text x="460" y="'+(y+31)+'" text-anchor="end" font-size="9" class="muted">'+escapeXml(short(w.timezone,40))+'</text>';
+  const attribution=(w.kmaUsed?(o.lang==='ko'?'기상청 · ':'KMA · '):'')+'Open-Meteo'+(w.air?' · CAMS ENSEMBLE':'');
+  const timeLabel=w.currentSource==='kma'?({en:'Observation time',ko:'관측 시각',ja:'観測時刻'}[o.lang]):l.updated;
+  body+=line()+'<text x="20" y="'+(y+18)+'" font-size="9" class="muted">'+escapeXml(attribution)+'</text><text x="460" y="'+(y+18)+'" text-anchor="end" font-size="10" class="muted">'+timeLabel+': '+escapeXml(w.time.replace('T',' '))+'</text><text x="460" y="'+(y+31)+'" text-anchor="end" font-size="9" class="muted">'+escapeXml(short(w.timezone,40))+'</text>';
   let height=y+38;
   if(metadata){
     const statusLabels={en:['Image generated','Update delayed','Last known weather · provider unavailable'],ko:['이미지 생성 시각','갱신 지연','이전 기상 데이터 · API 연결 실패'],ja:['画像生成時刻','更新遅延','前回の気象データ・API 接続失敗']}[o.lang];

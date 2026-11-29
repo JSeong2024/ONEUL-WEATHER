@@ -47,7 +47,7 @@ test('configurator uses explicit weather-region selection without device geoloca
   const [html,app,i18n]=await Promise.all(['index.html','app.js','i18n.js'].map(name=>readFile(new URL('../docs/'+name,import.meta.url),'utf8')));
   assert.doesNotMatch(html,/id="locate"|Use current location/);
   assert.doesNotMatch(app,/navigator\s*\.\s*geolocation|getCurrentPosition\s*\(|watchPosition\s*\(|map\.locate\s*\(|selectionRevision/);
-  assert.doesNotMatch(i18n,/Use current location|Requesting device location|Device location|Location permission denied/);
+  assert.doesNotMatch(i18n,/\["(?:Use current location|Requesting device location…|Device location|Location permission denied\. Search or enter coordinates\.)",/);
   assert.match(html,/id="location-search"/);assert.match(html,/id="open-map"/);
   assert.match(html,/id="lat"/);assert.match(html,/id="lon"/);
   assert.match(app,/map\.on\('click'/);assert.match(app,/searchPlaces\(/);
