@@ -1,4 +1,4 @@
-import {createPreviewEngine} from './preview-engine.js?v=5';
+import {createPreviewEngine} from './preview-engine.js?v=6';
 import {widgetURL} from './location.js?v=5';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
@@ -36,8 +36,7 @@ async function cityEngine(currentWeather,options,astro,fetcher,date){
      if(eclipse)assets[eclipseFile]=eclipse;
    }
    if(!assets[eclipseFile]&&key==='clear-night'&&kind===0&&scene!=='dust'){
-     const phase=classic.cityMoonPhase(astro.phase);
-     const moonKey='moon-'+phase;
+     const moonKey='moon-full';
      const file=classic.cityMoonFiles[moonKey];
      if(file){
        const moon=await loadCityArtwork(cache,moonKey,'celestial/'+file,'image/webp',classic.isCityWebP,fetcher);
