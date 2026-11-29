@@ -52,7 +52,7 @@ test('City preview fetches only the matching background and reuses it',async()=>
    const webp=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=','base64');
    return new Response(webp,{headers:{'content-type':'image/webp'}});
  };
- const values={lat:47,lon:47,name:'Example',style:'city',eclipse:'off'};
+ const values={lat:47,lon:47,name:'Example',style:'city',eclipse:'off',animated:false};
  const first=await localPreview(values,{fetcher,artworkFetcher});
  const second=await localPreview({...values,theme:'dark'},{fetcher,artworkFetcher});
  assert.deepEqual(artwork.map(url=>url.split('/').pop()),['07_snow-night.webp']);

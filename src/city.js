@@ -104,7 +104,41 @@ function citySky(weather, kind, phase, assets) {
   return `<g data-city-celestial="moon" data-moon-phase="${phaseName}" transform="translate(92 53)" aria-hidden="true"><defs><clipPath id="city-moon-lit"><path d="${illuminated}"${transform}/></clipPath><radialGradient id="city-moon-disc" cx=".34" cy=".30" r=".78"><stop stop-color="#FFFCED"/><stop offset="1" stop-color="#D9E1EF"/></radialGradient></defs><g clip-path="url(#city-moon-lit)"><circle r="14" fill="url(#city-moon-disc)"/><g fill="#8798B4" opacity=".25"><ellipse cx="-5" cy="-4" rx="5" ry="3"/><ellipse cx="4" cy="3" rx="4" ry="3"/><circle cx="-3" cy="7" r="2.4"/><circle cx="7" cy="-5" r="1.7"/></g></g></g>`;
 }
 
-export function renderCityScene(weather, kind, scene, assets, phase, event) {
+
+function cityWeatherMotion(weather, kind, scene, options) {
+  if (!options?.animated || scene === 'dust') return '';
+  const enabled = name => !options.motion || options.motion.includes(name);
+  let layers = '';
+  if (enabled('clouds') && kind <= 2 && kind >= 0) {
+    const color = weather.day === false ? '#8497ba' : '#ecf4ff';
+    const cloud = '<path d="M0 22Q17 13 33 17Q45 3 61 13Q78 -1 99 12Q123 9 136 22Q147 24 154 26H10Z" fill="'+color+'"/>';
+    layers += '<g data-city-effect="clouds" clip-path="url(#city-sky-motion)" opacity=".44"><g style="animation:city-cloud 73s linear -18s infinite">'+cloud+'</g><g transform="translate(0 34)"><g style="animation:city-cloud 81s linear -16s infinite">'+cloud+'</g></g></g>';
+  }
+  if (enabled('precipitation') && [4, 5, 6, 7].includes(kind)) {
+    const snow = kind === 6;
+    const amount = snow ? weather.snowAmount : Math.max(weather.rainAmount ?? 0, weather.showers ?? 0);
+    const count = (snow ? 23 : 35) + Math.min(24, Math.floor(Math.max(0, amount || 0) * 4));
+    const period = snow ? 11 : 1.4;
+    const shapes = Array.from({length:count}, (_, i) => {
+      const x = 6 + (i * 73 + i * i * 13) % 205;
+      const y = 3 + (i * 149 + i * i * 7) % 239;
+      return snow ? '<circle cx="'+x+'" cy="'+y+'" r="'+(.65+i%4*.22)+'"/>' : '<path d="M'+x+' '+y+'l-3 11"/>';
+    }).join('');
+    layers += '<defs><pattern id="city-precip-tile" width="220" height="256" patternUnits="userSpaceOnUse" '+(snow?'fill="#edf7ff"':'stroke="#e0edff" stroke-width=".8"')+'>'+shapes+'</pattern></defs>';
+    layers += '<g data-city-effect="'+(snow?'snow':'rain')+'" opacity="'+(snow?.47:.32)+'">'+[0,1].map(i=>'<g transform="translate('+i*43+' 0)"><g style="'+(snow?'animation:city-sway '+(4+i)+'s ease-in-out infinite alternate':'')+'"><rect x="-100" y="-256" width="650" height="800" fill="url(#city-precip-tile)" style="animation:city-fall '+(period*(1+i*.24))+'s linear -'+(.5+i*.37)+'s infinite"/></g></g>').join('')+'</g>';
+  }
+  if (kind === 3 && enabled('atmosphere')) {
+    layers += '<defs><radialGradient id="city-mist"><stop stop-color="#edf4ff" stop-opacity=".64"/><stop offset="1" stop-color="#dce8fa" stop-opacity="0"/></radialGradient><clipPath id="city-river-motion"><rect width="302" height="248"/></clipPath></defs><g data-city-effect="fog" clip-path="url(#city-river-motion)"><ellipse cx="104" cy="153" rx="142" ry="26" fill="url(#city-mist)" style="animation:city-fog 36s ease-in-out -9s infinite"/><ellipse cx="99" cy="173" rx="146" ry="20" fill="url(#city-mist)" style="animation:city-fog 36s ease-in-out -27s infinite reverse"/></g>';
+  }
+  if (kind === 7 && enabled('atmosphere')) {
+    const bolt = '<path d="M89 14l9 21-7 9 13 16-8 10 9 15-11 11 4 20m6-56 12 10 9 2M96 70l-13 9-5 12" stroke="#e8f4ff" stroke-width="1.2" fill="none"/>';
+    layers += '<g data-city-effect="lightning" clip-path="url(#city-sky-motion)"><g style="animation:city-flash 32s linear infinite">'+bolt+'</g><g transform="translate(313 5) scale(-1 .92)"><g style="animation:city-flash 32s linear -18s infinite">'+bolt+'</g></g></g>';
+  }
+  if (!layers) return '';
+  return '<style>@keyframes city-cloud{from{transform:translateX(-170px)}to{transform:translateX(456px)}}@keyframes city-fall{from{transform:translateY(-256px)}to{transform:translateY(0)}}@keyframes city-sway{from{transform:translateX(-6px)}to{transform:translateX(6px)}}@keyframes city-fog{0%{transform:translateX(-35px);opacity:0}50%{opacity:1}100%{transform:translateX(35px);opacity:0}}@keyframes city-flash{0%,14%,15.6%,100%{opacity:0}14.24%{opacity:.9}14.65%{opacity:.4}}@media(prefers-reduced-motion:reduce){[data-city-motion]{display:none}}</style><defs><clipPath id="city-sky-motion"><path d="M0 0H370V20H339L300 56V117L0 117Z"/></clipPath></defs><g data-city-motion="" aria-hidden="true" clip-path="url(#city-scene-clip)">'+layers+'</g>';
+}
+
+export function renderCityScene(weather, kind, scene, assets, phase, event, options) {
   const key = cityBackgrounds(weather, kind, scene).find(candidate => assets[candidate]);
   if (!key) return '';
   const file = cityEclipseFile(weather, kind, scene, event);
@@ -118,5 +152,5 @@ export function renderCityScene(weather, kind, scene, assets, phase, event) {
   const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
     ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
     : '';
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${sky}</svg>`;
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${sky}${cityWeatherMotion(weather, kind, scene, options)}</svg>`;
 }

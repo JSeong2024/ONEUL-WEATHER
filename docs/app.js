@@ -13,8 +13,7 @@ function syncControls(){
   el('custom-colors').hidden=el('theme').value!=='custom';
   el('eclipse').disabled=style==='classic';
   el('scene').disabled=style==='classic';
-  el('animated').disabled=style==='city';
-  el('motion-controls').disabled=style==='city'||el('animated').value!=='true';
+  el('motion-controls').disabled=el('animated').value!=='true';
 }
 function designValues(){return {...Object.fromEntries(fields.map(key=>[key,el(key).value])),sections:checkValues('sections'),motion:checkValues('motion')};}
 let results=[],request=null,map=null,marker=null,mapLoading=null,selectionRevision=0,previewTimer=null,lastSource='',previewRevision=0,serviceRevision=0,previewObjectURL=null;

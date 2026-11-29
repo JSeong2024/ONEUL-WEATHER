@@ -171,6 +171,8 @@ City uses an SVG Sun on clear or partly cloudy days and a phase-specific WebP Mo
 
 The SVG embeds the selected background and celestial image. Missing backgrounds fall back to an available scene for the same time of day. Missing celestial assets use the normal illustration where available. Use `scene=dust` to preview the dust background.
 
+City weather motion adds drifting clouds, falling rain and snow, strong river fog, and brief lightning during thunderstorms. Thunderstorms show rain and lightning together. Use `animated=false` for a static scene, or use `motion` to choose effect groups. In City, `atmosphere` controls fog and lightning. Reduced-motion preferences hide the moving layers.
+
 ### Pixel assets
 
 The Pixel renderer embeds 220 × 72 PNG backgrounds at a 2× display scale. The twelve files in `assets/pixel/backgrounds/` cover clear, cloudy, rainy, snowy, foggy and dust scenes in day and night variants. `npm run prepare:assets` validates the files and generates the embedded module; npm test, development, deployment and scheduled refresh commands run this step automatically. No external image requests are needed.
