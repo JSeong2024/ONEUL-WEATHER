@@ -45,3 +45,16 @@ test('configurator serializes all customization options safely',()=>{
   assert.equal(url.searchParams.get('sections'),'daily,hourly');assert.equal(url.searchParams.get('motion'),'none');assert.equal(url.searchParams.get('bg'),'#112233');
   assert.equal(widgetURL('https://example.workers.dev',{lat:0,lon:0,theme:'dark',bg:'#ffffff'}).searchParams.has('bg'),false);
 });
+
+test('image switch defaults on and has backward-compatible URL serialization',()=>{
+ assert.equal(options('').images,true);
+ assert.equal(options('images=false').images,false);
+ assert.throws(()=>options('images=invalid'));
+ assert.throws(()=>options('images=true&images=false'));
+ assert.equal(height(render('style=pixel&images=false')),height(render('style=classic')));
+ assert.equal(height(render('style=city&images=false')),height(render('style=classic')));
+ const base='https://example.workers.dev',point={lat:0,lon:0,style:'city'};
+ assert.equal(widgetURL(base,{...point,images:true}).searchParams.has('images'),false);
+ assert.equal(widgetURL(base,{...point,images:false}).searchParams.get('images'),'false');
+ assert.equal(widgetURL(base,point).searchParams.has('images'),false);
+});
