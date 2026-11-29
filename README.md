@@ -2,10 +2,10 @@
 
 <p align="center">Weather widgets for GitHub profiles and README files.</p>
 <p align="center"><a href="docs/README.ko.md">한국어</a></p>
-<p align="center"><img src="docs/live/weather.svg" width="480" alt="Current weather in Seowon-gu"></p>
+<p align="center"><img src="docs/live/weather.city.svg" width="480" alt="Current weather in Seowon-gu"></p>
 <p align="center"><a href="https://jseong2024.github.io/ONEUL-WEATHER/#location-title">Change location</a> · <a href="https://jseong2024.github.io/ONEUL-WEATHER/#design-title">Customize widget</a></p>
 
-The widget displays current weather conditions and forecasts for a specified location. The repository uses the Pixel style by default. [Classic widget](docs/live/weather.classic.svg). Weather data is provided by [Open-Meteo](https://open-meteo.com/). The image above is updated by GitHub Actions. Until the first successful run, it displays an update-pending message.
+The widget displays current weather conditions and forecasts for a specified location. The featured widget uses City (2D). [Pixel widget](docs/live/weather.svg) · [Classic widget](docs/live/weather.classic.svg). Weather data is provided by [Open-Meteo](https://open-meteo.com/). The image above is updated by GitHub Actions. Until the first successful run, it displays an update-pending message.
 
 ## Scheduled weather updates
 
@@ -131,7 +131,7 @@ The City scene is static. Partly cloudy nights reuse the overcast-night artwork,
 - **Classic:** Current conditions and forecasts with animated weather icons.
 - **Pixel:** The same weather information with an animated pixel-art landscape. The scene changes with weather conditions and local day/night status. Precipitation density varies with the modeled amount.
 
-To select Pixel in a Worker request, append `&style=pixel`. The original endpoint defaults to Classic for compatibility. The repository-generated images use Pixel by default; the Classic images are available at `docs/live/weather.classic.svg` and `docs/live/weather.classic.ko.svg`.
+To select Pixel in a Worker request, append `&style=pixel`. The original endpoint defaults to Classic for compatibility. The README features City (2D). Classic images are available at `docs/live/weather.classic.svg` and `docs/live/weather.classic.ko.svg`.
 
 The landscape is illustrative and does not represent the actual surroundings, snow depth or the position of the Moon in the sky. Lunar phase is calculated for the rendering instant by Astronomy Engine. Animation can be disabled with `animated=false`.
 
