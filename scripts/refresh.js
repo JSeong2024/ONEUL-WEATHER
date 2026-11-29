@@ -19,7 +19,7 @@ const result=await retrieveWeather(()=>getWeather(options),previous,{onRetry:(at
 const {weather,fallback}=result;
 const renderTime=new Date(),metadata=updateMetadata(weather,renderTime,fallback);
 const astronomy=getAstronomy({...options,style:'pixel'},renderTime);
-const results=variants.map(([lang,name,file,style])=>({file,svg:renderWeather(parseOptions(new URLSearchParams({...location,lang,name,style})),weather,renderTime,style==='pixel'?astronomy:null,metadata)}));
+const results=variants.map(([lang,name,file,style])=>({file,svg:renderWeather(parseOptions(new URLSearchParams({...location,lang,name,style})),weather,renderTime,style==='classic'?null:astronomy,metadata)}));
 await mkdir('docs/live',{recursive:true});
 async function publish(path,content){
   if(await readFile(path,'utf8').catch(error=>{if(error.code==='ENOENT')return null;throw error;})===content)return;
