@@ -95,6 +95,23 @@ npm run deploy
 
 Use the Worker URL printed by Wrangler in the examples below. No public ONEUL WEATHER endpoint has been configured in this release.
 
+## KMA API setup
+
+Use the decoded service key issued for the [KMA Short-term Forecast API](https://www.data.go.kr/data/15084084/openapi.do). Do not include the key in source code, URLs, browser settings or public documentation.
+
+```sh
+npm install
+npx wrangler login
+npm run deploy
+npx wrangler secret put KMA_SERVICE_KEY
+```
+
+Enter the key at the last command's prompt. Verify the deployed `/health` and `/weather.svg?lat=36.625&lon=127.461&lang=ko&style=classic`. Health indicates Worker liveness; verify actual KMA use through the widget attribution and observation time. To enable KMA for scheduled README updates, create a repository secret with the same name under Settings → Secrets and variables → Actions.
+
+Korean requests are selected using the Open-Meteo Asia/Seoul timezone and coordinate bounds, not a precise national boundary. The adapter requests observations, ultra-short forecasts and short-term forecasts using KMA grid coordinates and KST issue times. Available values replace the corresponding fields; Open-Meteo supplies missing daily extremes, longer forecasts, daily icons, apparent temperature, air quality, UV and sunrise/sunset. Current data time is labeled observation time when KMA observations are used. Missing credentials or KMA data retain Open-Meteo values; an Open-Meteo outage still uses the existing error handling. Standalone browser previews never receive the secret.
+
+Verify actual API quotas and Cloudflare Free CPU usage before opening the service publicly. Worker grid/issue caches are regional and do not enforce a global request quota.
+
 ## Public service setup
 
 The configurator supports a shared Worker endpoint, but no production origin is configured by default. To publish an instance:
