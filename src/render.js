@@ -107,7 +107,10 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     }
   }
   if(o.style==='city'){
-    const scene=renderCityScene(w,condition(w.code),o.scene,cityAssets);
+    const kind=condition(w.code);
+    const phase=w.day===false&&kind===0&&o.scene!=='dust'
+      ? (astronomy??getAstronomy({...o,eclipse:'off'},renderTime)).phase : null;
+    const scene=renderCityScene(w,kind,o.scene,cityAssets,phase);
     if(scene)return frame(o,header+scene+'<g transform="translate(0 260)">'+body+'</g>',title,height+260);
   }
   if(o.style==='pixel'){
