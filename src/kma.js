@@ -55,7 +55,7 @@ async function load(kind,grid,key,fetcher,now,cache,origin){
     if(!['0','00'].includes(String(body?.header?.resultCode))||!Array.isArray(rows)||!rows.length||Number(body.body.totalCount)>rows.length)throw Error('KMA data unavailable');
     const valid=rows.filter(r=>String(r.baseDate)===slot.base_date&&String(r.baseTime).padStart(4,'0')===slot.base_time&&Number(r.nx)===grid.nx&&Number(r.ny)===grid.ny);
     if(valid.length!==rows.length)throw Error('KMA response mismatch');
-    if(cacheKey&&cache)try{await cache.put(cacheKey,new Response(JSON.stringify(valid),{headers:{'content-type':'application/json','cache-control':'public, max-age='+(kind==='village'?900:300)}}));}catch{}
+    if(cacheKey&&cache)try{await cache.put(cacheKey,new Response(JSON.stringify(valid),{headers:{'content-type':'application/json','cache-control':'public, max-age='+(kind==='village'?10800:600)}}));}catch{}
     return valid;
   }catch{return [];} // Do not propagate URLs, provider bodies or credential-bearing errors.
 }
@@ -90,7 +90,7 @@ export async function enrichKma(options,weather,{serviceKey='',fetcher=fetch,now
       const sky=future?near.get(future).SKY:null;
       if([0,1,2,3].includes(out.code)||out.code>=51)out.code=kmaWeatherCode(0,sky)??out.code;
     }else{
-      const code=kmaWeatherCode(pty,null);if(code!==null)out.code=code;
+      const code=kmaWeatherCode(pty,null);if(code!==null){out.code=code;out.showers=0;if([1,4,5].includes(pty))out.snowAmount=0;if([3,7].includes(pty))out.rainAmount=0;}
     }
   }
   for(const h of out.hours){
