@@ -15,7 +15,7 @@ GitHub 프로필과 README에 현재 날씨와 예보를 표시하는 위젯입�
 위젯 설정 페이지는 ONEUL WEATHER 공용 서비스를 사용합니다. 청주시 서원구 위젯은 아래 Markdown을 그대로 붙여넣어 사용할 수 있습니다.
 
 ```markdown
-![청주시 서원구 날씨](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg)
+![날씨](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg)
 ```
 
 ## 스타일과 설정

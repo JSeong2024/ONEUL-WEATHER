@@ -15,7 +15,7 @@ Live weather and forecasts for your GitHub profile or README.
 The configurator uses the public ONEUL WEATHER service. You can also paste this ready-to-use Markdown for Seowon-gu, Cheongju.
 
 ```markdown
-![Weather in Seowon-gu, Cheongju](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg)
+![Weather](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg)
 ```
 
 ## Styles and settings
