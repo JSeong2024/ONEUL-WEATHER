@@ -8,9 +8,9 @@ Live weather and forecasts for your **GitHub profile** or **README**.
 
 ## Quick start
 
-**Seocho-gu, Seoul** is ready to embed. Copy either snippet into your README. Clicking the widget opens the ONEUL WEATHER repository.
+To show the weather for **Seocho-gu, Seoul**, copy either snippet below into your README. Clicking the widget opens the ONEUL WEATHER repository.
 
-**For another location**, choose a location and design in the [configurator](https://jseong2024.github.io/ONEUL-WEATHER/) and copy the Markdown or HTML.
+**For another location**, pick a place and customize the widget in the [configurator](https://jseong2024.github.io/ONEUL-WEATHER/) and copy the Markdown or HTML.
 
 ### Markdown
 
@@ -30,7 +30,7 @@ Live weather and forecasts for your **GitHub profile** or **README**.
 
 ## Add the widget to a GitHub profile
 
-Copy one of the Markdown or centered HTML examples above. For another location, copy the code from the widget configurator.
+Copy a widget snippet from Quick start or the widget configurator, then follow the steps for your profile type.
 
 <details>
 <summary>Personal profile</summary>
@@ -81,7 +81,7 @@ Copy one of the Markdown or centered HTML examples above. For another location, 
 </table>
 
 - **Location** — Search by name, select a Korean administrative area, pick a point on the map or enter coordinates.
-- **Layout** — Compact shows current conditions. Standard adds today and tomorrow plus 6 hours of forecast. Extended shows 24 hourly forecasts.
+- **Layout** — Compact shows current conditions. Standard adds forecasts for today and tomorrow and an hourly forecast for the next six hours. Extended shows up to 24 hours of hourly forecasts.
 - **Appearance** — Choose English, Korean or Japanese, Celsius or Fahrenheit, and a theme. You can also turn off decorative images or animation.
 
 ## Reference
@@ -93,7 +93,7 @@ Copy one of the Markdown or centered HTML examples above. For another location, 
 
 [Open the widget for the Seoul Express Bus Terminal area](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=en&style=city&showName=false)
 
-Change both `lat` (latitude) and `lon` (longitude) in the address to view another location. This example uses the Korean City widget. `showName=false` hides the location label from the image. The coordinates remain in the URL.
+Change both `lat` (latitude) and `lon` (longitude) in the address to view another location. This example opens the City widget in English. `showName=false` hides the location label from the image. The coordinates remain in the URL.
 
 ```text
 https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=en&style=city&showName=false
@@ -101,7 +101,7 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
 
 ### Parameters
 
-Use `GET /weather.svg`. Specify either `region` or both `lat` and `lon`. Use commas for lists and encode color values such as `#2763B8` as `%232763B8`.
+Use `GET /weather.svg`. Specify either `region` or both `lat` and `lon`. Separate multiple values with commas. Encode `#` in hex colors as `%23`, for example `%232763B8`.
 
 <table align="center">
   <thead>
@@ -211,11 +211,11 @@ Existing `style=pixel` links render City. Existing `days=3`, `5` and `7` links s
 <details>
 <summary>City artwork and astronomical events</summary>
 
-On clear days, the dawn background starts 30 minutes before local sunrise and the dusk background lasts 30 minutes after local sunset. Cloud layers use daytime and nighttime artwork. The Sun and Moon move along a path based on local sunrise and sunset, and the Moon’s shadow follows its illumination at render time. Stars twinkle on clear nights, and a meteor may appear within 24 hours of a listed meteor shower peak.
+In clear weather, the City widget shows its dawn background for the 30 minutes before local sunrise and its dusk background for the 30 minutes after local sunset. Cloud layers use daytime and nighttime artwork. The Sun and Moon move along a path based on local sunrise and sunset, and the Moon’s shadow follows its illumination at render time. Stars twinkle on clear nights, and a meteor may appear within 24 hours of a listed meteor shower peak.
 
-[Astronomy Engine](https://github.com/cosinekitty/astronomy) calculates local eclipse visibility. Weather can obscure the artwork. Use the configurator to preview an eclipse, or append `&style=city&eclipse=solar-total`. Manual previews use a fixed position.
+[Astronomy Engine](https://github.com/cosinekitty/astronomy) calculates local eclipse visibility. Clouds and other weather effects can obscure the eclipse. Use the configurator to preview an eclipse, or append `&style=city&eclipse=solar-total`. In manual previews, the Sun or Moon stays in a fixed position.
 
-Preview modes `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`.
+Supported preview modes include `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`.
 
 <table align="center">
   <thead>
@@ -254,8 +254,8 @@ Preview modes `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in
 <details>
 <summary>Weather data, refresh timing and privacy</summary>
 
-- **KMA** — For supported Korean locations with KMA enabled, the widget uses available KMA observations and forecasts. For today's missing high or low, it checks earlier KMA issues up to 24 hours back before using Open-Meteo. Apparent temperature uses KMA temperature, humidity and wind from the same observation when available.
-- **Open-Meteo and CAMS** — Fill gaps in weather data and provide air quality. Tomorrow's weather icon, UV index, sunrise and sunset also come from Open-Meteo.
+- **KMA** — For supported Korean locations with KMA enabled, the widget uses available KMA observations and forecasts. If today's forecast high or low is missing, the widget checks KMA forecasts issued within the past 24 hours before falling back to Open-Meteo. Apparent temperature uses KMA temperature, humidity and wind from the same observation when available.
+- **Open-Meteo and CAMS** — Open-Meteo fills gaps in the weather data and supplies tomorrow’s weather icon, the UV index, and sunrise and sunset times. Air quality data comes from CAMS via Open-Meteo.
 - **Updates** — The widget identifies the observation or model time. GitHub's image cache and scheduled runs can delay what you see. Scheduled SVGs also show when the image was generated and flag older data.
 - **Location privacy** — The configurator uses the location you select. It sends search terms and coordinates to the relevant providers and loads map tiles when you open the map. A public widget URL exposes its location code or coordinates.
 
@@ -277,7 +277,7 @@ npx wrangler login
 npm run deploy
 ```
 
-Use the HTTPS origin printed by Wrangler. Check `/health` on that origin, then test a generated widget. Set `publicEndpoint` in [`docs/service.js`](docs/service.js) to your origin to connect a self-hosted configurator. Leave it empty to allow manual Worker entry. Run `npm run dev` to test the Worker locally.
+After deployment, open `/health` at the HTTPS address shown by Wrangler, then test a widget. To connect your own configurator, set `publicEndpoint` in [`docs/service.js`](docs/service.js) to that address. If you leave it blank, users can enter the Worker address themselves. Run `npm run dev` to test the Worker locally.
 
 For public operation, review the [Open-Meteo terms](https://open-meteo.com/en/terms), [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/) and [rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/). The included Worker limits apply per Cloudflare location.
 
@@ -293,7 +293,11 @@ For scheduled SVGs, add `KMA_SERVICE_KEY` as a repository secret under **Setting
 
 ### Refresh the repository widgets
 
-Open [Update weather](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/weather.yml) to inspect a run or select **Run workflow**. GitHub Actions schedules updates every 15 minutes and commits City and Classic SVGs in English and Korean to `main`. Runs may be delayed. To change the default location, edit the coordinates and names in [`scripts/refresh.js`](scripts/refresh.js). The scheduled job needs write access to `main`.
+GitHub Actions schedules updates every 15 minutes for the English and Korean SVGs in both City and Classic styles. Scheduled runs may start late. The workflow needs write access to commit updated SVGs to `main`.
+
+Open [Update weather](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/weather.yml) to view the run history. To refresh the widgets manually, select **Run workflow** on `main`.
+
+To change the default location, edit the coordinates and display names in [`scripts/refresh.js`](scripts/refresh.js).
 
 ### Verify changes
 
