@@ -203,7 +203,8 @@ test('City twinkles only on clear nights and respects existing motion preference
  const w={...sampleWeather(),day:false,code:0};
  const render=(options={},weather={})=>engine.renderWeather({...o,...options},{...w,...weather},new Date(),{phase:.5,event:null});
  const svg=render();
- assert.equal((svg.match(/class="city-star"/g)||[]).length,11);
+ assert.equal((svg.match(/class="city-star"/g)||[]).length,43);
+ assert.match(svg,/data-city-polaris="" fill="#cce9ff"/);
  assert.match(svg,/@keyframes city-star-twinkle/);
  assert.match(svg,/prefers-reduced-motion:reduce\)\{\.city-star\{animation:none!important/);
  assert.match(svg,/data-city-celestial="moon"/);
