@@ -165,7 +165,7 @@ Cloudflare 위치별로 클라이언트당 분당 30회, 캐시 미적중에 따
 | `theme` | 아니요 | `light`, `dark`, `auto`, `custom` | `auto` |
 | `animated` | 아니요 | `true`, `false` | `true` |
 | `images` | 아니요 | `true`, `false` (장식 이미지 사용) | `true` |
-| `style` | 아니요 | `classic`, `pixel`, `city` | `classic` |
+| `style` | 아니요 | `classic`, `pixel`, `city` | `city` |
 | `scene` | 아니요 | `auto`, `dust` (도시·Pixel 배경 미리보기) | `auto` |
 | `eclipse` | 아니요 | `auto`, `off` 또는 식 미리보기 모드(도시·Pixel) | `auto` |
 

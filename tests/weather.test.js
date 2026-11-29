@@ -9,7 +9,7 @@ const fixture={timezone:'Asia/Seoul',current:{time:'2026-11-28T21:30',temperatur
 const req=(query='',path='/weather.svg')=>new Request('https://example.test'+path+(query?'?'+query:''));
 const stub=async url=>{if(url.hostname==='air-quality-api.open-meteo.com')return Response.json({current:{time:fixture.current.time,pm10:15,pm2_5:8}});assert.equal(url.hostname,'api.open-meteo.com');assert.equal(url.searchParams.get('timezone'),'auto');return Response.json(fixture);};
 const opts={fetcher:stub,cache:null};
-test('coordinates, defaults, rounding and zero',()=>{assert.deepEqual(parseOptions(new URLSearchParams('lat=0&lon=-122.12345')),{lat:0,lon:-122.123,name:'Selected region',lang:'en',unit:'c',theme:'auto',animated:true,images:true,style:'classic',scene:'auto',eclipse:'auto',layout:'standard',days:3,hours:6,sections:['details','daily','metrics','hourly'],motion:['celestial','clouds','precipitation','atmosphere'],bg:'#FFFFFF',fg:'#182435',accent:'#2763B8'});});
+test('coordinates, defaults, rounding and zero',()=>{assert.deepEqual(parseOptions(new URLSearchParams('lat=0&lon=-122.12345')),{lat:0,lon:-122.123,name:'Selected region',lang:'en',unit:'c',theme:'auto',animated:true,images:true,style:'city',scene:'auto',eclipse:'auto',layout:'standard',days:3,hours:6,sections:['details','daily','metrics','hourly'],motion:['celestial','clouds','precipitation','atmosphere'],bg:'#FFFFFF',fg:'#182435',accent:'#2763B8'});});
 for(const q of ['','lat=&lon=1','lat=91&lon=0','lat=0&lon=181','lat=NaN&lon=1','lat=0&lon=0&lang=xx','lat=0&lat=1&lon=0','lat=0&lon=0&x=1','lat=0&lon=0&name=%00'])test('reject '+q,async()=>assert.equal((await handle(req(q),null,opts)).status,400));
 test('localized SVG and escaping',async()=>{const r=await handle(req('lat=36.6&lon=127.5&lang=ko&name=%3Cscript%3E&unit=f&theme=dark'),null,opts);const s=await r.text();assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/image\/svg/);assert.match(s,/46\.4°F/);assert.match(s,/체감온도/);assert.match(s,/&lt;script&gt;/);assert.doesNotMatch(s,/<script>/);});
 test('night, auto theme and unknown WMO',async()=>{const r=await handle(req('lat=0&lon=0'),null,opts);assert.match(await r.text(),/prefers-color-scheme:dark/);assert.equal(condition(999),-1);assert.equal(condition(86),6);});
@@ -22,10 +22,10 @@ test('Korean forecast labels and dates',async()=>{const r=await handle(req('lat=
 test('animated rain and snow follow the actual weather code',async()=>{
   for(const [code,klass] of [[61,'rain-fall'],[71,'snow-fall'],[96,'bolt']]){
     const fetcher=async url=>url.hostname==='air-quality-api.open-meteo.com'?Response.json({current:{pm10:15,pm2_5:8}}):Response.json({...fixture,current:{...fixture.current,weather_code:code,rain:1}});
-    const r=await handle(req('lat=0&lon=0&animated=true'),null,{fetcher,cache:null});
+    const r=await handle(req('lat=0&lon=0&animated=true&style=classic'),null,{fetcher,cache:null});
     const s=await r.text();assert.equal(r.status,200);assert.ok(s.includes('class="'+klass+'"')||s.includes('class="'+klass+' '));
     assert.match(s,/prefers-reduced-motion/);
-    const still=await handle(req('lat=0&lon=0&animated=false'),null,{fetcher,cache:null});
+    const still=await handle(req('lat=0&lon=0&animated=false&style=classic'),null,{fetcher,cache:null});
     assert.doesNotMatch(await still.text(),/@keyframes/);
   }
 });

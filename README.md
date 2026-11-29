@@ -163,7 +163,7 @@ Endpoint: `GET /weather.svg`
 | `theme` | No | `light`, `dark`, `auto`, `custom` | `auto` |
 | `animated` | No | `true`, `false` | `true` |
 | `images` | No | `true`, `false` (decorative images) | `true` |
-| `style` | No | `classic`, `pixel`, `city` | `classic` |
+| `style` | No | `classic`, `pixel`, `city` | `city` |
 | `scene` | No | `auto`, `dust` (Pixel and City visual preview) | `auto` |
 | `eclipse` | No | `auto`, `off`, or an eclipse preview mode (City and Pixel) | `auto` |
 

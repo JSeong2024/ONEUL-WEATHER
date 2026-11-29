@@ -11,7 +11,7 @@ const w={temperature:8,apparent:6,humidity:45,day:true,code:0,time:times[0],time
 const render=q=>renderWeather(options(q),w,new Date('2026-12-01T00:00:00Z'));
 const height=svg=>Number(svg.match(/<svg[^>]* height="(\d+)"/)[1]);
 test('layout presets preserve standard sizing and support extended forecasts',()=>{
-  const compact=render('layout=compact'),standard=render('layout=standard'),extended=render('layout=extended');
+  const compact=render('layout=compact&style=classic'),standard=render('layout=standard&style=classic'),extended=render('layout=extended&style=classic');
   assert.equal(height(standard),448);assert.equal(height(compact),178);assert.equal(height(extended),810);
   assert.doesNotMatch(compact,/시간별 예보|미세먼지|내일/);
   assert.match(standard,/12월 3일/);assert.doesNotMatch(standard,/12월 4일|>06:00</);
@@ -23,7 +23,7 @@ test('explicit sections and forecast lengths override presets',()=>{
   const svg=render('layout=extended&days=5&hours=12&sections=daily,hourly');
   assert.match(svg,/12월 5일/);assert.doesNotMatch(svg,/12월 6일|체감온도|미세먼지|>12:00</);
   assert.match(svg,/>11:00</);assert.match(svg,/Open-Meteo/);
-  assert.equal(height(render('sections=none')),178);
+  assert.equal(height(render('sections=none&style=classic')),178);
   assert.doesNotMatch(render('days=0&hours=0'),/내일|시간별 예보/);
 });
 test('custom palette and per-group motion use validated values',()=>{
