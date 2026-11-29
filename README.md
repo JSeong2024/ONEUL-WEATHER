@@ -226,15 +226,15 @@ The Tests workflow validates the artwork, checks the generated browser renderer,
 
 ### Korea Meteorological Administration (Planned)
 
-<p align="center">
-  <a href="https://www.kma.go.kr/">
-    <img src=".github/assets/kma-logo.webp" width="280" alt="Korea Meteorological Administration · 기상청">
-  </a>
-</p>
-
 [KMA Short-term Forecast API](https://www.data.go.kr/data/15084084/openapi.do) · KOGL Type 1 (Attribution)
 
 Integration of Korean weather data is currently in preparation, and KMA data has not yet been incorporated. The KMA logo is displayed in accordance with the [official documentation](https://www.kma.go.kr/kma/org/intro_mi.jsp) and does not imply affiliation or certification.
+
+<p align="center">
+  <a href="https://www.kma.go.kr/">
+    <img src=".github/assets/kma-logo.webp" width="15%" alt="Korea Meteorological Administration · 기상청">
+  </a>
+</p>
 
 ## License
 
