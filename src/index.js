@@ -27,7 +27,7 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
     if(limiter&&!(await limiter.limit({key:client})).success)return json({error:'Too many requests'},429,{'retry-after':'60'});
   }catch{return json({error:'Request limiter unavailable'},503,{'retry-after':'60'});}
   // Cache weather data independently of the display name, theme and language.
-  const key=new Request(`${url.origin}/__cache/weather-v7?lat=${options.lat}&lon=${options.lon}${options.kmaGrid?'&nx='+options.kmaGrid.nx+'&ny='+options.kmaGrid.ny:''}`);
+  const key=new Request(`${url.origin}/__cache/weather-v8?lat=${options.lat}&lon=${options.lon}${options.kmaGrid?'&nx='+options.kmaGrid.nx+'&ny='+options.kmaGrid.ny:''}`);
   let weather;
   try{
     try{const hit=await cache?.match(key);if(hit){const candidate=await hit.json();if(validWeather(candidate))weather=candidate;}}catch{/* Cache is optional. */}

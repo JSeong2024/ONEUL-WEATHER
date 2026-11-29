@@ -119,7 +119,9 @@ async function getWeather(options,fetcher=fetch){
     if(!localTime(time)||time<c.time)continue;
     hours.push({time,temperature:number(h.temperature_2m?.[i]),code:number(h.weather_code?.[i]),rain:number(h.precipitation_probability?.[i]),day:h.is_day?.[i]!==0});
   }
-  return {utcOffsetSeconds:number(data.utc_offset_seconds),air:await airPromise,hours,wind:number(c.wind_speed_10m),direction:number(c.wind_direction_10m),uv:number(c.uv_index),rainAmount:number(c.rain),showers:number(c.showers),snowAmount:number(c.snowfall),sunrise:clock(d.sunrise?.[0]),sunset:clock(d.sunset?.[0]),temperature:c.temperature_2m,apparent:number(c.apparent_temperature),humidity:number(c.relative_humidity_2m),code:number(c.weather_code),day:c.is_day!==0,time:c.time,timezone:typeof data.timezone==='string'?data.timezone:'',days:d.time.slice(0,7).map((date,i)=>({date,sunrise:clock(d.sunrise?.[i]),sunset:clock(d.sunset?.[i]),code:number(d.weather_code?.[i]),high:number(d.temperature_2m_max?.[i]),low:number(d.temperature_2m_min?.[i]),rain:number(d.precipitation_probability_max?.[i])}))};
+  // Open-Meteo does not include an issue time for these normalized fields.
+  const source=value=>Number.isFinite(value)?{provider:'open-meteo'}:null;
+  return {utcOffsetSeconds:number(data.utc_offset_seconds),air:await airPromise,hours,wind:number(c.wind_speed_10m),direction:number(c.wind_direction_10m),uv:number(c.uv_index),rainAmount:number(c.rain),showers:number(c.showers),snowAmount:number(c.snowfall),sunrise:clock(d.sunrise?.[0]),sunset:clock(d.sunset?.[0]),temperature:c.temperature_2m,apparent:number(c.apparent_temperature),apparentSource:source(c.apparent_temperature),humidity:number(c.relative_humidity_2m),code:number(c.weather_code),day:c.is_day!==0,time:c.time,timezone:typeof data.timezone==='string'?data.timezone:'',days:d.time.slice(0,7).map((date,i)=>({date,sunrise:clock(d.sunrise?.[i]),sunset:clock(d.sunset?.[i]),code:number(d.weather_code?.[i]),high:number(d.temperature_2m_max?.[i]),low:number(d.temperature_2m_min?.[i]),highSource:source(d.temperature_2m_max?.[i]),lowSource:source(d.temperature_2m_min?.[i]),rain:number(d.precipitation_probability_max?.[i])}))};
 }
 
 return {validWeather,getWeather};
@@ -528,9 +530,9 @@ const {renderCityScene,citySceneConditions}=city;
 const {cityAssets}=assetModule;
 const escapeXml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const labels = {
-  en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
-  ko:{feels:'체감온도',humidity:'습도',rain:'강수확률 (일 최대)',today:'오늘',tomorrow:'내일',updated:'기상 데이터 시각',unknown:'정보 없음',error:'날씨 정보를 불러올 수 없습니다.',conditions:['맑음','구름 조금','흐림','안개','이슬비','비','눈','뇌우']},
-  ja:{feels:'体感温度',humidity:'湿度',rain:'降水確率（日最大）',today:'今日',tomorrow:'明日',updated:'データ時刻',unknown:'不明',error:'気象情報を取得できません。',conditions:['晴れ','晴れ時々曇り','曇り','霧','霧雨','雨','雪','雷雨']}
+  en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today · forecast H/L',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
+  ko:{feels:'체감온도',humidity:'습도',rain:'강수확률 (일 최대)',today:'오늘 예상 최고·최저',tomorrow:'내일',updated:'기상 데이터 시각',unknown:'정보 없음',error:'날씨 정보를 불러올 수 없습니다.',conditions:['맑음','구름 조금','흐림','안개','이슬비','비','눈','뇌우']},
+  ja:{feels:'体感温度',humidity:'湿度',rain:'降水確率（日最大）',today:'今日の予想最高・最低',tomorrow:'明日',updated:'データ時刻',unknown:'不明',error:'気象情報を取得できません。',conditions:['晴れ','晴れ時々曇り','曇り','霧','霧雨','雨','雪','雷雨']}
 };
 function condition(code) {
   if (code===0) return 0;

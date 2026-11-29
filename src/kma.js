@@ -2,6 +2,8 @@
 const endpoint='https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/';
 const KST=9*3600000;
 const hour=3600000;
+const villageInterval=3*hour;
+const dailyExtremes=[['high','TMX'],['low','TMN']];
 const numeric=value=>{
   if(value===null||value===undefined||String(value).trim()==='')return null;
   const n=Number(value);return Number.isFinite(n)&&n>-900&&n<900?n:null;
@@ -40,8 +42,7 @@ export function kmaWeatherCode(pty,sky,lightning=0){
   return ({1:0,3:2,4:3})[numeric(sky)]??null;
 }
 const operations={observation:'getUltraSrtNcst',ultra:'getUltraSrtFcst',village:'getVilageFcst'};
-async function load(kind,grid,key,fetcher,now,cache,origin){
-  const slot=baseSlot(kind,now);
+async function load(kind,grid,key,fetcher,slot,cache,origin){
   // Separate cache key contains only the issue and grid, never the service key.
   const cacheKey=origin?new Request(new URL('/__cache/kma-v1/'+kind+'?'+new URLSearchParams({...grid,...slot}),origin)):null;
   if(cacheKey&&cache)try{const hit=await cache.match(cacheKey);if(hit){const rows=await hit.json();if(Array.isArray(rows)&&rows.length)return rows;}}catch{}
@@ -68,11 +69,34 @@ function grouped(rows){
   }
   return result;
 }
+function applyDailyExtremes(day,slots,slot){
+  const issuedAt=itemTime(slot.base_date,slot.base_time);
+  for(const [field,category] of dailyExtremes){
+    const sourceField=field+'Source';
+    if(day[sourceField]?.provider==='kma')continue;
+    const value=slots.map(([,forecast])=>range(forecast[category],-80,65)).find(n=>n!==null);
+    if(value===undefined)continue;
+    day[field]=value;
+    day[sourceField]={provider:'kma',issuedAt};
+  }
+}
+const dailySlots=(forecast,date)=>[...forecast].filter(([time])=>time.startsWith(date+'T'));
+const missingExtremes=day=>dailyExtremes.some(([field])=>day[field+'Source']?.provider!=='kma');
+
+function apparentTemperature(temperature,humidity,wind){
+  if(humidity===null||wind===null)return null;
+  // Steadman's shaded apparent temperature. Humidity is percent and wind is m/s.
+  const vapourPressure=humidity/100*6.105*Math.exp(17.27*temperature/(237.7+temperature));
+  return temperature+0.33*vapourPressure-0.7*wind-4;
+}
+
 export async function enrichKma(options,weather,{serviceKey='',fetcher=fetch,now=new Date(),cache=null,origin=null}={}){
   // Asia/Seoul is a routing hint, not a jurisdictional boundary. Offshore/missing data falls back.
   if(!serviceKey||(!options.kmaGrid&&(weather.timezone!=='Asia/Seoul'||options.lat<32.5||options.lat>39||options.lon<124||options.lon>132)))return weather;
   const grid=options.kmaGrid??gridCoordinates(options.lat,options.lon);
-  const [obs,ultra,village]=await Promise.all(Object.keys(operations).map(kind=>load(kind,grid,serviceKey,fetcher,now,cache,origin)));
+  const villageSlot=baseSlot('village',now);
+  const request=(kind,slot=baseSlot(kind,now))=>load(kind,grid,serviceKey,fetcher,slot,cache,origin);
+  const [obs,ultra,village]=await Promise.all([request('observation'),request('ultra'),request('village',villageSlot)]);
   const observation=Object.fromEntries(obs.map(r=>[r.category,r.obsrValue]));
   const short=grouped(village),near=grouped(ultra);
   const out={...weather,days:weather.days.map(d=>({...d})),hours:weather.hours.map(h=>({...h}))};
@@ -81,6 +105,8 @@ export async function enrichKma(options,weather,{serviceKey='',fetcher=fetch,now
   const observedAt=obs.length?itemTime(obs[0].baseDate,String(obs[0].baseTime).padStart(4,'0')):null;
   if(temperature!==null&&observedAt){
     out.temperature=temperature;out.time=observedAt;out.currentSource='kma';used=true;
+    out.apparent=apparentTemperature(temperature,range(observation.REH,0,100),range(observation.WSD,0,150));
+    out.apparentSource=out.apparent===null?null:{provider:'kma',observedAt,derived:true};
     for(const [field,category,min,max] of [['humidity','REH',0,100],['wind','WSD',0,150],['direction','VEC',0,360],['rainAmount','RN1',0,500]]){
       const n=range(observation[category],min,max);if(n!==null)out[field]=n;
     }
@@ -104,14 +130,23 @@ export async function enrichKma(options,weather,{serviceKey='',fetcher=fetch,now
     if(rain!==null){h.rain=rain;used=true;}
   }
   for(const d of out.days){
-    const slots=[...short].filter(([t])=>t.startsWith(d.date+'T'));
-    for(const [field,category] of [['high','TMX'],['low','TMN']]){
-      const v=slots.map(([,s])=>range(s[category],-80,65)).find(x=>x!==null);
-      if(v!==undefined){d[field]=v;used=true;}
-    }
+    const slots=dailySlots(short,d.date);
+    applyDailyExtremes(d,slots,villageSlot);
+    if(dailyExtremes.some(([field])=>d[field+'Source']?.provider==='kma'))used=true;
     // Only replace the daily maximum chance when all 24 hourly values are present.
     const probabilities=slots.map(([,s])=>range(s.POP,0,100));
     if(slots.length===24&&probabilities.every(v=>v!==null)){d.rain=Math.max(...probabilities);used=true;}
+  }
+  const today=out.days.find(d=>d.date===iso(now.getTime()).slice(0,10));
+  if(today&&missingExtremes(today)){
+    // Recover today's values from up to 24 hours of earlier issues, newest first.
+    // Fetch small batches to bound latency while avoiding unnecessary older issues.
+    for(let batch=0;batch<2&&missingExtremes(today);batch++){
+      const slots=Array.from({length:4},(_,i)=>baseSlot('village',new Date(now.getTime()-(batch*4+i+1)*villageInterval)));
+      const issues=await Promise.all(slots.map(slot=>request('village',slot)));
+      for(const [i,rows] of issues.entries())applyDailyExtremes(today,dailySlots(grouped(rows),today.date),slots[i]);
+    }
+    if(dailyExtremes.some(([field])=>today[field+'Source']?.provider==='kma'))used=true;
   }
   if(used)out.kmaUsed=true;
   return out;
