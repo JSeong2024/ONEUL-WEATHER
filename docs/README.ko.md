@@ -223,9 +223,24 @@ Tests 워크플로는 이미지 에셋과 브라우저 렌더러의 최신 상�
 
 </details>
 
+## 데이터 출처
+
+- [Open-Meteo](https://open-meteo.com/) — 현재 기상 정보 및 예보
+- [CAMS](https://atmosphere.copernicus.eu/) — Open-Meteo를 통한 대기질 정보
+
+### 기상청 (연동 예정)
+
+<p>
+  <a href="https://www.kma.go.kr/"><img src="https://www.kma.go.kr/kma/resources/images/sub/sig2.png" height="40" alt="기상청"></a>
+</p>
+
+[기상청 단기예보 조회서비스](https://www.data.go.kr/data/15084084/openapi.do) · 공공누리 제1유형(출처표시)
+
+국내 기상 데이터 연동을 준비하고 있습니다. 현재 위젯에는 기상청 데이터가 적용되어 있지 않습니다. 기관상징은 [기상청 공식 문양 안내](https://www.kma.go.kr/kma/org/intro_mi.jsp)를 참조하며, 공식 제휴 또는 인증을 의미하지 않습니다.
+
 ## 라이선스
 
-소스 코드는 [MIT License](../LICENSE)에 따라 배포합니다. 기상 데이터 출처는 [Open-Meteo](https://open-meteo.com/)입니다.
+소스 코드는 [MIT License](../LICENSE)에 따라 배포합니다. 외부 데이터 및 기관상징에는 각각의 이용 조건이 적용됩니다.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/JSeong2024/oneul/main/.github/assets/logo_ONEUL_01.png"
