@@ -1,7 +1,8 @@
 import {localPreview} from './preview.js';
-import {publicEndpoint,endpointOrigin,embedCode,checkService} from './service.js';
+import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes} from './service.js';
 import {language,t,matches,translatePage} from './i18n.js';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js';
+import {loadKoreanRegions,regionName,searchKoreanRegions,nearestKoreanRegion} from './regions.js';
 const el=id=>document.getElementById(id);
 const fields=['lat','lon','name','lang','unit','theme','animated','style','scene','eclipse','layout','days','hours','bg','fg','accent'];
 const checkValues=name=>[...document.querySelectorAll('input[name="'+name+'"]:checked')].map(input=>input.value).join(',')||'none';
@@ -15,13 +16,24 @@ function syncControls(){
   el('scene').disabled=style==='classic';
   el('motion-controls').disabled=el('animated').value!=='true';
 }
-function designValues(){return {...Object.fromEntries(fields.map(key=>[key,el(key).value])),sections:checkValues('sections'),motion:checkValues('motion')};}
+function designValues(){
+  const values={...Object.fromEntries(fields.map(key=>[key,el(key).value])),sections:checkValues('sections'),motion:checkValues('motion')};
+  if(selectedKr){
+    const p=coordinates(selectedKr.lat,selectedKr.lon);
+    if(Number(values.lat)===p.lat&&Number(values.lon)===p.lon)values.region=selectedKr.code;
+  }
+  return values;
+}
+let selectedKr=null,krRows=[],locationEpoch=0,regionCodes=false;
+const nameMode=()=>el('kr-name-mode').value;
+const genericName=()=>({en:'Selected region',ko:'선택한 지역',ja:'選択した地域'}[el('lang').value]||'Selected region');
+
 let results=[],request=null,map=null,marker=null,mapLoading=null,previewTimer=null,lastSource='',previewRevision=0,serviceRevision=0,previewObjectURL=null;
 let configured='';try{configured=endpointOrigin(publicEndpoint);}catch{console.warn('Invalid public service origin; using self-hosted mode.');}
 const endpoint=()=>configured||el('endpoint').value.trim();
 el('ui-lang').value=language;
 el('ui-lang').addEventListener('change',()=>{const url=new URL(location.href);url.searchParams.set('ui',el('ui-lang').value);location.href=url.href;});
-el('endpoint-field').hidden=!!configured;el('endpoint').required=false;el('endpoint').value=configured;
+el('endpoint-field').hidden=!!configured;el('self-host-hint').hidden=!!configured;el('endpoint').required=false;el('endpoint').value=configured;
 el('service-mode').textContent=configured?'Public service configured':'Self-hosted mode';
 translatePage();
 const names=new Intl.DisplayNames([language],{type:'region'});
@@ -39,20 +51,80 @@ function updateMarker(point,zoom=false){
   if(zoom)map.setView(marker.getLatLng(),Math.max(map.getZoom(),9));
 }
 function selectLocation(point,name,context='',zoom=true){
-  el('lat').value=point.lat;el('lon').value=point.lon;
-  el('name').value=displayName(name)||coordinateLabel(point);
-  el('selected-location').textContent=t('Selected: ')+(name||coordinateLabel(point))+(context?' · '+context:'')+' ('+coordinateLabel(point)+')';
-  updateMarker(point,zoom);invalidate();
-  for(const button of el('places').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.point===coordinateLabel(point)));
+  locationEpoch++;
+  const p=coordinates(point.lat,point.lon);
+  selectedKr=point.region??null;
+  el('kr-name-mode').disabled=!selectedKr;
+  el('lat').value=p.lat;el('lon').value=p.lon;
+  const label=displayName(selectedKr?regionName(selectedKr,nameMode()):name)||genericName();
+  el('name').value=label;
+  el('selected-location').textContent=t('Selected: ')+label+(context?' · '+context:'');
+  updateMarker(p,zoom);invalidate();
+  for(const button of el('places').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.point===coordinateLabel(p)));
 }
+async function choosePoint(point,context,zoom=true){
+  const rev=++locationEpoch;
+  const country=el('country').value;
+  let near=null;
+  if(!country||country==='KR')try{
+    krRows=await loadKoreanRegions();
+    near=nearestKoreanRegion(krRows,point);
+  }catch{/* A manually chosen region remains usable without the catalog. */}
+  if(rev!==locationEpoch)return;
+  selectLocation({...point,region:near},near?regionName(near,nameMode()):genericName(),near?t('Nearby representative region — confirm the name'):context,zoom);
+}
+function populate(select,items,placeholder){
+  select.replaceChildren();
+  const empty=document.createElement('option');empty.value='';empty.textContent=t(placeholder);select.append(empty);
+  for(const [value,label] of items){const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option);}
+  select.disabled=items.length===0;
+}
+const unique=items=>[...new Set(items.filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ko')).map(v=>[v,v.replace(/^(.+?시)(.+구)$/u,'$1 $2')]);
+function updateDistricts(){
+  const p=el('kr-province').value;
+  populate(el('kr-district'),p?unique(krRows.filter(r=>r.province===p).map(r=>r.district)):[],'Entire province');
+  updateTowns();
+}
+function updateTowns(){
+  const p=el('kr-province').value,d=el('kr-district').value;
+  const rows=d?krRows.filter(r=>r.province===p&&r.district===d&&r.town):[];
+  populate(el('kr-town'),rows.map(r=>[r.code,r.town]),'Entire city, county or district');
+}
+function chooseHierarchy(){
+  const p=el('kr-province').value,d=el('kr-district').value,code=el('kr-town').value;
+  const row=code?krRows.find(r=>r.code===code):krRows.find(r=>r.province===p&&r.district===d&&!r.town);
+  if(row)selectLocation({...row,region:row},regionName(row,nameMode()));
+}
+async function showKoreanPicker(){
+  const panel=el('kr-picker');panel.hidden=el('country').value!=='KR';
+  if(panel.hidden)return;
+  el('kr-status').textContent=t('Loading Korean regions…');
+  try{
+    krRows=await loadKoreanRegions();
+    if(el('country').value!=='KR')return;
+    populate(el('kr-province'),unique(krRows.map(r=>r.province)),'Select a province or metropolitan city');
+    if(selectedKr){el('kr-province').value=selectedKr.province;updateDistricts();el('kr-district').value=selectedKr.district;updateTowns();if(selectedKr.town)el('kr-town').value=selectedKr.code;}
+    else updateDistricts();
+    el('kr-status').textContent=t('Choose a region using the KMA administrative catalog.');
+  }catch{el('kr-status').textContent=t('Korean region catalog unavailable. Search or choose on the map instead.');}
+}
+el('country').addEventListener('change',showKoreanPicker);
+el('kr-province').addEventListener('change',()=>{updateDistricts();chooseHierarchy();});
+el('kr-district').addEventListener('change',()=>{updateTowns();chooseHierarchy();});
+el('kr-town').addEventListener('change',chooseHierarchy);
+el('kr-name-mode').addEventListener('change',()=>{
+  if(!selectedKr)return;
+  const label=displayName(regionName(selectedKr,nameMode()));
+  el('name').value=label;el('selected-location').textContent=t('Selected: ')+label;invalidate();
+});
 function renderResults(){
   const area=el('area').value.trim().toLocaleLowerCase();
   const list=results.filter(p=>!area||(p.name+' '+p.context).toLocaleLowerCase().includes(area));
   el('places').replaceChildren();
   for(const p of list){
-    const button=document.createElement('button');button.type='button';button.className='place';button.dataset.point=coordinateLabel(p);button.setAttribute('aria-pressed','false');
+    const button=document.createElement('button');button.type='button';button.className='place';button.dataset.point=coordinateLabel(coordinates(p.lat,p.lon));button.setAttribute('aria-pressed','false');
     const title=document.createElement('strong');title.textContent=p.name;
-    const details=document.createElement('small');details.textContent=[p.context,coordinateLabel(p),p.timezone].filter(Boolean).join(' · ');
+    const details=document.createElement('small');details.textContent=[p.context,p.timezone].filter(Boolean).join(' · ');
     button.append(title,details);button.addEventListener('click',()=>selectLocation(p,p.name,p.context));el('places').append(button);
   }
   el('search-status').textContent=list.length?matches(list.length):t('No matching locations. Try another spelling, country or area.');
@@ -62,7 +134,17 @@ el('location-search').addEventListener('submit',async event=>{
   results=[];el('places').replaceChildren();el('results').hidden=true;el('area').value='';
   el('search-status').textContent=t('Searching…');el('search-button').setAttribute('aria-busy','true');
   try{
-    const found=await searchPlaces(el('query').value,el('country').value,el('lang').value,fetch,controller.signal);
+    const query=el('query').value,country=el('country').value;
+    let found=null;
+    if(country==='KR'||(!country&&/[\uac00-\ud7a3]/u.test(query))){
+      try{
+        krRows=await loadKoreanRegions();
+        const local=searchKoreanRegions(krRows,query,nameMode());
+        if(local.length||(country==='KR'&&/[\uac00-\ud7a3]/u.test(query)))found=local;
+      }catch{/* Use the existing search provider if the catalog is not available. */}
+    }
+    if(request!==controller)return;
+    if(found===null)found=await searchPlaces(query,country,el('lang').value,fetch,controller.signal);
     if(request!==controller)return;
     results=found;el('results').hidden=!results.length;renderResults();
   }catch(error){if(request===controller&&!controller.signal.aborted)el('search-status').textContent=error.name==='TimeoutError'?t('Location search timed out. Try again.'):t(error.message);}
@@ -96,23 +178,24 @@ el('open-map').addEventListener('click',async()=>{
     const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,noWrap:true,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
     tiles.on('tileerror',()=>{el('map-status').textContent=t('Some map tiles failed to load. Coordinate entry remains available.');});tiles.addTo(map);
     marker=L.circleMarker([lat,point.lon],{radius:7,color:'#ffffff',weight:2,fillColor:'#2763b8',fillOpacity:1,interactive:false}).addTo(map);
-    map.on('click',event=>{try{const p=coordinates(event.latlng.lat,Math.max(-180,Math.min(180,event.latlng.lng)));selectLocation(p,coordinateLabel(p),t('Map selection'),false);}catch(error){el('map-status').textContent=t(error.message);}});
+    map.on('click',event=>{try{const p=coordinates(event.latlng.lat,Math.max(-180,Math.min(180,event.latlng.lng)));void choosePoint(p,t('Map selection'),false);}catch(error){el('map-status').textContent=t(error.message);}});
     el('map-status').textContent='';map.invalidateSize();
   }catch(error){el('map-status').textContent=t(error.message);}
   finally{el('open-map').disabled=false;}
 });
 for(const id of ['lat','lon'])el(id).addEventListener('change',()=>{
-  try{const point=coordinates(el('lat').value,el('lon').value);selectLocation(point,el('name').value.trim()||coordinateLabel(point),t('Manual coordinates'));}catch(error){el('selected-location').textContent=t(error.message);invalidate();}
+  try{const point=coordinates(el('lat').value,el('lon').value);void choosePoint(point,t('Manual coordinates'));}catch(error){el('selected-location').textContent=t(error.message);invalidate();}
 });
-for(const id of [...fields,'endpoint'])el(id).addEventListener('input',invalidate);
+for(const id of [...fields,'endpoint'])el(id).addEventListener('input',()=>{if(id==='lat'||id==='lon'||id==='name')locationEpoch++;invalidate();});
 el('layout').addEventListener('change',()=>{applyPreset();invalidate();});
 for(const id of ['theme','animated','style'])el(id).addEventListener('change',syncControls);
 for(const input of document.querySelectorAll('input[name="sections"],input[name="motion"]'))input.addEventListener('change',invalidate);
 for(const [id,group] of [['days','daily'],['hours','hourly']])el(id).addEventListener('change',()=>{document.querySelector('input[name="sections"][value="'+group+'"]').checked=el(id).value!=='0';});
 el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',style:'pixel',unit:'c',scene:'auto',eclipse:'auto',animated:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});
 const initialLang=new URLSearchParams(location.search).get('lang');el('lang').value=['en','ko','ja'].includes(initialLang)?initialLang:language;
-if(language==='ko'&&el('name').value==='Seowon-gu')el('name').value='청주시 서원구';
-el('selected-location').textContent=t('Selected: ')+el('name').value+' (36.625, 127.461)';
+if(el('lang').value==='ko')el('name').value='청주시 서원구';
+el('selected-location').textContent=t('Selected: ')+el('name').value;
+if(language==='ko'){el('country').value='KR';void showKoreanPicker();}
 syncControls();
 if(location.hash==='#design-title'||location.hash==='#location-title')requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView());
 async function generate(){
@@ -122,7 +205,7 @@ async function generate(){
   lastSource='';el('output').value='';el('copy').disabled=true;
   // A missing/invalid endpoint must not prevent local preview rendering.
   let src='';
-  try{if(endpoint()){src=widgetURL(endpoint(),values).toString();lastSource=src;el('output').value=embedCode(src,el('format').value);el('copy').disabled=false;}}
+  try{if(endpoint()){src=widgetURL(endpoint(),values,{regionCodes}).toString();lastSource=src;el('output').value=embedCode(src,el('format').value);el('copy').disabled=false;}}
   catch(error){el('status').textContent=t(error.message);}
   if(!endpoint())el('status').textContent=t('Preview works without a Worker. Set a Worker URL to copy a live widget.');
   else if(src)el('status').textContent='';
@@ -147,13 +230,17 @@ async function generate(){
 }
 el('settings').addEventListener('submit',event=>{event.preventDefault();generate();});
 el('format').addEventListener('change',()=>{if(lastSource)el('output').value=embedCode(lastSource,el('format').value);});
-el('endpoint').addEventListener('input',()=>{serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});
+el('endpoint').addEventListener('input',()=>{regionCodes=false;serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});
 el('check-service').addEventListener('click',async()=>{
   const revision=++serviceRevision;el('check-service').disabled=true;el('service-status').textContent=t('Checking service…');
   try{
     const origin=widgetURL(endpoint(),{lat:0,lon:0}).origin;
     const data=await checkService(origin);
-    if(revision===serviceRevision)el('service-status').textContent=t('Service available')+' · v'+data.version;
+    if(revision===serviceRevision){
+      el('service-status').textContent=t('Service available')+' · v'+data.version;
+      const supported=supportsRegionCodes(data.version);
+      if(regionCodes!==supported){regionCodes=supported;invalidate();}
+    }
   }catch{if(revision===serviceRevision)el('service-status').textContent=t('Service unavailable');}
   finally{if(revision===serviceRevision)el('check-service').disabled=false;}
 });
