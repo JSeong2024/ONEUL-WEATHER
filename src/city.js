@@ -178,6 +178,13 @@ function cityWeatherMotion(weather, kind, scene, options, assets, eclipse=false)
   return '<style>@keyframes city-cloud{from{transform:translateX(-170px)}to{transform:translateX(456px)}}@keyframes city-fall{from{transform:translateY(-256px)}to{transform:translateY(0)}}@keyframes city-sway{from{transform:translateX(-6px)}to{transform:translateX(6px)}}@keyframes city-fog{0%,100%{transform:translateX(-18px)}50%{transform:translateX(18px)}}@keyframes city-flash{0%,14%,15.6%,100%{opacity:0}14.24%{opacity:.9}14.65%{opacity:.4}}@media(prefers-reduced-motion:reduce){[data-city-motion]{display:none}}</style><defs><clipPath id="city-sky-motion"><path d="M0 0H370V20H339L300 56V117L0 117Z"/></clipPath></defs><g data-city-motion="" aria-hidden="true" clip-path="url(#city-scene-clip)">'+layers+'</g>';
 }
 
+// Fixed positions in the unobstructed sky; only opacity changes, never position.
+function cityStars(weather,kind,scene,key,options,event){
+  if(weather.day!==false||kind!==0||scene==='dust'||key!=='clear-night'||event?.kind?.startsWith('solar-')||!options?.animated||(options.motion&&!options.motion.includes('celestial')))return '';
+  const stars=[[21,17,.7],[44,35,.9],[129,19,.7],[156,45,.85],[190,12,1],[220,33,.65],[257,18,.8],[283,39,1],[312,12,.7],[342,8,.85],[13,59,.65]];
+  return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r],i)=>'<circle class="city-star" cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>').join('')+'</g>';
+}
+
 export function renderCityScene(weather, kind, scene, assets, phase, event, options) {
   const key = cityBackgrounds(weather, kind, scene).find(candidate => assets[candidate]);
   if (!key) return '';
@@ -192,5 +199,5 @@ export function renderCityScene(weather, kind, scene, assets, phase, event, opti
   const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
     ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
     : '';
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${sky}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${cityStars(weather,kind,scene,key,options,event)}${sky}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
 }
