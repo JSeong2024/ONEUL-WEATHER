@@ -97,7 +97,8 @@ fieldset:disabled { opacity: .55; }
 #map .leaflet-container a { color: #155eaa; }
 footer { display: grid; gap: 8px; margin-top: 22px; padding: 14px 0 0; border-top: 1px solid var(--line); }
 .footer-links { display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 6px; }
-.source-group { display: inline-flex; flex-wrap: wrap; gap: 0 5px; }
+.source-group { display: inline; }
+.source-group > span { margin-inline-end: 4px; }
 .source-group > span { font-weight: 600; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 

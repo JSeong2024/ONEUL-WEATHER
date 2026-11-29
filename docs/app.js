@@ -179,7 +179,7 @@ function clearSearch(){
 }
 for(const id of ['query','country','lang'])el(id).addEventListener('input',clearSearch);
 
-const defaultPlaceName=()=>el('lang').value==='ko'?'청주시 서원구':el('name').defaultValue;
+const defaultPlaceName=()=>({ko:'서울시 서초구',ja:'ソウル市 瑞草区'}[el('lang').value]??el('name').defaultValue);
 el('reset-location').addEventListener('click',()=>{
   clearSearch();
   el('location-search').reset();
@@ -227,6 +227,10 @@ for(const id of ['lat','lon'])el(id).addEventListener('change',()=>{
 });
 for(const id of [...fields,'endpoint'])el(id).addEventListener('input',()=>{
   if(id==='lat'||id==='lon'||id==='name')locationEpoch++;
+  if(id==='lang'&&defaultLocation){
+    el('name').value=defaultPlaceName();
+    renderSelection(el('name').value);
+  }
   if(id==='name'){
     defaultLocation=false;
     renderSelection(displayName(el('name').value)||genericName());
@@ -269,6 +273,7 @@ async function generate(){
       const loaded=await new Promise(resolve=>{image.onload=()=>resolve(true);image.onerror=()=>resolve(false);image.src=src;});
       if(revision!==previewRevision)return;
       if(loaded){const old=el('preview');image.id='preview';image.alt=old.alt;image.width=480;old.replaceWith(image);
+      el('preview-stage').hidden=false;
       if(previewObjectURL){URL.revokeObjectURL(previewObjectURL);previewObjectURL=null;}
       el('preview-note').textContent=t('Weather widget preview.');return;}
     }
@@ -277,6 +282,7 @@ async function generate(){
     const objectURL=URL.createObjectURL(new Blob([result.svg],{type:'image/svg+xml;charset=utf-8'}));
     const oldURL=previewObjectURL;previewObjectURL=objectURL;
     el('preview').src=objectURL;
+    el('preview-stage').hidden=false;
     if(oldURL)URL.revokeObjectURL(oldURL);
     el('preview-note').textContent=t(result.sample?'Sample data · Weather provider unavailable.':'Local preview · Weather data from Open-Meteo.'); 
   }catch(error){if(revision===previewRevision)el('preview-note').textContent=t('Preview could not be updated. Check coordinates, network and artwork.');}
