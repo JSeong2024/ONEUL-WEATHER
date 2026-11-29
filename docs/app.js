@@ -26,6 +26,7 @@ function designValues(){
   }
   return values;
 }
+let defaultLocation=true;
 let selectedKr=null,krRows=[],locationEpoch=0,regionCodes=false,imageToggle=false,twoDayForecast=false;
 const nameMode=()=>el('kr-name-mode').value;
 const genericName=()=>({en:'Selected region',ko:'선택한 지역',ja:'選択した地域'}[el('lang').value]||'Selected region');
@@ -35,16 +36,30 @@ let configured='';try{configured=endpointOrigin(publicEndpoint);}catch{console.w
 const endpoint=()=>configured||el('endpoint').value.trim();
 el('ui-lang').value=language;
 el('ui-lang').addEventListener('change',()=>{const url=new URL(location.href);url.searchParams.set('ui',el('ui-lang').value);location.href=url.href;});
-el('endpoint-field').hidden=!!configured;el('self-host-hint').hidden=!!configured;el('endpoint').required=false;el('endpoint').value=configured;
+el('worker-options').hidden=!!configured;
+el('endpoint').value=configured;
 el('service-mode').textContent=configured?'Public service configured':'Self-hosted mode';
 translatePage();
+el('preview').alt=t('Weather widget preview.');
 const names=new Intl.DisplayNames([language],{type:'region'});
 for(const [code,name] of countryCodes.map(code=>[code,names.of(code)]).sort((a,b)=>a[1].localeCompare(b[1]))) {
   const option=document.createElement('option');option.value=code;option.textContent=name+' ('+code+')';el('country').append(option);
 }
+function renderSelection(label,context=''){
+  el('location-kind').textContent=t(defaultLocation?'Default example':'Selected location');
+  el('location-name').textContent=label;
+  el('location-context').textContent=context;
+  el('location-context').hidden=!context;
+}
+function updateEmbed(source=''){
+  lastSource=source;
+  el('output').value=source?embedCode(source,el('format').value):'';
+  for(const id of ['copy','copy-format'])el(id).disabled=!source;
+}
 function invalidate(){
-  clearTimeout(previewTimer);previewRevision++;lastSource='';el('output').value='';el('copy').disabled=true;
-  el('preview-note').textContent=t('Settings changed. Generate a widget to refresh the preview.');
+  clearTimeout(previewTimer);previewRevision++;updateEmbed();
+  el('status').textContent='';
+  el('preview-note').textContent=t('Updating preview…');
   previewTimer=setTimeout(generate,configured?900:350);
 }
 function updateMarker(point,zoom=false){
@@ -60,20 +75,21 @@ function selectLocation(point,name,context='',zoom=true){
   el('lat').value=p.lat;el('lon').value=p.lon;
   const label=displayName(selectedKr?regionName(selectedKr,nameMode()):name)||genericName();
   el('name').value=label;
-  el('selected-location').textContent=t('Selected: ')+label+(context?' · '+context:'');
+  defaultLocation=false;
+  renderSelection(label,context);
   updateMarker(p,zoom);invalidate();
   for(const button of el('places').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.point===coordinateLabel(p)));
 }
 async function choosePoint(point,context,zoom=true){
-  const rev=++locationEpoch;
+  selectLocation(point,genericName(),context,zoom);
+  const rev=locationEpoch;
   const country=el('country').value;
   let near=null;
   if(!country||country==='KR')try{
     krRows=await loadKoreanRegions();
     near=nearestKoreanRegion(krRows,point);
   }catch{/* A manually chosen region remains usable without the catalog. */}
-  if(rev!==locationEpoch)return;
-  selectLocation({...point,region:near},near?regionName(near,nameMode()):genericName(),near?t('Nearby representative region — confirm the name'):context,zoom);
+  if(rev===locationEpoch&&near)selectLocation({...point,region:near},regionName(near,nameMode()),t('Nearby representative region — confirm the name'),false);
 }
 function populate(select,items,placeholder){
   select.replaceChildren();
@@ -98,26 +114,25 @@ function chooseHierarchy(){
   if(row)selectLocation({...row,region:row},regionName(row,nameMode()));
 }
 async function showKoreanPicker(){
-  const panel=el('kr-picker');panel.hidden=el('country').value!=='KR';
-  if(panel.hidden)return;
+  if(!el('regional-options').open)return;
   el('kr-status').textContent=t('Loading Korean regions…');
   try{
     krRows=await loadKoreanRegions();
-    if(el('country').value!=='KR')return;
+    if(!el('regional-options').open)return;
     populate(el('kr-province'),unique(krRows.map(r=>r.province)),'Select a province or metropolitan city');
     if(selectedKr){el('kr-province').value=selectedKr.province;updateDistricts();el('kr-district').value=selectedKr.district;updateTowns();if(selectedKr.town)el('kr-town').value=selectedKr.code;}
     else updateDistricts();
     el('kr-status').textContent=t('Choose a region using the KMA administrative catalog.');
   }catch{el('kr-status').textContent=t('Korean region catalog unavailable. Search or choose on the map instead.');}
 }
-el('country').addEventListener('change',showKoreanPicker);
+el('regional-options').addEventListener('toggle',showKoreanPicker);
 el('kr-province').addEventListener('change',()=>{updateDistricts();chooseHierarchy();});
 el('kr-district').addEventListener('change',()=>{updateTowns();chooseHierarchy();});
 el('kr-town').addEventListener('change',chooseHierarchy);
 el('kr-name-mode').addEventListener('change',()=>{
   if(!selectedKr)return;
   const label=displayName(regionName(selectedKr,nameMode()));
-  el('name').value=label;el('selected-location').textContent=t('Selected: ')+label;invalidate();
+  el('name').value=label;renderSelection(label);invalidate();
 });
 function renderResults(){
   const area=el('area').value.trim().toLocaleLowerCase();
@@ -186,9 +201,16 @@ el('open-map').addEventListener('click',async()=>{
   finally{el('open-map').disabled=false;}
 });
 for(const id of ['lat','lon'])el(id).addEventListener('change',()=>{
-  try{const point=coordinates(el('lat').value,el('lon').value);void choosePoint(point,t('Manual coordinates'));}catch(error){el('selected-location').textContent=t(error.message);invalidate();}
+  try{const point=coordinates(el('lat').value,el('lon').value);void choosePoint(point,t('Manual coordinates'));}catch(error){invalidate();el('status').textContent=t(error.message);}
 });
-for(const id of [...fields,'endpoint'])el(id).addEventListener('input',()=>{if(id==='lat'||id==='lon'||id==='name')locationEpoch++;invalidate();});
+for(const id of [...fields,'endpoint'])el(id).addEventListener('input',()=>{
+  if(id==='lat'||id==='lon'||id==='name')locationEpoch++;
+  if(id==='name'){
+    defaultLocation=false;
+    renderSelection(displayName(el('name').value)||genericName());
+  }
+  invalidate();
+});
 el('layout').addEventListener('change',()=>{applyPreset();invalidate();});
 for(const id of ['theme','animated','images','style'])el(id).addEventListener('change',syncControls);
 for(const input of document.querySelectorAll('input[name="sections"],input[name="motion"]'))input.addEventListener('change',invalidate);
@@ -196,15 +218,14 @@ for(const [id,group] of [['days','daily'],['hours','hourly']])el(id).addEventLis
 el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',style:'city',unit:'c',scene:'auto',eclipse:'auto',animated:'true',images:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});
 const initialLang=new URLSearchParams(location.search).get('lang');el('lang').value=['en','ko','ja'].includes(initialLang)?initialLang:language;
 if(el('lang').value==='ko')el('name').value='청주시 서원구';
-el('selected-location').textContent=t('Selected: ')+el('name').value;
-if(language==='ko'){el('country').value='KR';void showKoreanPicker();}
+renderSelection(el('name').value);
 syncControls();
 if(location.hash==='#design-title'||location.hash==='#location-title')requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView());
 async function generate(){
   clearTimeout(previewTimer);
   const revision=++previewRevision;
   const values=designValues();
-  lastSource='';el('output').value='';el('copy').disabled=true;
+  updateEmbed();
   // A missing/invalid endpoint must not prevent local preview rendering.
   let src='';
   try{
@@ -213,7 +234,7 @@ async function generate(){
       if(values.images==='false'&&!imageToggle)Object.assign(compatible,{images:'true',style:'classic',animated:'false',eclipse:'off',scene:'auto'});
       if(!twoDayForecast&&values.days==='2')compatible.days='3';
       src=widgetURL(endpoint(),compatible,{regionCodes}).toString();
-      lastSource=src;el('output').value=embedCode(src,el('format').value);el('copy').disabled=false;
+      updateEmbed(src);
     }
   }
   catch(error){el('status').textContent=t(error.message);}
@@ -239,7 +260,7 @@ async function generate(){
   }catch(error){if(revision===previewRevision)el('preview-note').textContent=t('Preview could not be updated. Check coordinates, network and artwork.');}
 }
 el('settings').addEventListener('submit',event=>{event.preventDefault();generate();});
-el('format').addEventListener('change',()=>{if(lastSource)el('output').value=embedCode(lastSource,el('format').value);});
+el('format').addEventListener('change',()=>updateEmbed(lastSource));
 el('endpoint').addEventListener('input',()=>{regionCodes=false;imageToggle=false;twoDayForecast=false;serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});
 el('check-service').addEventListener('click',async()=>{
   const revision=++serviceRevision;el('check-service').disabled=true;el('service-status').textContent=t('Checking service…');
@@ -258,5 +279,22 @@ el('check-service').addEventListener('click',async()=>{
   }catch{if(revision===serviceRevision)el('service-status').textContent=t('Service unavailable');}
   finally{if(revision===serviceRevision)el('check-service').disabled=false;}
 });
-el('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(el('output').value);el('status').textContent=t('Code copied.');}catch{el('output').select();el('status').textContent=t('Copy the selected text manually.');}});
+async function copyEmbed(format){
+  const source=lastSource;
+  if(!source)return;
+  try{
+    await navigator.clipboard.writeText(embedCode(source,format));
+    if(source===lastSource)el('status').textContent=t('Code copied.');
+  }catch{
+    if(source!==lastSource)return;
+    el('embed-options').open=true;
+    el('format').value=format;
+    updateEmbed(source);
+    el('output').focus();
+    el('output').select();
+    el('status').textContent=t('Copy the selected text manually.');
+  }
+}
+el('copy').addEventListener('click',()=>copyEmbed('markdown'));
+el('copy-format').addEventListener('click',()=>copyEmbed(el('format').value));
 generate();if(configured)el('check-service').click();
