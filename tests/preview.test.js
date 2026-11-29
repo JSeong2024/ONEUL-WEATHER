@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {searchPlaces,searchCandidates} from '../docs/location.js';
 import {localPreview,sampleWeather} from '../docs/preview.js';
 import {createPreviewEngine} from '../docs/preview-engine.js';
@@ -51,7 +52,7 @@ test('City preview fetches only the matching background and reuses it',async()=>
    const webp=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=','base64');
    return new Response(webp,{headers:{'content-type':'image/webp'}});
  };
- const values={lat:47,lon:47,name:'Example',style:'city',eclipse:'lunar-total'};
+ const values={lat:47,lon:47,name:'Example',style:'city',eclipse:'off'};
  const first=await localPreview(values,{fetcher,artworkFetcher});
  const second=await localPreview({...values,theme:'dark'},{fetcher,artworkFetcher});
  assert.deepEqual(artwork.map(url=>url.split('/').pop()),['07_snow-night.webp']);
@@ -87,4 +88,37 @@ test('City sky renders the sun and eight distinct lunar phases on clear scenes',
  assert.doesNotMatch(render(0,false,null),/data-city-celestial/);
  assert.doesNotMatch(render(3,true,0),/data-city-celestial/);
  assert.doesNotMatch(render(0,true,0,'dust'),/data-city-celestial/);
+});
+
+test('City eclipse preview selects the clear scene and its sprite while retaining weather data',async()=>{
+ const date=new Date('2026-11-29T01:00:00Z');
+ const fixture={timezone:'UTC',current:{time:'2026-11-29T01:00',temperature_2m:8,weather_code:73,is_day:0},daily:{time:['2026-11-29','2026-11-30','2026-12-01']}};
+ const requests=[];
+ const artworkFetcher=async url=>{
+   const path=new URL(url).pathname.split('/assets/')[1];
+   requests.push(path);
+   return new Response(await readFile(new URL('../assets/'+path,import.meta.url)));
+ };
+ const {svg}=await localPreview({lat:49,lon:49,style:'city',eclipse:'solar-diamond-out',scene:'dust'},{
+   fetcher:async()=>Response.json(fixture),artworkFetcher,date
+ });
+ assert.deepEqual(requests,['city/backgrounds/00_clear-day.webp','city/eclipse/solar-diamond.png']);
+ assert.match(svg,/data-background="clear-day" data-eclipse="solar-diamond-out" data-eclipse-mode="preview"/);
+ assert.match(svg,/data-city-celestial="eclipse".*?transform="scale\(-1 1\)" href="data:image\/png;base64,/);
+ assert.match(svg,/Diamond ring · Preview/);
+ assert.match(svg,/8\.0°C/);
+});
+
+test('City labels an automatic eclipse when clouds hide the sprite',()=>{
+ const asset='data:image/webp;base64,background';
+ const engine=createPreviewEngine({},{'overcast-night':asset,'clear-night':asset,'lunar-total.png':'data:image/png;base64,eclipse'});
+ const options=engine.parseOptions(new URLSearchParams('lat=0&lon=0&style=city'));
+ const weather={...sampleWeather(),day:false,code:3};
+ const astro={phase:.5,event:{kind:'lunar-total',preview:false,visible:true}};
+ const clouded=engine.renderWeather(options,weather,new Date(),astro);
+ assert.match(clouded,/data-eclipse-mode="auto"/);
+ assert.match(clouded,/Total lunar eclipse/);
+ assert.doesNotMatch(clouded,/data-city-celestial="eclipse"/);
+ const clear=engine.renderWeather(options,{...weather,code:0},new Date(),astro);
+ assert.match(clear,/data-city-celestial="eclipse"/);
 });

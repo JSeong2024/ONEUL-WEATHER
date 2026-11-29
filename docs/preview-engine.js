@@ -338,6 +338,40 @@ const cityMoonFiles = Object.freeze(Object.fromEntries(
   moonNames.slice(1).map(name => ['moon-' + name, name + '.webp'])
 ));
 
+const cityEclipseFiles = Object.freeze({
+  'solar-partial': 'solar-partial.png',
+  'solar-total': 'solar-total.png',
+  'solar-annular': 'solar-annular.png',
+  'solar-diamond-in': 'solar-diamond.png',
+  'solar-diamond-out': 'solar-diamond.png',
+  'lunar-penumbral': 'lunar-penumbral.png',
+  'lunar-partial': 'lunar-partial.png',
+  'lunar-total': 'lunar-total.png'
+});
+
+function isCityEclipsePNG(bytes) {
+  if (bytes.length < 33 || bytes.length > 260_000) return false;
+  const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return header.getUint32(0) === 0x89504e47 && header.getUint32(4) === 0x0d0a1a0a &&
+    header.getUint32(8) === 13 && header.getUint32(12) === 0x49484452 &&
+    header.getUint32(16) === 256 && header.getUint32(20) === 256 &&
+    bytes[24] === 8 && bytes[25] === 6;
+}
+
+function citySceneConditions(weather, kind, scene, event) {
+  return event?.preview
+    ? {weather: {...weather, code: 0, day: event.kind.startsWith('solar-')}, kind: 0, scene: 'auto'}
+    : {weather, kind, scene};
+}
+
+function cityEclipseFile(weather, kind, scene, event) {
+  if (!event?.visible || scene === 'dust') return null;
+  const solar = event.kind.startsWith('solar-');
+  const day = weather.day !== false;
+  if (solar !== day || (kind !== 0 && !(day && kind === 1))) return null;
+  return Object.hasOwn(cityEclipseFiles, event.kind) ? cityEclipseFiles[event.kind] : null;
+}
+
 function cityMoonPhase(phase) {
   return Number.isFinite(phase)
     ? moonNames[((Math.round(phase * 8) % 8) + 8) % 8]
@@ -370,20 +404,30 @@ function citySky(weather, kind, phase, assets) {
   return `<g data-city-celestial="moon" data-moon-phase="${phaseName}" transform="translate(92 53)" aria-hidden="true"><defs><clipPath id="city-moon-lit"><path d="${illuminated}"${transform}/></clipPath><radialGradient id="city-moon-disc" cx=".34" cy=".30" r=".78"><stop stop-color="#FFFCED"/><stop offset="1" stop-color="#D9E1EF"/></radialGradient></defs><g clip-path="url(#city-moon-lit)"><circle r="14" fill="url(#city-moon-disc)"/><g fill="#8798B4" opacity=".25"><ellipse cx="-5" cy="-4" rx="5" ry="3"/><ellipse cx="4" cy="3" rx="4" ry="3"/><circle cx="-3" cy="7" r="2.4"/><circle cx="7" cy="-5" r="1.7"/></g></g></g>`;
 }
 
-function renderCityScene(weather, kind, scene, assets, phase) {
+function renderCityScene(weather, kind, scene, assets, phase, event) {
   const key = cityBackgrounds(weather, kind, scene).find(candidate => assets[candidate]);
   if (!key) return '';
-  const sky = scene === 'dust' ? '' : citySky(weather, kind, phase, assets);
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${sky}</svg>`;
+  const file = cityEclipseFile(weather, kind, scene, event);
+  const sprite = file && assets[file];
+  const mirrored = sprite && (event.kind === 'solar-diamond-out' ||
+    (event.waning && ['solar-partial','lunar-partial','lunar-penumbral'].includes(event.kind)));
+  const eclipse = sprite
+    ? `<g data-city-celestial="eclipse" transform="translate(92 53)" aria-hidden="true"><image x="-18" y="-18" width="36" height="36"${mirrored ? ' transform="scale(-1 1)"' : ''} href="${sprite}"/></g>`
+    : '';
+  const sky = eclipse || (scene === 'dust' ? '' : citySky(weather, kind, phase, assets));
+  const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
+    ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
+    : '';
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${sky}</svg>`;
 }
 
-return {cityFiles,isCityWebP,cityBackgrounds,cityMoonFiles,cityMoonPhase,renderCityScene};
+return {cityFiles,isCityWebP,cityBackgrounds,cityMoonFiles,cityEclipseFiles,isCityEclipsePNG,citySceneConditions,cityEclipseFile,cityMoonPhase,renderCityScene};
 })();
 const render=(()=>{
 const {getAstronomy}=astro;
 const {hasSprites,pixelIcon,spriteDefs}=sprites;
 const {pixelCss,renderPixelScene}=pixel;
-const {renderCityScene}=city;
+const {renderCityScene,citySceneConditions}=city;
 const {cityAssets}=assetModule;
 const escapeXml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const labels = {
@@ -443,6 +487,18 @@ function frame(o,body,title,height=248){
   const motion=o.animated&&o.style!=='city'?(o.style==='pixel'?pixelCss:motionCss)+(disabled?disabled+'{animation:none!important}':''):'';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}" role="img" aria-labelledby="title"><title id="title">${escapeXml(title)}</title><style>text{font-family:Arial,'Noto Sans CJK KR','Noto Sans CJK JP',sans-serif}${css(p)}${o.theme==='auto'?`@media(prefers-color-scheme:dark){${css(dark)}}`:''}${motion}</style><defs><clipPath id="precip-clip"><rect x="8" y="43" width="48" height="23"/></clipPath>${o.style==='pixel'&&hasSprites?spriteDefs(body,'icon'):''}</defs><rect class="bg" x=".5" y=".5" width="479" height="${height-1}" rx="12"/>${body}</svg>`;
 }
+function eclipseAnnotation(event,lang,y){
+  if(!event)return '';
+  const eclipseLabels={
+    en:['Partial solar eclipse','Total solar eclipse','Annular solar eclipse','Diamond ring','Penumbral lunar eclipse','Partial lunar eclipse','Total lunar eclipse','Preview'],
+    ko:['부분일식','개기일식','금환일식','다이아몬드 링','반영월식','부분월식','개기월식','미리보기'],
+    ja:['部分日食','皆既日食','金環日食','ダイヤモンドリング','半影月食','部分月食','皆既月食','プレビュー']
+  }[lang];
+  const eventIndex={'solar-partial':0,'solar-total':1,'solar-annular':2,'solar-diamond-in':3,'solar-diamond-out':3,'lunar-penumbral':4,'lunar-partial':5,'lunar-total':6};
+  if(!Object.hasOwn(eventIndex,event.kind))return '';
+  const label=eclipseLabels[eventIndex[event.kind]]+(event.preview?' · '+eclipseLabels[7]:'');
+  return `<rect x="20" y="${y}" width="440" height="18" rx="3" fill="#101827" opacity=".82"/><text x="240" y="${y+13}" text-anchor="middle" font-size="11" style="fill:#fff">${escapeXml(label)}</text>`;
+}
 function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   const weatherIcon=(...args)=>o.style==='pixel'&&hasSprites?pixelIcon(args[0],args[1]):icon(...args);
   const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
@@ -489,11 +545,11 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
     }
   }
   if(o.style==='city'){
-    const kind=condition(w.code);
-    const phase=w.day===false&&kind===0&&o.scene!=='dust'
-      ? (astronomy??getAstronomy({...o,eclipse:'off'},renderTime)).phase : null;
-    const scene=renderCityScene(w,kind,o.scene,cityAssets,phase);
-    if(scene)return frame(o,header+scene+'<g transform="translate(0 260)">'+body+'</g>',title,height+260);
+    const astro=astronomy??getAstronomy(o,renderTime);
+    const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
+    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event);
+    const annotation=eclipseAnnotation(astro.event,o.lang,286);
+    if(scene)return frame(o,header+scene+annotation+'<g transform="translate(0 260)">'+body+'</g>',title,height+260);
   }
   if(o.style==='pixel'){
     const astro=astronomy??getAstronomy(o,renderTime);
@@ -501,14 +557,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
     // Preview changes only the scene, not current conditions or forecast data.
     const sceneWeather=event?.preview?{...w,day:event.kind.startsWith('solar')}:w;
     const scene=renderPixelScene(sceneWeather,event?.preview?0:condition(w.code),o.animated,event?.preview?'auto':o.scene,astro);
-    const eclipseLabels={
-      en:['Partial solar eclipse','Total solar eclipse','Annular solar eclipse','Diamond ring','Penumbral lunar eclipse','Partial lunar eclipse','Total lunar eclipse','Preview'],
-      ko:['부분일식','개기일식','금환일식','다이아몬드 링','반영월식','부분월식','개기월식','미리보기'],
-      ja:['部分日食','皆既日食','金環日食','ダイヤモンドリング','半影月食','部分月食','皆既月食','プレビュー']
-    }[o.lang];
-    const eventIndex={'solar-partial':0,'solar-total':1,'solar-annular':2,'solar-diamond-in':3,'solar-diamond-out':3,'lunar-penumbral':4,'lunar-partial':5,'lunar-total':6};
-    const eventLabel=event?eclipseLabels[eventIndex[event.kind]]+(event.preview?' · '+eclipseLabels[7]:''):'';
-    const annotation=event?'<rect x="20" y="183" width="440" height="18" rx="3" fill="#101827" opacity=".82"/><text x="240" y="196" text-anchor="middle" font-size="11" style="fill:#fff">'+escapeXml(eventLabel)+'</text>':'';
+    const annotation=eclipseAnnotation(event,o.lang,183);
     return frame(o,header+scene+annotation+'<g transform="translate(0 156)">'+body+'</g>',title,height+156);
   }
   return frame(o,header+body,title,height);
@@ -517,5 +566,5 @@ function renderError(o){const message=labels[o.lang].error;return frame({...o,an
 
 return {escapeXml,condition,renderWeather,renderError};
 })();
-return {parseOptions:options.parseOptions,getWeather:weather.getWeather,renderWeather:render.renderWeather,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,cityBackgrounds:(w,scene)=>city.cityBackgrounds(w,render.condition(w.code),scene)};
+return {parseOptions:options.parseOptions,getWeather:weather.getWeather,renderWeather:render.renderWeather,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene)=>city.cityBackgrounds(w,render.condition(w.code),scene)};
 }
