@@ -136,21 +136,27 @@ test('City effect WebPs are transparent and within their declared limits',async(
 });
 test('City renderer embeds the selected WebP layers and preserves rain and snow',async()=>{
  const base=createPreviewEngine();
- const assets=Object.fromEntries(['clear-day','overcast-day','fog','rain-day','snow-day','dust'].map(key=>[key,'data:image/webp;base64,background']));
+ const assets=Object.fromEntries(['clear-day','clear-night','overcast-day','overcast-night','fog','rain-day','snow-day','dust'].map(key=>[key,'data:image/webp;base64,background']));
  for(const [key,[name]] of Object.entries(base.cityEffectFiles))assets[key]='data:image/webp;base64,'+(await readFile(new URL('../assets/city/effects/'+name,import.meta.url))).toString('base64');
  const engine=createPreviewEngine({},assets);
  const options=engine.parseOptions(new URLSearchParams('lat=0&lon=0&style=city&eclipse=off'));
- const render=(code,override={})=>engine.renderWeather({...options,...override},{...sampleWeather(),day:true,code},new Date(),{phase:.5,event:null});
- const cloud=render(0);
- assert.match(cloud,/data-city-artwork="cloud-wispy"/);assert.match(cloud,/data-city-artwork="cloud-soft"/);
+ const render=(code,override={},day=true)=>engine.renderWeather({...options,...override},{...sampleWeather(),day,code},new Date(),{phase:.5,event:null});
+ for(const [day,variant] of [[true,'day'],[false,'night']]){
+   assert.doesNotMatch(render(0,{},day),/data-city-effect="clouds"|data-city-artwork="cloud-/);
+   for(const code of [2,3]){
+     const svg=render(code,{},day);
+     const artwork=[...svg.matchAll(/data-city-artwork="(cloud-[^"]+)"/g)].map(match=>match[1]);
+     assert.deepEqual(artwork,['cloud-wispy-'+variant,'cloud-soft-'+variant]);
+   }
+ }
  const fog=render(45);assert.match(fog,/data-city-artwork="fog-ribbon"/);assert.match(fog,/data-city-effect="fog"[^>]*opacity=".96"/);
  assert.doesNotMatch(fog,/@keyframes city-fog\{[^}]*opacity:0/);
  const thunder=render(95);assert.match(thunder,/data-city-artwork="lightning"/);assert.match(thunder,/data-city-effect="rain"/);
  assert.equal((thunder.match(/data-city-artwork="lightning"/g)||[]).length,1);
  assert.match(render(61),/data-city-effect="rain"/);assert.match(render(73),/data-city-effect="snow"/);
- for(const svg of [render(0,{animated:false}),render(0,{motion:[]}),render(45,{scene:'dust'})])assert.doesNotMatch(svg,/data-city-motion|data-city-artwork/);
- const fallback=base;const w={...sampleWeather(),day:true,code:0};
- const fallbackEngine=createPreviewEngine({}, {'clear-day':'data:image/webp;base64,background'});
+ for(const svg of [render(2,{animated:false}),render(2,{motion:[]}),render(45,{scene:'dust'})])assert.doesNotMatch(svg,/data-city-motion|data-city-artwork/);
+ const w={...sampleWeather(),day:true,code:2};
+ const fallbackEngine=createPreviewEngine({}, {'overcast-day':'data:image/webp;base64,background'});
  assert.match(fallbackEngine.renderWeather(options,w,new Date(),{phase:0,event:null}),/data-city-effect="clouds"/);
 });
 test('City browser preview requests and caches only relevant effect WebPs',async()=>{
@@ -169,6 +175,14 @@ test('City browser preview requests and caches only relevant effect WebPs',async
  const still=await localPreview({...values,animated:false},{fetcher,artworkFetcher});
  assert.doesNotMatch(still.svg,/data-city-motion/);
  assert.equal(requested.length,2);
+ for(const [lat,code,day,variant] of [[52,0,1,'day'],[53,2,1,'day'],[54,3,0,'night']]){
+   requested.length=0;
+   const fetcher=async()=>Response.json({...fixture,current:{...fixture.current,weather_code:code,is_day:day}});
+   const {svg}=await localPreview({...values,lat},{fetcher,artworkFetcher});
+   const effects=requested.filter(path=>path.includes('/effects/')).sort();
+   assert.deepEqual(effects,code===0?[]:['city/effects/cloud-soft-'+variant+'.webp','city/effects/cloud-wispy-'+variant+'.webp']);
+   assert.equal(svg.includes('data-city-effect="clouds"'),code!==0);
+ }
 });
 
 

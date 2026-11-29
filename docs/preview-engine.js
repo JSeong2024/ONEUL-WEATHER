@@ -339,8 +339,10 @@ function isCityWebP(bytes) {
 
 // Transparent effect sheets: [filename, maximum width, maximum height, maximum bytes].
 const cityEffectFiles=Object.freeze({
-  'cloud-wispy':['cloud-wispy.webp',384,128,25000],
-  'cloud-soft':['cloud-soft.webp',384,128,25000],
+  'cloud-wispy-day':['cloud-wispy-day.webp',384,128,25000],
+  'cloud-soft-day':['cloud-soft-day.webp',384,128,25000],
+  'cloud-wispy-night':['cloud-wispy-night.webp',384,128,25000],
+  'cloud-soft-night':['cloud-soft-night.webp',384,128,25000],
   'fog-ribbon':['fog-ribbon.webp',768,160,40000],
   'lightning':['lightning.webp',192,256,30000]
 });
@@ -362,10 +364,13 @@ function isCityEffectWebP(bytes,key){
   }else return false;
   return alpha&&width<=spec[1]&&height<=spec[2];
 }
-function cityEffectKeys(kind,scene,options,eclipse=false){
+function cityEffectKeys(weather,kind,scene,options,eclipse=false){
   if(!options?.animated||scene==='dust')return [];
   const enabled=name=>!options.motion||options.motion.includes(name);
-  if(kind>=0&&kind<=2&&enabled('clouds')&&!eclipse)return ['cloud-wispy','cloud-soft'];
+  if((kind===1||kind===2)&&enabled('clouds')&&!eclipse){
+    const time=weather.day===false?'night':'day';
+    return ['cloud-wispy-'+time,'cloud-soft-'+time];
+  }
   if(kind===3&&enabled('atmosphere'))return ['fog-ribbon'];
   if(kind===7&&enabled('atmosphere'))return ['lightning'];
   return [];
@@ -461,12 +466,13 @@ function cityWeatherMotion(weather, kind, scene, options, assets, eclipse=false)
   if (!options?.animated || scene === 'dust') return '';
   const enabled = name => !options.motion || options.motion.includes(name);
   let layers = '';
-  const keys=cityEffectKeys(kind,scene,options,eclipse);
-  if (keys.includes('cloud-wispy')) {
+  const keys=cityEffectKeys(weather,kind,scene,options,eclipse);
+  const [wispy,soft]=keys;
+  if (soft) {
     const color = weather.day === false ? '#8497ba' : '#ecf4ff';
     const fallback = '<path d="M0 22Q17 13 33 17Q45 3 61 13Q78 -1 99 12Q123 9 136 22Q147 24 154 26H10Z" fill="'+color+'"/>';
     const cloud=(key)=>assets[key]?'<image data-city-artwork="'+key+'" width="160" height="60" href="'+assets[key]+'"/>':fallback;
-    layers += '<g data-city-effect="clouds" clip-path="url(#city-sky-motion)" opacity="'+(weather.day===false?'.42':'.64')+'"><g transform="translate(0 -8)"><g style="animation:city-cloud 73s linear -18s infinite">'+cloud('cloud-wispy')+'</g></g><g transform="translate(0 29)"><g style="animation:city-cloud 81s linear -16s infinite">'+cloud('cloud-soft')+'</g></g></g>';
+    layers += '<g data-city-effect="clouds" clip-path="url(#city-sky-motion)" opacity="'+(weather.day===false?'.42':'.64')+'"><g transform="translate(0 -8)"><g style="animation:city-cloud 73s linear -18s infinite">'+cloud(wispy)+'</g></g><g transform="translate(0 29)"><g style="animation:city-cloud 81s linear -16s infinite">'+cloud(soft)+'</g></g></g>';
   }
   if (enabled('precipitation') && [4, 5, 6, 7].includes(kind)) {
     const snow = kind === 6;
