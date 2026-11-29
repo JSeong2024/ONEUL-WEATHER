@@ -21,8 +21,12 @@ const result=await retrieveWeather(async()=>enrichKma(options,await getWeather(o
 const {weather,fallback}=result;
 const renderTime=new Date(),metadata=updateMetadata(weather,renderTime,fallback);
 const astronomy=getAstronomy(options,renderTime);
-const results=variants.flatMap(([lang,name,files,style])=>{
-  const svg=renderWeather(parseOptions(new URLSearchParams({...location,lang,name,style})),weather,renderTime,style==='classic'?null:astronomy,metadata);
+variants.push(
+  ['en','Seoul · Seocho-gu',['weather.city.noname.svg'],'city','false'],
+  ['ko','서울시 서초구',['weather.city.noname.ko.svg'],'city','false']
+);
+const results=variants.flatMap(([lang,name,files,style,showName='true'])=>{
+  const svg=renderWeather(parseOptions(new URLSearchParams({...location,lang,name,style,showName})),weather,renderTime,style==='classic'?null:astronomy,metadata);
   return files.map(file=>({file,svg}));
 });
 await mkdir('docs/live',{recursive:true});
