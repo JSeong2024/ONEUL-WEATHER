@@ -52,12 +52,12 @@ Search, selection and browser previews do not require a Worker. In self-hosted m
 
 ## Layout and appearance
 
-Compact displays current conditions, Standard retains the existing 3-day / 6-hour layout, and Extended displays 7-day / 24-hour forecasts. Forecasts, current details and additional metrics can be selected independently.
+Compact displays current conditions. Standard and Extended show today and tomorrow, with 6 and 24 hourly forecasts respectively. Both daily cards show expected highs and lows, and tomorrow also shows a weather icon. Forecasts, current details and additional metrics can be selected independently.
 
 | Parameter | Values |
 | --- | --- |
 | `layout` | `compact`, `standard`, `extended` |
-| `days` | `0`, `3`, `5`, `7` |
+| `days` | `0` (off), `2` (today and tomorrow). Existing `3`, `5`, and `7` values are treated as `2`. |
 | `hours` | `0`, `6`, `12`, `24` |
 | `sections` | Comma-separated `details,daily,metrics,hourly` or `none` |
 | `motion` | Comma-separated `celestial,clouds,precipitation,atmosphere` or `none` |
@@ -108,7 +108,7 @@ npx wrangler secret put KMA_SERVICE_KEY
 
 Enter the key at the last command's prompt. Verify the deployed `/health` and a widget from the configurator. Health indicates Worker liveness; verify actual KMA use through the widget attribution and observation time. To enable KMA for scheduled README updates, create a repository secret with the same name under Settings → Secrets and variables → Actions.
 
-Explicit Korean administrative codes use the official KMA grid values; coordinate-only requests use the existing Asia/Seoul timezone and coordinate bounds as a routing hint. The adapter requests observations, ultra-short forecasts and short-term forecasts using KST issue times. The highest-priority daily extremes come from the latest KMA issue. For today's missing high or low, the adapter looks back up to 24 hours through earlier KMA issues before using Open-Meteo. The saved data records the source of each high and low and the issue time when KMA supplies it. With KMA observations, apparent temperature is estimated from temperature, humidity and wind from the same observation using Steadman's shaded formula. If either humidity or wind is absent, apparent temperature is unavailable. Open-Meteo supplies the remaining weather fields and CAMS air quality. Current data time is labeled observation time when KMA observations are used. Missing credentials or KMA data retain Open-Meteo values; an Open-Meteo outage still uses the existing error handling. Standalone browser previews never receive the secret. The catalog contains Korean names; other language labels may be edited.
+Explicit Korean administrative codes use the official KMA grid values; coordinate-only requests use the existing Asia/Seoul timezone and coordinate bounds as a routing hint. The adapter requests observations, ultra-short forecasts and short-term forecasts using KST issue times. The highest-priority daily extremes come from the latest KMA issue. For today's missing high or low, the adapter looks back up to 24 hours through earlier KMA issues before using Open-Meteo. The saved data records the source of each high and low and the issue time when KMA supplies it. With KMA observations, apparent temperature is estimated from temperature, humidity and wind from the same observation using Steadman's shaded formula. If either humidity or wind is absent, apparent temperature is unavailable. Open-Meteo supplies the remaining weather fields, including tomorrow’s weather icon, and CAMS air quality. Current data time is labeled observation time when KMA observations are used. Missing credentials or KMA data retain Open-Meteo values; an Open-Meteo outage still uses the existing error handling. Standalone browser previews never receive the secret. The catalog contains Korean names; other language labels may be edited.
 
 Verify actual API quotas and Cloudflare Free CPU usage before opening the service publicly. Worker grid/issue caches are regional and do not enforce a global request quota.
 
@@ -226,7 +226,7 @@ The scheduled README update is requested every 15 minutes; brief eclipse phases 
 
 ## Data and caching
 
-The widget displays current temperature and apparent temperature to one decimal place, relative humidity, daily maximum precipitation probability, wind speed and direction, UV index, PM10 and PM2.5 concentrations, sunrise and sunset, an hourly forecast (6, 12 or 24 hours, when available), and a daily forecast (3, 5 or 7 days). Particulate matter data is provided by CAMS ENSEMBLE via Open-Meteo. Air quality may be unavailable and is shown separately from the weather data. The timestamp is the weather model's local data time, not the time the image was downloaded.
+The widget displays current temperature and apparent temperature to one decimal place, relative humidity, daily maximum precipitation probability, wind speed and direction, UV index, PM10 and PM2.5 concentrations, sunrise and sunset, an hourly forecast (6, 12 or 24 hours, when available), and daily forecasts for today and tomorrow. Particulate matter data is provided by CAMS ENSEMBLE via Open-Meteo. Air quality may be unavailable and is shown separately from the weather data. The timestamp is the weather model's local data time, not the time the image was downloaded.
 
 Weather responses are cached for up to 10 minutes per coordinate at a Workers cache location. Weather and air-quality requests run concurrently. If air quality is unavailable, weather remains visible and the cache lifetime is shortened to one minute. SVG responses normally advertise a five-minute cache lifetime; active eclipses and unavailable air quality use one minute. Conditional requests with a matching ETag receive HTTP 304 without an image body. GitHub's image proxy and weather model update schedules can introduce additional delays. Updates are not guaranteed at fixed intervals.
 

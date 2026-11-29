@@ -29,7 +29,7 @@ test('limiter failures do not bypass provider protection',async()=>{
 test('health is a liveness endpoint with cross-origin access',async()=>{
   const r=await handle(new Request('https://example.test/health'),null,{limiter:deny,cache:null});
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),'*');
-  assert.deepEqual(await r.json(),{status:'ok',version:'0.7.3',rateLimit:true});
+  assert.deepEqual(await r.json(),{status:'ok',version:'0.7.4',rateLimit:true});
   const tooLong=await handle(request('name='+'a'.repeat(2049)),null,{cache:null});
   assert.equal(tooLong.status,414);
 });

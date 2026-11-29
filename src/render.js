@@ -123,7 +123,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
   const title=`${o.name}: ${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}, ${label(w.code)}`;
   const sections=o.sections??['details','daily','metrics','hourly'];
   const enabled=key=>sections.includes(key);
-  const days=w.days.slice(0,o.days??3),hours=(w.hours??[]).slice(0,o.hours??6);
+  const days=w.days.slice(0,o.days===0?0:2),hours=(w.hours??[]).slice(0,o.hours??6);
   const extraLabels={en:['Wind','UV index','PM10','PM2.5','Sunrise / sunset','Hourly forecast','Wind direction'],ko:['풍속','자외선지수','미세먼지','초미세먼지','일출 / 일몰','시간별 예보','풍향'],ja:['風速','UV指数','PM10','PM2.5','日の出 / 日の入り','時間別予報','風向']}[o.lang];
   const num=(v,suffix='',digits=1)=>Number.isFinite(v)?v.toFixed(digits)+suffix:'—';
   const metrics=[[extraLabels[0],num(w.wind,' m/s')],[extraLabels[6],num(w.direction,'°',0)],[extraLabels[1],num(w.uv)],[extraLabels[2],num(w.air?.pm10,' µg/m³')],[extraLabels[3],num(w.air?.pm25,' µg/m³')],[extraLabels[4],(w.sunrise??'—')+' / '+(w.sunset??'—')]];
@@ -132,14 +132,16 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
   const details=enabled('details')?'<text x="265" y="76" font-size="12" class="muted">'+l.feels+'</text><text x="460" y="76" text-anchor="end" font-size="13">'+temp(w.apparent,o.unit,true)+'</text><text x="265" y="98" font-size="12" class="muted">'+l.humidity+'</text><text x="460" y="98" text-anchor="end" font-size="13">'+percent(w.humidity)+'</text><text x="265" y="120" font-size="11" class="muted">'+l.rain+'</text><text x="460" y="120" text-anchor="end" font-size="13">'+percent(w.days[0]?.rain)+'</text>':'';
   let body=current+details,y=140;
   const line=()=>'<path class="line" d="M20 '+y+'H460"/>';
-  if(enabled('daily')&&(o.days??3)>0&&days.length){
+  if(enabled('daily')&&days.length){
     body+=line();
     body+=days.map((d,i)=>{
-      const x=20+(i%3)*150,row=y+17+Math.floor(i/3)*70;
-      const name=i===0?l.today:i===1?l.tomorrow:o.lang==='ko'&&d.date?Number(d.date.slice(5,7))+'월 '+Number(d.date.slice(8,10))+'일':d.date.slice(5);
-      return '<g transform="translate('+x+' '+row+')"><text class="muted" x="0" y="11" font-size="12">'+escapeXml(name)+'</text><g transform="translate(-2 15) scale(.55)">'+weatherIcon(d.code)+'</g><text x="41" y="38" font-size="15" font-weight="600">'+t(d.high)+' / '+t(d.low)+'</text></g>';
+      const tomorrow=i===1,x=20+i*220;
+      const forecastIcon=tomorrow&&condition(d.code)>=0
+        ? '<g transform="translate(-2 15) scale(.55)"><title>'+escapeXml(label(d.code))+'</title>'+weatherIcon(d.code)+'</g>'
+        : '';
+      return '<g transform="translate('+x+' '+(y+17)+')"><text class="muted" x="0" y="11" font-size="12">'+escapeXml(tomorrow?l.tomorrow:l.today)+'</text>'+forecastIcon+'<text x="'+(forecastIcon?41:0)+'" y="38" font-size="15" font-weight="600">'+t(d.high)+' / '+t(d.low)+'</text></g>';
     }).join('');
-    y+=Math.ceil(days.length/3)*70;
+    y+=70;
   }
   if(enabled('metrics')){
     body+=line();

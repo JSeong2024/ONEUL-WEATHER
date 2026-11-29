@@ -12,16 +12,19 @@ const render=q=>renderWeather(options(q),w,new Date('2026-12-01T00:00:00Z'));
 const height=svg=>Number(svg.match(/<svg[^>]* height="(\d+)"/)[1]);
 test('layout presets preserve standard sizing and support extended forecasts',()=>{
   const compact=render('layout=compact&style=classic'),standard=render('layout=standard&style=classic'),extended=render('layout=extended&style=classic');
-  assert.equal(height(standard),448);assert.equal(height(compact),178);assert.equal(height(extended),810);
+  assert.equal(height(standard),448);assert.equal(height(compact),178);assert.equal(height(extended),670);
   assert.doesNotMatch(compact,/시간별 예보|미세먼지|내일/);
-  assert.match(standard,/12월 3일/);assert.doesNotMatch(standard,/12월 4일|>06:00</);
-  assert.match(extended,/12월 7일/);assert.match(extended,/>23:00</);
+  assert.match(standard,/내일/);assert.doesNotMatch(standard,/12월 3일|>06:00</);
+  assert.match(extended,/내일/);assert.doesNotMatch(extended,/12월 3일/);assert.match(extended,/>23:00</);
   assert.equal(height(render('layout=standard&style=pixel')),604);
 });
 test('explicit sections and forecast lengths override presets',()=>{
-  assert.match(render('layout=compact&days=5'),/12월 5일/);
+  for(const days of [2,3,5,7]){
+    assert.equal(options('days='+days).days,2);
+    assert.match(render('layout=compact&days='+days),/내일/);
+  }
   const svg=render('layout=extended&days=5&hours=12&sections=daily,hourly');
-  assert.match(svg,/12월 5일/);assert.doesNotMatch(svg,/12월 6일|체감온도|미세먼지|>12:00</);
+  assert.match(svg,/내일/);assert.doesNotMatch(svg,/12월 3일|체감온도|미세먼지|>12:00</);
   assert.match(svg,/>11:00</);assert.match(svg,/Open-Meteo/);
   assert.equal(height(render('sections=none&style=classic')),178);
   assert.doesNotMatch(render('days=0&hours=0'),/내일|시간별 예보/);
@@ -34,11 +37,18 @@ test('custom palette and per-group motion use validated values',()=>{
   assert.doesNotMatch(render('animated=false&motion=none'),/@keyframes/);
   for(const query of ['bg=red','fg=%23fff','accent=%23FFFFFF%3Cscript%3E','layout=large','days=4','hours=48','sections=invalid','motion=clouds,clouds'])assert.throws(()=>options(query));
 });
-test('provider and cache support seven days and 24 hours',async()=>{
-  const data={timezone:'Asia/Seoul',current:{time:times[0],temperature_2m:8,is_day:1,weather_code:0},daily:{time:dates,weather_code:dates.map(()=>0)},hourly:{time:times,temperature_2m:times.map(()=>8),weather_code:times.map(()=>0)}};
-  const fetcher=async url=>{if(url.hostname.startsWith('air-quality'))return Response.json({current:{pm10:10}});assert.equal(url.searchParams.get('forecast_days'),'7');return Response.json(data);};
+test('provider requests two days and supports 24 hours across midnight',async()=>{
+  const hourly=[dates[0]+'T23:00',...times.map(time=>dates[1]+time.slice(10))];
+  const data={timezone:'Asia/Seoul',current:{time:dates[0]+'T23:15',temperature_2m:8,is_day:0,weather_code:0},daily:{time:dates.slice(0,2),weather_code:[2,61]},hourly:{time:hourly,temperature_2m:hourly.map(()=>8),weather_code:hourly.map(()=>0)}};
+  const fetcher=async url=>{if(url.hostname.startsWith('air-quality'))return Response.json({current:{pm10:10}});assert.equal(url.searchParams.get('forecast_days'),'2');return Response.json(data);};
   const result=await getWeather(options('layout=extended'),fetcher);
-  assert.equal(result.days.length,7);assert.equal(result.hours.length,24);assert.equal(validWeather(result),true);
+  assert.equal(result.days.length,2);assert.equal(result.hours.length,24);assert.equal(result.hours[23].time,dates[1]+'T23:00');assert.equal(validWeather(result),true);assert.equal(validWeather(w),true);
+});
+test('daily panel shows a weather icon only for tomorrow',()=>{
+  const weather={...w,days:[{...w.days[0],code:3},{...w.days[1],code:61}]};
+  const svg=renderWeather(options('style=classic&sections=daily'),weather);
+  assert.match(svg,/오늘 예상 최고·최저<\/text><text/);
+  assert.match(svg,/내일<\/text><g[^>]*><title>비<\/title>/);
 });
 test('configurator serializes all customization options safely',()=>{
   const url=widgetURL('https://example.workers.dev',{lat:0,lon:0,layout:'extended',days:7,hours:24,sections:'daily,hourly',motion:'none',theme:'custom',bg:'#112233',fg:'#ffffff',accent:'#aabbcc'});
