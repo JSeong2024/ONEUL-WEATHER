@@ -1,6 +1,6 @@
 // Set a verified production Worker origin after deployment. Empty means self-hosted mode.
 export const publicEndpoint='https://oneul-weather.oneul.workers.dev';
-export const serviceVersion='0.7.2';
+export const serviceVersion='0.7.4';
 export function endpointOrigin(value){
   if(!value)return '';
   const u=new URL(value);
@@ -22,15 +22,20 @@ export async function checkService(origin,fetcher=fetch,signal=AbortSignal.timeo
 
 // Keep coordinate URLs until the deployed Worker advertises region-code support.
 export function supportsRegionCodes(version){
-  const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(version??'');
-  if(!m)return false;
-  const [major,minor,patch]=m.slice(1).map(Number);
-  return major>0||minor>7||(minor===7&&patch>=1);
+  return supportsPatch(version,1);
 }
 
 export function supportsImageToggle(version){
+  return supportsPatch(version,2);
+}
+
+export function supportsTwoDayForecast(version){
+  return supportsPatch(version,4);
+}
+
+function supportsPatch(version,minimum){
   const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(version??'');
   if(!m)return false;
   const [major,minor,patch]=m.slice(1).map(Number);
-  return major>0||minor>7||(minor===7&&patch>=2);
+  return major>0||minor>7||(minor===7&&patch>=minimum);
 }

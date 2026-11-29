@@ -1,5 +1,5 @@
 import {localPreview} from './preview.js';
-import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle} from './service.js';
+import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast} from './service.js';
 import {language,t,matches,translatePage} from './i18n.js';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js';
 import {loadKoreanRegions,regionName,searchKoreanRegions,nearestKoreanRegion} from './regions.js';
@@ -7,7 +7,7 @@ const el=id=>document.getElementById(id);
 const fields=['lat','lon','name','lang','unit','theme','animated','images','style','scene','eclipse','layout','days','hours','bg','fg','accent'];
 const checkValues=name=>[...document.querySelectorAll('input[name="'+name+'"]:checked')].map(input=>input.value).join(',')||'none';
 const setChecks=(name,values)=>{for(const input of document.querySelectorAll('input[name="'+name+'"]'))input.checked=values.includes(input.value);};
-const presets={compact:[0,0,['details']],standard:[3,6,['details','daily','metrics','hourly']],extended:[7,24,['details','daily','metrics','hourly']]};
+const presets={compact:[0,0,['details']],standard:[2,6,['details','daily','metrics','hourly']],extended:[2,24,['details','daily','metrics','hourly']]};
 function applyPreset(){const [days,hours,sections]=presets[el('layout').value];el('days').value=String(days);el('hours').value=String(hours);setChecks('sections',sections);}
 function syncControls(){
   const style=el('style').value,images=el('images').value==='true';
@@ -26,7 +26,7 @@ function designValues(){
   }
   return values;
 }
-let selectedKr=null,krRows=[],locationEpoch=0,regionCodes=false,imageToggle=false;
+let selectedKr=null,krRows=[],locationEpoch=0,regionCodes=false,imageToggle=false,twoDayForecast=false;
 const nameMode=()=>el('kr-name-mode').value;
 const genericName=()=>({en:'Selected region',ko:'선택한 지역',ja:'選択した地域'}[el('lang').value]||'Selected region');
 
@@ -207,7 +207,15 @@ async function generate(){
   lastSource='';el('output').value='';el('copy').disabled=true;
   // A missing/invalid endpoint must not prevent local preview rendering.
   let src='';
-  try{if(endpoint()){const compatible=values.images==='false'&&!imageToggle?{...values,images:'true',style:'classic',animated:'false',eclipse:'off',scene:'auto'}:values;src=widgetURL(endpoint(),compatible,{regionCodes}).toString();lastSource=src;el('output').value=embedCode(src,el('format').value);el('copy').disabled=false;}}
+  try{
+    if(endpoint()){
+      const compatible={...values};
+      if(values.images==='false'&&!imageToggle)Object.assign(compatible,{images:'true',style:'classic',animated:'false',eclipse:'off',scene:'auto'});
+      if(!twoDayForecast&&values.days==='2')compatible.days='3';
+      src=widgetURL(endpoint(),compatible,{regionCodes}).toString();
+      lastSource=src;el('output').value=embedCode(src,el('format').value);el('copy').disabled=false;
+    }
+  }
   catch(error){el('status').textContent=t(error.message);}
   if(!endpoint())el('status').textContent=t('Preview works without a Worker. Set a Worker URL to copy a live widget.');
   else if(src)el('status').textContent='';
@@ -232,7 +240,7 @@ async function generate(){
 }
 el('settings').addEventListener('submit',event=>{event.preventDefault();generate();});
 el('format').addEventListener('change',()=>{if(lastSource)el('output').value=embedCode(lastSource,el('format').value);});
-el('endpoint').addEventListener('input',()=>{regionCodes=false;imageToggle=false;serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});
+el('endpoint').addEventListener('input',()=>{regionCodes=false;imageToggle=false;twoDayForecast=false;serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});
 el('check-service').addEventListener('click',async()=>{
   const revision=++serviceRevision;el('check-service').disabled=true;el('service-status').textContent=t('Checking service…');
   try{
@@ -242,7 +250,10 @@ el('check-service').addEventListener('click',async()=>{
       el('service-status').textContent=t('Service available')+' · v'+data.version;
       const supported=supportsRegionCodes(data.version);
       const visualSupport=supportsImageToggle(data.version);
-      if(regionCodes!==supported||imageToggle!==visualSupport){regionCodes=supported;imageToggle=visualSupport;invalidate();}
+      const forecastSupport=supportsTwoDayForecast(data.version);
+      if(regionCodes!==supported||imageToggle!==visualSupport||twoDayForecast!==forecastSupport){
+        regionCodes=supported;imageToggle=visualSupport;twoDayForecast=forecastSupport;invalidate();
+      }
     }
   }catch{if(revision===serviceRevision)el('service-status').textContent=t('Service unavailable');}
   finally{if(revision===serviceRevision)el('check-service').disabled=false;}

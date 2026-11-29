@@ -68,10 +68,10 @@ function parseOptions(params,lookup=null) {
   const name=(params.get('name')??region?.name??fallback).trim().normalize('NFC');
   if (!name || [...name].length > 48 || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069\ufffe\uffff]/u.test(name)) throw new InputError('Invalid name (1–48 characters)');
   const layout=choice('layout',['compact','standard','extended'],'standard');
-  const defaults={compact:['0','0','details'],standard:['3','6','details,daily,metrics,hourly'],extended:['7','24','details,daily,metrics,hourly']}[layout];
+  const defaults={compact:['0','0','details'],standard:['2','6','details,daily,metrics,hourly'],extended:['2','24','details,daily,metrics,hourly']}[layout];
   const list=(key,values,fallback)=>{const raw=params.get(key)??fallback;if(raw==='none')return [];const items=raw.split(',');if(items.some(v=>!values.includes(v))||new Set(items).size!==items.length)throw new InputError('Invalid '+key);return items;};
   const color=(key,fallback)=>{const v=params.get(key)??fallback;if(!/^#[0-9a-fA-F]{6}$/.test(v))throw new InputError('Invalid '+key);return v.toUpperCase();};
-  const days=Number(choice('days',['0','3','5','7'],defaults[0])),hours=Number(choice('hours',['0','6','12','24'],defaults[1]));
+  const days=Math.min(2,Number(choice('days',['0','2','3','5','7'],defaults[0]))),hours=Number(choice('hours',['0','6','12','24'],defaults[1]));
   const defaultSections=new Set(defaults[2].split(','));
   if(params.has('days')){if(days)defaultSections.add('daily');else defaultSections.delete('daily');}
   if(params.has('hours')){if(hours)defaultSections.add('hourly');else defaultSections.delete('hourly');}
@@ -101,18 +101,18 @@ async function getAir(params,fetcher){
   }catch{return null;}
 }
 function validWeather(w){
-  return !!w&&Number.isFinite(w.temperature)&&localTime(w.time)&&typeof w.timezone==='string'&&typeof w.day==='boolean'&&Array.isArray(w.days)&&w.days.length>=3&&w.days.length<=7&&w.days.every(d=>d&&localDate(d.date))&&Array.isArray(w.hours)&&w.hours.length<=24&&w.hours.every(h=>h&&localTime(h.time));
+  return !!w&&Number.isFinite(w.temperature)&&localTime(w.time)&&typeof w.timezone==='string'&&typeof w.day==='boolean'&&Array.isArray(w.days)&&w.days.length>=2&&w.days.length<=7&&w.days.every(d=>d&&localDate(d.date))&&Array.isArray(w.hours)&&w.hours.length<=24&&w.hours.every(h=>h&&localTime(h.time));
 }
 async function getWeather(options,fetcher=fetch){
   const params={latitude:String(options.lat),longitude:String(options.lon),timezone:'auto'};
   const url=new URL(forecast);
-  url.search=new URLSearchParams({...params,forecast_days:'7',temperature_unit:'celsius',wind_speed_unit:'ms',current:'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,rain,showers,snowfall,uv_index',hourly:'temperature_2m,weather_code,precipitation_probability,is_day',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'}).toString();
+  url.search=new URLSearchParams({...params,forecast_days:'2',temperature_unit:'celsius',wind_speed_unit:'ms',current:'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,rain,showers,snowfall,uv_index',hourly:'temperature_2m,weather_code,precipitation_probability,is_day',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'}).toString();
   // Both providers are independent. The optional air request always handles rejection.
   const forecastPromise=fetchJSON(url,fetcher,8000);
   const airPromise=getAir(params,fetcher);
   const data=await forecastPromise;
   const c=data?.current,d=data?.daily;
-  if(!c||!d||!Number.isFinite(c.temperature_2m)||!localTime(c.time)||!Array.isArray(d.time)||d.time.length<3||!d.time.slice(0,7).every(localDate))throw new Error('Invalid weather response');
+  if(!c||!d||!Number.isFinite(c.temperature_2m)||!localTime(c.time)||!Array.isArray(d.time)||d.time.length<2||!d.time.slice(0,2).every(localDate))throw new Error('Invalid weather response');
   const h=data.hourly,hours=[];
   if(Array.isArray(h?.time))for(let i=0;i<h.time.length&&hours.length<24;i++){
     const time=h.time[i];
@@ -121,7 +121,7 @@ async function getWeather(options,fetcher=fetch){
   }
   // Open-Meteo does not include an issue time for these normalized fields.
   const source=value=>Number.isFinite(value)?{provider:'open-meteo'}:null;
-  return {utcOffsetSeconds:number(data.utc_offset_seconds),air:await airPromise,hours,wind:number(c.wind_speed_10m),direction:number(c.wind_direction_10m),uv:number(c.uv_index),rainAmount:number(c.rain),showers:number(c.showers),snowAmount:number(c.snowfall),sunrise:clock(d.sunrise?.[0]),sunset:clock(d.sunset?.[0]),temperature:c.temperature_2m,apparent:number(c.apparent_temperature),apparentSource:source(c.apparent_temperature),humidity:number(c.relative_humidity_2m),code:number(c.weather_code),day:c.is_day!==0,time:c.time,timezone:typeof data.timezone==='string'?data.timezone:'',days:d.time.slice(0,7).map((date,i)=>({date,sunrise:clock(d.sunrise?.[i]),sunset:clock(d.sunset?.[i]),code:number(d.weather_code?.[i]),high:number(d.temperature_2m_max?.[i]),low:number(d.temperature_2m_min?.[i]),highSource:source(d.temperature_2m_max?.[i]),lowSource:source(d.temperature_2m_min?.[i]),rain:number(d.precipitation_probability_max?.[i])}))};
+  return {utcOffsetSeconds:number(data.utc_offset_seconds),air:await airPromise,hours,wind:number(c.wind_speed_10m),direction:number(c.wind_direction_10m),uv:number(c.uv_index),rainAmount:number(c.rain),showers:number(c.showers),snowAmount:number(c.snowfall),sunrise:clock(d.sunrise?.[0]),sunset:clock(d.sunset?.[0]),temperature:c.temperature_2m,apparent:number(c.apparent_temperature),apparentSource:source(c.apparent_temperature),humidity:number(c.relative_humidity_2m),code:number(c.weather_code),day:c.is_day!==0,time:c.time,timezone:typeof data.timezone==='string'?data.timezone:'',days:d.time.slice(0,2).map((date,i)=>({date,sunrise:clock(d.sunrise?.[i]),sunset:clock(d.sunset?.[i]),code:number(d.weather_code?.[i]),high:number(d.temperature_2m_max?.[i]),low:number(d.temperature_2m_min?.[i]),highSource:source(d.temperature_2m_max?.[i]),lowSource:source(d.temperature_2m_min?.[i]),rain:number(d.precipitation_probability_max?.[i])}))};
 }
 
 return {validWeather,getWeather};
@@ -648,7 +648,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   const title=`${o.name}: ${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}, ${label(w.code)}`;
   const sections=o.sections??['details','daily','metrics','hourly'];
   const enabled=key=>sections.includes(key);
-  const days=w.days.slice(0,o.days??3),hours=(w.hours??[]).slice(0,o.hours??6);
+  const days=w.days.slice(0,o.days===0?0:2),hours=(w.hours??[]).slice(0,o.hours??6);
   const extraLabels={en:['Wind','UV index','PM10','PM2.5','Sunrise / sunset','Hourly forecast','Wind direction'],ko:['풍속','자외선지수','미세먼지','초미세먼지','일출 / 일몰','시간별 예보','풍향'],ja:['風速','UV指数','PM10','PM2.5','日の出 / 日の入り','時間別予報','風向']}[o.lang];
   const num=(v,suffix='',digits=1)=>Number.isFinite(v)?v.toFixed(digits)+suffix:'—';
   const metrics=[[extraLabels[0],num(w.wind,' m/s')],[extraLabels[6],num(w.direction,'°',0)],[extraLabels[1],num(w.uv)],[extraLabels[2],num(w.air?.pm10,' µg/m³')],[extraLabels[3],num(w.air?.pm25,' µg/m³')],[extraLabels[4],(w.sunrise??'—')+' / '+(w.sunset??'—')]];
@@ -657,14 +657,16 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   const details=enabled('details')?'<text x="265" y="76" font-size="12" class="muted">'+l.feels+'</text><text x="460" y="76" text-anchor="end" font-size="13">'+temp(w.apparent,o.unit,true)+'</text><text x="265" y="98" font-size="12" class="muted">'+l.humidity+'</text><text x="460" y="98" text-anchor="end" font-size="13">'+percent(w.humidity)+'</text><text x="265" y="120" font-size="11" class="muted">'+l.rain+'</text><text x="460" y="120" text-anchor="end" font-size="13">'+percent(w.days[0]?.rain)+'</text>':'';
   let body=current+details,y=140;
   const line=()=>'<path class="line" d="M20 '+y+'H460"/>';
-  if(enabled('daily')&&(o.days??3)>0&&days.length){
+  if(enabled('daily')&&days.length){
     body+=line();
     body+=days.map((d,i)=>{
-      const x=20+(i%3)*150,row=y+17+Math.floor(i/3)*70;
-      const name=i===0?l.today:i===1?l.tomorrow:o.lang==='ko'&&d.date?Number(d.date.slice(5,7))+'월 '+Number(d.date.slice(8,10))+'일':d.date.slice(5);
-      return '<g transform="translate('+x+' '+row+')"><text class="muted" x="0" y="11" font-size="12">'+escapeXml(name)+'</text><g transform="translate(-2 15) scale(.55)">'+weatherIcon(d.code)+'</g><text x="41" y="38" font-size="15" font-weight="600">'+t(d.high)+' / '+t(d.low)+'</text></g>';
+      const tomorrow=i===1,x=20+i*220;
+      const forecastIcon=tomorrow&&condition(d.code)>=0
+        ? '<g transform="translate(-2 15) scale(.55)"><title>'+escapeXml(label(d.code))+'</title>'+weatherIcon(d.code)+'</g>'
+        : '';
+      return '<g transform="translate('+x+' '+(y+17)+')"><text class="muted" x="0" y="11" font-size="12">'+escapeXml(tomorrow?l.tomorrow:l.today)+'</text>'+forecastIcon+'<text x="'+(forecastIcon?41:0)+'" y="38" font-size="15" font-weight="600">'+t(d.high)+' / '+t(d.low)+'</text></g>';
     }).join('');
-    y+=Math.ceil(days.length/3)*70;
+    y+=70;
   }
   if(enabled('metrics')){
     body+=line();
