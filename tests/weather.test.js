@@ -173,3 +173,11 @@ test('water splash and ripple overlays are absent in every weather scene',async(
   const r=await handle(req('lat=0&lon=0&style=pixel'),null,opts);
   assert.equal(r.status,200);assert.doesNotMatch(await r.text(),/rain_splash|water_ripple|px-frame|px-water/);
 });
+
+test('showName=false hides the location from the SVG and title',async()=>{
+  const response=await handle(req('lat=0&lon=0&style=classic&name=HiddenLocation&showName=false'),null,opts);
+  assert.equal(response.status,200);
+  const svg=await response.text();
+  assert.doesNotMatch(svg,/HiddenLocation/);
+  assert.match(svg,/8\.0°C/);
+});

@@ -39,7 +39,7 @@ return {eclipseModes,eclipseSprite,previewEclipse,getAstronomy};
 const options=(()=>{
 const {eclipseModes}=astro;
 class InputError extends Error {}
-const allowed = new Set(['region','lat','lon','name','lang','unit','theme','animated','images','style','scene','eclipse','layout','days','hours','sections','motion','bg','fg','accent']);
+const allowed = new Set(['region','lat','lon','name','showName','lang','unit','theme','animated','images','style','scene','eclipse','layout','days','hours','sections','motion','bg','fg','accent']);
 const tracking=new Set(['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','msclkid']);
 function parseOptions(params,lookup=null) {
   for (const key of params.keys()) {
@@ -76,7 +76,7 @@ function parseOptions(params,lookup=null) {
   if(params.has('days')){if(days)defaultSections.add('daily');else defaultSections.delete('daily');}
   if(params.has('hours')){if(hours)defaultSections.add('hourly');else defaultSections.delete('hourly');}
   const style=choice('style',['classic','pixel','city'],'city');
-  return {lat,lon,name,...(region?{kmaGrid:{nx:region.nx,ny:region.ny}}:{}),layout,days,hours,sections:list('sections',['details','daily','metrics','hourly'],[...defaultSections].join(',')),motion:list('motion',['celestial','clouds','precipitation','atmosphere'],'celestial,clouds,precipitation,atmosphere'),bg:color('bg','#FFFFFF'),fg:color('fg','#182435'),accent:color('accent','#2763B8'),lang,unit:choice('unit',['c','f'],'c'),theme:choice('theme',['light','dark','auto','custom'],'auto'),animated:choice('animated',['true','false'],'true')==='true',images:choice('images',['true','false'],'true')==='true',style:style==='pixel'?'city':style,scene:choice('scene',['auto','dust'],'auto'),eclipse:choice('eclipse',eclipseModes,'auto')};
+  return {lat,lon,name,...(choice('showName',['true','false'],'true')==='false'?{showName:false}:{}),...(region?{kmaGrid:{nx:region.nx,ny:region.ny}}:{}),layout,days,hours,sections:list('sections',['details','daily','metrics','hourly'],[...defaultSections].join(',')),motion:list('motion',['celestial','clouds','precipitation','atmosphere'],'celestial,clouds,precipitation,atmosphere'),bg:color('bg','#FFFFFF'),fg:color('fg','#182435'),accent:color('accent','#2763B8'),lang,unit:choice('unit',['c','f'],'c'),theme:choice('theme',['light','dark','auto','custom'],'auto'),animated:choice('animated',['true','false'],'true')==='true',images:choice('images',['true','false'],'true')==='true',style:style==='pixel'?'city':style,scene:choice('scene',['auto','dust'],'auto'),eclipse:choice('eclipse',eclipseModes,'auto')};
 }
 
 return {InputError,parseOptions};
@@ -678,14 +678,14 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   if(o.images===false)o={...o,style:'classic',animated:false};
   const weatherIcon=(...args)=>o.style==='pixel'&&hasSprites?pixelIcon(args[0],args[1]):icon(...args);
   const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
-  const title=`${o.name}: ${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}, ${label(w.code)}`;
+  const title=`${o.showName===false?'':o.name+': '}${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}, ${label(w.code)}`;
   const sections=o.sections??['details','daily','metrics','hourly'];
   const enabled=key=>sections.includes(key);
   const days=w.days.slice(0,o.days===0?0:2),hours=(w.hours??[]).slice(0,o.hours??6);
   const extraLabels={en:['Wind','UV index','PM10','PM2.5','Sunrise / sunset','Hourly forecast','Wind direction'],ko:['풍속','자외선지수','미세먼지','초미세먼지','일출 / 일몰','시간별 예보','풍향'],ja:['風速','UV指数','PM10','PM2.5','日の出 / 日の入り','時間別予報','風向']}[o.lang];
   const num=(v,suffix='',digits=1)=>Number.isFinite(v)?v.toFixed(digits)+suffix:'—';
   const metrics=[[extraLabels[0],num(w.wind,' m/s')],[extraLabels[6],num(w.direction,'°',0)],[extraLabels[1],num(w.uv)],[extraLabels[2],num(w.air?.pm10,' µg/m³')],[extraLabels[3],num(w.air?.pm25,' µg/m³')],[extraLabels[4],(w.sunrise??'—')+' / '+(w.sunset??'—')]];
-  const header='<text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted">ONEUL WEATHER</text><text x="20" y="49" font-size="18" font-weight="600">'+escapeXml(short(o.name,24))+'</text>';
+  const header='<text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted">ONEUL WEATHER</text>'+(o.showName===false?'':'<text x="20" y="49" font-size="18" font-weight="600">'+escapeXml(short(o.name,24))+'</text>');
   const current='<g transform="translate(17 59) scale(1.15)">'+weatherIcon(w.code,w.day,o.animated&&o.style==='classic',Math.max(w.rainAmount??0,w.showers??0,w.snowAmount??0))+'</g><text x="100" y="100" font-size="31" font-weight="700" class="accent">'+temp(w.temperature,o.unit,true)+o.unit.toUpperCase()+'</text><text x="102" y="122" font-size="14" class="muted">'+escapeXml(label(w.code))+'</text>';
   const rightColumn=265;
   const details=enabled('details')?'<text x="'+rightColumn+'" y="76" font-size="12" class="muted">'+l.feels+'</text><text x="460" y="76" text-anchor="end" font-size="13">'+temp(w.apparent,o.unit,true)+'</text><text x="'+rightColumn+'" y="98" font-size="12" class="muted">'+l.humidity+'</text><text x="460" y="98" text-anchor="end" font-size="13">'+percent(w.humidity)+'</text><text x="'+rightColumn+'" y="120" font-size="11" class="muted">'+l.rain+'</text><text x="460" y="120" text-anchor="end" font-size="13">'+percent(w.days[0]?.rain)+'</text>':'';
@@ -743,7 +743,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   }
   return frame(o,header+body,title,height);
 }
-function renderError(o){const message=labels[o.lang].error;return frame({...o,animated:false},`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text><text x="20" y="58" font-size="17">${escapeXml(short(o.name,24))}</text><text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
+function renderError(o){const message=labels[o.lang].error;return frame({...o,animated:false},`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text>${o.showName===false?'':`<text x="20" y="58" font-size="17">${escapeXml(short(o.name,24))}</text>`}<text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
 
 return {escapeXml,condition,celestialMotion,renderWeather,renderError};
 })();

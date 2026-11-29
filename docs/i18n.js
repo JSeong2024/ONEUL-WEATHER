@@ -4,6 +4,7 @@ rows.push(...[["Korean administrative regions","국내 행정구역","韓国の�
 rows.push(["Use images","이미지 사용","画像を使用"]);
 rows.push(...[["Search","검색","検索"],["Search filters","검색 필터","検索フィルター"],["Map and coordinates","지도 및 좌표","地図と座標"],["Opening the map sends tile requests to OpenStreetMap.","지도를 열면 OpenStreetMap에 지도 타일을 요청합니다.","地図を開くと OpenStreetMap に地図タイルをリクエストします。"],["Default example","기본 예시","標準サンプル"],["Selected location","선택한 지역","選択した地域"],["Copy Markdown","Markdown 복사","Markdown をコピー"],["Embed code and format","삽입 코드 및 형식","埋め込みコードと形式"],["Embed code","삽입 코드","埋め込みコード"],["Display options","표시 항목","表示オプション"],["Images and effects","이미지 및 효과","画像とエフェクト"],["Updating preview…","미리보기 갱신 중…","プレビューを更新中…"]]);
 rows.push(...[["Reset location","지역 초기화","地域をリセット"],["Weather data","기상 데이터","気象データ"],["Location data","지역 데이터","地域データ"],["KMA","기상청","韓国気象庁"]]);
+rows.push(["Show location name","지역명 표시","地域名を表示"]);
 export const language=['en','ko','ja'].includes(new URLSearchParams(typeof location==='undefined'?'':location.search).get('ui'))?new URLSearchParams(location.search).get('ui'):['ko','ja'].includes(new URLSearchParams(typeof location==='undefined'?'':location.search).get('lang'))?new URLSearchParams(location.search).get('lang'):'en';
 const index=language==='ko'?1:language==='ja'?2:0;
 const dictionary=new Map(rows.map(row=>[row[0],row[index]]));
