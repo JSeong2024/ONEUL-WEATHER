@@ -4,7 +4,7 @@ Live weather and forecasts for your GitHub profile or README.
 
 **[Create a widget](https://jseong2024.github.io/ONEUL-WEATHER/)** · [한국어](docs/README.ko.md)
 
-<p align="center"><img src="docs/live/weather.city.svg" width="480" alt="Live City weather widget for Seocho-gu, Seoul"></p>
+<p align="center"><a href="https://github.com/JSeong2024/ONEUL-WEATHER"><img src="docs/live/weather.city.svg" width="480" alt="Live City weather widget for Seocho-gu, Seoul"></a></p>
 
 ## Quick start
 
