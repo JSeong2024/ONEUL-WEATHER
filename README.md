@@ -79,7 +79,7 @@ Copy one of the Markdown or centered HTML examples above. For another location, 
 Change both `lat` (latitude) and `lon` (longitude) in the address to view another location. This example uses the Korean City widget. `showName=false` hides the location label from the image. The coordinates remain in the URL.
 
 ```text
-https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false
+https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=en&style=city&showName=false
 ```
 
 ### Parameters
