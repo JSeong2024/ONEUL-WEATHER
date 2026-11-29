@@ -1,6 +1,6 @@
 // Set a verified production Worker origin after deployment. Empty means self-hosted mode.
 export const publicEndpoint='https://oneul-weather.oneul.workers.dev';
-export const serviceVersion='0.7.4';
+export const serviceVersion='1.0.0';
 export function endpointOrigin(value){
   if(!value)return '';
   const u=new URL(value);
