@@ -30,16 +30,31 @@ Live weather and forecasts for your **GitHub profile** or **README**.
 
 ## Add the widget to a GitHub profile
 
-1. Use the table below to find the public repository and README path for your profile.
-2. Paste the Markdown or centered HTML above into the file and commit it to the default branch. For another location, copy the code from the widget configurator.
-3. Open the profile's **Overview** tab to check the widget.
+Copy one of the Markdown or centered HTML examples above. For another location, copy the code from the widget configurator.
 
-| Profile | Public repository | File path |
-| --- | --- | --- |
-| Personal | A repository named exactly after your personal username | `README.md` at the root |
-| Organization | The organization's `.github` repository | `profile/README.md` |
+<details>
+<summary>Personal profile</summary>
 
-[Personal profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme) · [Organization profile README guide](https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/customizing-your-organizations-profile)
+1. Open **New repository**. Select your personal account as the **Owner** and use your exact GitHub username as the repository name. For example, if your username is `weather-guide`, create `weather-guide/weather-guide`.
+2. Set visibility to **Public**, enable **Add a README file**, and create the repository. If you already have this repository, open it instead.
+3. Edit the top-level `README.md` and paste the widget code where you want it to appear. If the file is missing, use **Add file → Create new file** and name it `README.md`.
+4. Commit the changes to the default branch and open your personal profile's **Overview** tab to check the widget.
+
+[GitHub’s personal profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme)
+
+</details>
+
+<details>
+<summary>Organization profile</summary>
+
+1. Open **New repository**. Select your organization as the **Owner**, name the repository `.github` (including the leading dot), and set visibility to **Public**. For example, an organization named `weather-team` uses `weather-team/.github`. If the public repository already exists, open it instead.
+2. In that repository, select **Add file → Create new file** and enter `profile/README.md` in the filename field. The slash places the file inside the `profile` folder. If the file already exists, edit it.
+3. Paste the widget code into the file and commit the changes to the default branch.
+4. Open the organization's **Overview** tab to check the widget.
+
+[GitHub’s organization profile README guide](https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/customizing-your-organizations-profile)
+
+</details>
 
 ## Styles and settings
 

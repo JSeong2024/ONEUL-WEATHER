@@ -30,16 +30,31 @@
 
 ## GitHub 프로필에 위젯 넣기
 
-1. 아래 표에서 프로필 유형에 맞는 공개 저장소와 README 경로를 확인합니다.
-2. 파일에 위의 Markdown 또는 중앙 정렬 HTML을 붙여넣고 기본 브랜치에 커밋합니다. 다른 지역은 위젯 설정 페이지에서 생성한 코드를 사용합니다.
-3. 해당 프로필의 **Overview** 탭에서 위젯을 확인합니다.
+위의 Markdown 또는 중앙 정렬 HTML을 복사합니다. 다른 지역의 날씨를 표시하려면 위젯 설정 페이지에서 해당 지역의 코드를 복사합니다.
 
-| 프로필 | 공개 저장소 | 파일 경로 |
-| --- | --- | --- |
-| 개인 | 개인 사용자명과 같은 이름의 저장소 | `README.md` (최상위) |
-| 조직 | 조직에서 만든 `.github` 저장소 | `profile/README.md` |
+<details>
+<summary>개인 프로필에 넣기</summary>
 
-[개인 프로필 README 안내](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme) · [조직 프로필 README 안내](https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/customizing-your-organizations-profile)
+1. **New repository**를 엽니다. **Owner**에서 개인 계정을 선택하고, 저장소 이름은 GitHub 사용자명과 똑같이 입력합니다. 예를 들어 사용자명이 `weather-guide`라면 `weather-guide/weather-guide`를 만듭니다.
+2. **Public**을 선택하고 **Add a README file**을 켠 뒤 저장소를 만듭니다. 같은 저장소가 이미 있다면 그 저장소를 엽니다.
+3. 저장소 최상위의 `README.md`를 열어 위젯을 표시할 위치에 코드를 붙여넣습니다. 파일이 없다면 **Add file → Create new file**에서 이름을 `README.md`로 지정합니다.
+4. 기본 브랜치에 커밋한 뒤 개인 프로필의 **Overview** 탭에서 위젯을 확인합니다.
+
+[GitHub 개인 프로필 README 안내](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme)
+
+</details>
+
+<details>
+<summary>조직 프로필에 넣기</summary>
+
+1. **New repository**를 엽니다. **Owner**에서 조직을 선택하고 이름을 점까지 포함한 `.github`로 입력한 뒤 **Public**으로 만듭니다. 예를 들어 조직명이 `weather-team`이면 `weather-team/.github`입니다. 이미 공개 `.github` 저장소가 있다면 그 저장소를 엽니다.
+2. 저장소에서 **Add file → Create new file**을 선택하고, 파일 이름 칸에 `profile/README.md`를 입력합니다. 슬래시까지 입력하면 `profile` 폴더 안에 파일이 만들어집니다. 파일이 이미 있으면 기존 파일을 편집합니다.
+3. 위젯 코드를 붙여넣고 기본 브랜치에 커밋합니다.
+4. 조직 프로필의 **Overview** 탭에서 위젯을 확인합니다.
+
+[GitHub 조직 프로필 README 안내](https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/customizing-your-organizations-profile)
+
+</details>
 
 ## 스타일과 설정
 
