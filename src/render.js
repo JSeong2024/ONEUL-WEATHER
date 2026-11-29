@@ -5,9 +5,9 @@ import {renderCityScene,citySceneConditions} from './city.js';
 import {cityAssets} from './pixel-assets.generated.js';
 export const escapeXml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const labels = {
-  en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
-  ko:{feels:'체감온도',humidity:'습도',rain:'강수확률 (일 최대)',today:'오늘',tomorrow:'내일',updated:'기상 데이터 시각',unknown:'정보 없음',error:'날씨 정보를 불러올 수 없습니다.',conditions:['맑음','구름 조금','흐림','안개','이슬비','비','눈','뇌우']},
-  ja:{feels:'体感温度',humidity:'湿度',rain:'降水確率（日最大）',today:'今日',tomorrow:'明日',updated:'データ時刻',unknown:'不明',error:'気象情報を取得できません。',conditions:['晴れ','晴れ時々曇り','曇り','霧','霧雨','雨','雪','雷雨']}
+  en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today · forecast H/L',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
+  ko:{feels:'체감온도',humidity:'습도',rain:'강수확률 (일 최대)',today:'오늘 예상 최고·최저',tomorrow:'내일',updated:'기상 데이터 시각',unknown:'정보 없음',error:'날씨 정보를 불러올 수 없습니다.',conditions:['맑음','구름 조금','흐림','안개','이슬비','비','눈','뇌우']},
+  ja:{feels:'体感温度',humidity:'湿度',rain:'降水確率（日最大）',today:'今日の予想最高・最低',tomorrow:'明日',updated:'データ時刻',unknown:'不明',error:'気象情報を取得できません。',conditions:['晴れ','晴れ時々曇り','曇り','霧','霧雨','雨','雪','雷雨']}
 };
 export function condition(code) {
   if (code===0) return 0;
