@@ -219,8 +219,17 @@ function cityWeatherMotion(weather, kind, scene, options, assets, eclipse=false)
 // Fixed positions in the unobstructed sky; only opacity changes, never position.
 function cityStars(weather,kind,scene,key,options,event){
   if(weather.day!==false||kind!==0||scene==='dust'||key!=='clear-night'||event?.kind?.startsWith('solar-')||!options?.animated||(options.motion&&!options.motion.includes('celestial')))return '';
-  const stars=[[21,17,.7],[44,35,.9],[129,19,.7],[156,45,.85],[190,12,1],[220,33,.65],[257,18,.8],[283,39,1],[312,12,.7],[342,8,.85],[13,59,.65]];
-  return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r],i)=>'<circle class="city-star" cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>').join('')+'</g>';
+  const stars=[
+    [21,17,.7],[44,35,.9],[129,19,.7],[156,45,.85],[190,12,1.28,true],[220,33,.65],
+    [257,18,.8],[283,39,1],[312,12,.7],[342,8,.85],[13,59,.65],
+    [9,28,.42],[35,8,.48],[58,20,.55],[75,9,.42],[94,25,.44],[108,11,.56],
+    [146,8,.39],[167,21,.53],[207,15,.44],[234,9,.46],[273,6,.54],[303,24,.4],
+    [25,43,.51],[66,37,.43],[111,38,.54],[135,32,.38],[177,37,.45],[200,48,.58],
+    [237,44,.5],[261,34,.38],[291,45,.48],[35,73,.48],[53,53,.43],[81,69,.44],
+    [119,63,.51],[145,73,.44],[173,60,.42],[193,78,.48],[212,62,.5],[236,81,.42],
+    [255,64,.48],[275,59,.41]
+  ];
+  return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r,polaris],i)=>'<circle class="city-star"'+(polaris?' data-city-polaris="" fill="#cce9ff"':'')+' cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>').join('')+'</g>';
 }
 
 export function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination) {
