@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {getAstronomy,eclipseModes,eclipseSprite,previewEclipse} from '../src/astronomy.js';
 import {parseOptions} from '../src/options.js';
 import {renderWeather} from '../src/render.js';
-import {hasEclipseSprites} from '../src/sprites.js';
 
 test('actual solar eclipse at Dallas on 2024-04-08',()=>{
   const o={lat:32.777,lon:-96.797,eclipse:'auto'};
@@ -41,8 +40,8 @@ test('preview is labeled, retains current weather and changes only the scene',()
   const s=renderWeather(o,w,new Date('2026-11-29T00:00:00Z'));
   assert.match(s,/개기월식 · 미리보기/);
   assert.match(s,/8\.0°C/);assert.match(s,/비/);
-  assert.match(s,/data-background="clear_night"/);
-  if(hasEclipseSprites)assert.match(s,/data-sprite="lunar_eclipse_total:1"/);
+  assert.match(s,/data-background="clear-night"/);
+  assert.match(s,/data-city-celestial="eclipse"/);
   assert.doesNotMatch(s,/@keyframes/);
   assert.doesNotMatch(renderWeather({...o,style:'classic'},w),/개기월식/);
 });
