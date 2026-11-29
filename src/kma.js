@@ -70,8 +70,8 @@ function grouped(rows){
 }
 export async function enrichKma(options,weather,{serviceKey='',fetcher=fetch,now=new Date(),cache=null,origin=null}={}){
   // Asia/Seoul is a routing hint, not a jurisdictional boundary. Offshore/missing data falls back.
-  if(!serviceKey||weather.timezone!=='Asia/Seoul'||options.lat<32.5||options.lat>39||options.lon<124||options.lon>132)return weather;
-  const grid=gridCoordinates(options.lat,options.lon);
+  if(!serviceKey||(!options.kmaGrid&&(weather.timezone!=='Asia/Seoul'||options.lat<32.5||options.lat>39||options.lon<124||options.lon>132)))return weather;
+  const grid=options.kmaGrid??gridCoordinates(options.lat,options.lon);
   const [obs,ultra,village]=await Promise.all(Object.keys(operations).map(kind=>load(kind,grid,serviceKey,fetcher,now,cache,origin)));
   const observation=Object.fromEntries(obs.map(r=>[r.category,r.obsrValue]));
   const short=grouped(village),near=grouped(ultra);
