@@ -21,25 +21,40 @@ function pixelEngine(fetcher=fetch){
 }
 // Reuse successful artwork and 404s during a preview session. Retry transient failures.
 const cityArtwork=new WeakMap();
-async function cityEngine(weather,scene,fetcher){
+function loadCityArtwork(cache,key,path,mime,validate,fetcher){
+ if(!cache.has(key)){
+   const artwork=(async()=>{
+     const response=await fetcher(assetBase+'city/'+path,{signal:AbortSignal.timeout(10000)});
+     if(response.status===404)return null;
+     if(!response.ok)throw Error('City artwork unavailable.');
+     const data=new Uint8Array(await response.arrayBuffer());
+     if(!validate(data))throw Error('Invalid City artwork.');
+     let binary='';
+     for(let i=0;i<data.length;i+=8192)binary+=String.fromCharCode(...data.subarray(i,i+8192));
+     return 'data:'+mime+';base64,'+btoa(binary);
+   })().catch(()=>{cache.delete(key);return null;});
+   cache.set(key,artwork);
+ }
+ return cache.get(key);
+}
+
+async function cityEngine(weather,options,date,fetcher){
  let cache=cityArtwork.get(fetcher);
  if(!cache){cache=new Map();cityArtwork.set(fetcher,cache);}
- for(const key of classic.cityBackgrounds(weather,scene)){
-   if(!cache.has(key)){
-     const artwork=(async()=>{
-       const response=await fetcher(assetBase+'city/backgrounds/'+classic.cityFiles[key],{signal:AbortSignal.timeout(10000)});
-       if(response.status===404)return null;
-       if(!response.ok)throw Error('City artwork unavailable.');
-       const data=new Uint8Array(await response.arrayBuffer());
-       if(!classic.isCityWebP(data))throw Error('Invalid City WebP.');
-       let binary='';
-       for(let i=0;i<data.length;i+=8192)binary+=String.fromCharCode(...data.subarray(i,i+8192));
-       return 'data:image/webp;base64,'+btoa(binary);
-     })().catch(()=>{cache.delete(key);return null;});
-     cache.set(key,artwork);
+ for(const key of classic.cityBackgrounds(weather,options.scene)){
+   const image=await loadCityArtwork(cache,key,'backgrounds/'+classic.cityFiles[key],'image/webp',classic.isCityWebP,fetcher);
+   if(!image)continue;
+   const assets={[key]:image};
+   if(key==='clear-night'&&weather.day===false&&weather.code===0&&options.scene!=='dust'){
+     const phase=classic.cityMoonPhase(classic.getAstronomy({...options,eclipse:'off'},date).phase);
+     const moonKey='moon-'+phase;
+     const file=classic.cityMoonFiles[moonKey];
+     if(file){
+       const moon=await loadCityArtwork(cache,moonKey,'celestial/'+file,'image/png',classic.isCityMoonPNG,fetcher);
+       if(moon)assets[moonKey]=moon;
+     }
    }
-   const image=await cache.get(key);
-   if(image)return createPreviewEngine({}, {[key]:image});
+   return createPreviewEngine({},assets);
  }
  return classic;
 }
@@ -62,6 +77,6 @@ export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,da
  const o=classic.parseOptions(url.searchParams);
  const enginePromise=o.style==='pixel'?pixelEngine(artworkFetcher):Promise.resolve(classic);
  const [baseEngine,result]=await Promise.all([enginePromise,weatherFor(o,fetcher).then(weather=>({weather,sample:false}),()=>({weather:sampleWeather(date),sample:true}))]);
- const engine=o.style==='city'?await cityEngine(result.weather,o.scene,artworkFetcher):baseEngine;
+ const engine=o.style==='city'?await cityEngine(result.weather,o,date,artworkFetcher):baseEngine;
  return {svg:engine.renderWeather(o,result.weather,date),sample:result.sample};
 }
