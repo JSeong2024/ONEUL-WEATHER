@@ -1,6 +1,6 @@
 import {localPreview} from './preview.js';
 import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast} from './service.js';
-import {language,t,matches,translatePage} from './i18n.js';
+import {language,t,matches,translatePage} from './i18n.js?v=2';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js';
 import {loadKoreanRegions,regionName,searchKoreanRegions,nearestKoreanRegion} from './regions.js';
 const el=id=>document.getElementById(id);
@@ -67,7 +67,7 @@ function updateMarker(point,zoom=false){
   marker.setLatLng([Math.max(-85,Math.min(85,point.lat)),point.lon]);
   if(zoom)map.setView(marker.getLatLng(),Math.max(map.getZoom(),9));
 }
-function selectLocation(point,name,context='',zoom=true){
+function selectLocation(point,name,context='',zoom=true,isDefault=false){
   locationEpoch++;
   const p=coordinates(point.lat,point.lon);
   selectedKr=point.region??null;
@@ -75,7 +75,7 @@ function selectLocation(point,name,context='',zoom=true){
   el('lat').value=p.lat;el('lon').value=p.lon;
   const label=displayName(selectedKr?regionName(selectedKr,nameMode()):name)||genericName();
   el('name').value=label;
-  defaultLocation=false;
+  defaultLocation=isDefault;
   renderSelection(label,context);
   updateMarker(p,zoom);invalidate();
   for(const button of el('places').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.point===coordinateLabel(p)));
@@ -167,7 +167,29 @@ el('location-search').addEventListener('submit',async event=>{
   }catch(error){if(request===controller&&!controller.signal.aborted)el('search-status').textContent=error.name==='TimeoutError'?t('Location search timed out. Try again.'):t(error.message);}
   finally{if(request===controller){request=null;el('search-button').removeAttribute('aria-busy');}}
 });
-for(const id of ['query','country','lang'])el(id).addEventListener('input',()=>{if(request){request.abort();request=null;el('search-button').removeAttribute('aria-busy');}results=[];el('results').hidden=true;el('search-status').textContent='';});
+function clearSearch(){
+  request?.abort();
+  request=null;
+  results=[];
+  el('places').replaceChildren();
+  el('results').hidden=true;
+  el('area').value='';
+  el('search-status').textContent='';
+  el('search-button').removeAttribute('aria-busy');
+}
+for(const id of ['query','country','lang'])el(id).addEventListener('input',clearSearch);
+
+const defaultPlaceName=()=>el('lang').value==='ko'?'청주시 서원구':el('name').defaultValue;
+el('reset-location').addEventListener('click',()=>{
+  clearSearch();
+  el('location-search').reset();
+  el('kr-province').value='';
+  updateDistricts();
+  el('kr-name-mode').value='standard';
+  const point=coordinates(el('lat').defaultValue,el('lon').defaultValue);
+  selectLocation(point,defaultPlaceName(),'',false,true);
+  if(map)map.setView(marker.getLatLng(),9);
+});
 el('area').addEventListener('input',renderResults);
 function loadLeaflet(){
   if(mapLoading)return mapLoading;
@@ -217,7 +239,7 @@ for(const input of document.querySelectorAll('input[name="sections"],input[name=
 for(const [id,group] of [['days','daily'],['hours','hourly']])el(id).addEventListener('change',()=>{document.querySelector('input[name="sections"][value="'+group+'"]').checked=el(id).value!=='0';});
 el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',style:'city',unit:'c',scene:'auto',eclipse:'auto',animated:'true',images:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});
 const initialLang=new URLSearchParams(location.search).get('lang');el('lang').value=['en','ko','ja'].includes(initialLang)?initialLang:language;
-if(el('lang').value==='ko')el('name').value='청주시 서원구';
+el('name').value=defaultPlaceName();
 renderSelection(el('name').value);
 syncControls();
 if(location.hash==='#design-title'||location.hash==='#location-title')requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView());
