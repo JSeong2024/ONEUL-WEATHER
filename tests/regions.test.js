@@ -63,7 +63,7 @@ test('release catalog contains all 3,839 original KMA rows',async()=>{
 test('README coordinate examples use only the public Seoul terminal location',async()=>{
  for(const path of ['../README.md','../docs/README.ko.md']){
   const content=await readFile(new URL(path,import.meta.url),'utf8');
-  const example='https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false';
+  const example='https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang='+ (path.includes('.ko.')?'ko':'en') +'&style=city&showName=false';
   assert.ok(content.includes(example));
   assert.doesNotMatch(content.replaceAll(example,''),/lat=-?\d|lon=-?\d|36\.625|127\.461|YOUR-WORKER\.example\.com/);
   assert.match(content,/region=4311200000/);

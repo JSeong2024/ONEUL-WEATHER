@@ -1,4 +1,4 @@
-import {localPreview} from './preview.js?v=9';
+import {localPreview} from './preview.js?v=10';
 import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast} from './service.js';
 import {language,t,matches,translatePage} from './i18n.js?v=5';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js?v=5';
@@ -32,6 +32,7 @@ const nameMode=()=>el('kr-name-mode').value;
 const genericName=()=>({en:'Selected region',ko:'선택한 지역',ja:'選択した地域'}[el('lang').value]||'Selected region');
 
 let results=[],request=null,map=null,marker=null,mapLoading=null,previewTimer=null,lastSource='',previewRevision=0,serviceRevision=0,previewObjectURL=null;
+let initialServiceCheck;
 let configured='';try{configured=endpointOrigin(publicEndpoint);}catch{console.warn('Invalid public service origin; using self-hosted mode.');}
 const endpoint=()=>configured||el('endpoint').value.trim();
 el('ui-lang').value=language;
@@ -250,6 +251,10 @@ if(location.hash==='#design-title'||location.hash==='#location-title')requestAni
 async function generate(){
   clearTimeout(previewTimer);
   const revision=++previewRevision;
+  if(initialServiceCheck){
+    await initialServiceCheck;
+    if(revision!==previewRevision)return;
+  }
   const values=designValues();
   updateEmbed();
   // A missing/invalid endpoint must not prevent local preview rendering.
@@ -270,7 +275,18 @@ async function generate(){
   try{
     if(configured&&src){
       const image=new Image();
-      const loaded=await new Promise(resolve=>{image.onload=()=>resolve(true);image.onerror=()=>resolve(false);image.src=src;});
+      const loaded=await new Promise(resolve=>{
+        const finish=ok=>{
+          clearTimeout(timeout);
+          image.onload=image.onerror=null;
+          if(!ok)image.removeAttribute('src');
+          resolve(ok);
+        };
+        const timeout=setTimeout(()=>finish(false),8000);
+        image.onload=()=>finish(true);
+        image.onerror=()=>finish(false);
+        image.src=src;
+      });
       if(revision!==previewRevision)return;
       if(loaded){const old=el('preview');image.id='preview';image.alt=old.alt;image.width=480;old.replaceWith(image);
       el('preview-stage').hidden=false;
@@ -290,7 +306,7 @@ async function generate(){
 el('settings').addEventListener('submit',event=>{event.preventDefault();generate();});
 el('format').addEventListener('change',()=>updateEmbed(lastSource));
 el('endpoint').addEventListener('input',()=>{regionCodes=false;imageToggle=false;twoDayForecast=false;serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});
-el('check-service').addEventListener('click',async()=>{
+async function refreshService(refreshPreview=true){
   const revision=++serviceRevision;el('check-service').disabled=true;el('service-status').textContent=t('Checking service…');
   try{
     const origin=widgetURL(endpoint(),{lat:0,lon:0}).origin;
@@ -301,12 +317,14 @@ el('check-service').addEventListener('click',async()=>{
       const visualSupport=supportsImageToggle(data.version);
       const forecastSupport=supportsTwoDayForecast(data.version);
       if(regionCodes!==supported||imageToggle!==visualSupport||twoDayForecast!==forecastSupport){
-        regionCodes=supported;imageToggle=visualSupport;twoDayForecast=forecastSupport;invalidate();
+        regionCodes=supported;imageToggle=visualSupport;twoDayForecast=forecastSupport;
+        if(refreshPreview)invalidate();
       }
     }
   }catch{if(revision===serviceRevision)el('service-status').textContent=t('Service unavailable');}
   finally{if(revision===serviceRevision)el('check-service').disabled=false;}
-});
+}
+el('check-service').addEventListener('click',()=>refreshService());
 async function copyEmbed(format){
   const source=lastSource;
   if(!source)return;
@@ -325,4 +343,5 @@ async function copyEmbed(format){
 }
 el('copy').addEventListener('click',()=>copyEmbed('markdown'));
 el('copy-format').addEventListener('click',()=>copyEmbed(el('format').value));
-generate();if(configured)el('check-service').click();
+if(configured)initialServiceCheck=refreshService(false).finally(()=>{initialServiceCheck=null;});
+generate();

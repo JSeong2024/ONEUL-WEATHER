@@ -83,7 +83,7 @@ test('City sky renders the sun and eight distinct lunar phases on clear scenes',
  for(const [i,name] of names.entries()){
    const svg=render(0,false,i/8);
    assert.ok(svg.includes('data-moon-phase="'+name+'"'));
-   assert.equal(svg.includes('id="city-moon-lit"'),i!==0);
+   assert.equal(svg.includes('id="city-moon-lit"'),i!==0&&i!==4);
  }
  assert.doesNotMatch(render(0,false,null),/data-city-celestial/);
  assert.doesNotMatch(render(3,true,0),/data-city-celestial/);
@@ -230,7 +230,8 @@ test('City uses the full-moon texture and varies the shadow within a single phas
  const weather={...sampleWeather(),code:0,day:false};
  const render=illumination=>engine.renderWeather(options,weather,new Date('2026-11-29T12:00:00Z'),{phase:.68,illumination,event:null});
  const first=render(.7),second=render(.71);
- assert.ok(first.includes(moon));
+ assert.equal(first.split(moon).length-1,1);
+ assert.equal((first.match(/href="#city-moon-disc"/g)??[]).length,2);
  assert.match(first,/data-moon-illumination="0.7000"/);
  assert.match(second,/data-moon-illumination="0.7100"/);
  const shape=svg=>svg.match(/id="city-moon-lit"><path d="([^"]+)/)[1];

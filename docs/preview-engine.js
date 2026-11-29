@@ -490,8 +490,10 @@ function citySky(weather, kind, phase, assets, illumination) {
     : `A${radius * Math.abs(curvature)} ${radius} 0 0 ${curvature > 0 ? 1 - limb : limb} 0 ${-radius}`;
   const disc = sprite ? `<image x="-18" y="-18" width="36" height="36" href="${sprite}"/>`
     : '<circle r="14" fill="#FFEFCA"/>';
-  const lit = fraction === 1 ? disc : `<g clip-path="url(#city-moon-lit)">${disc}</g>`;
-  return `${opening} transform="translate(92 53)"><defs><clipPath id="city-moon-lit"><path d="M0 ${-radius} A${radius} ${radius} 0 0 ${limb} 0 ${radius} ${terminator} Z"/></clipPath><filter id="city-moon-shadow" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".16"/><feFuncG type="linear" slope=".20"/><feFuncB type="linear" slope=".30"/></feComponentTransfer></filter></defs><g filter="url(#city-moon-shadow)">${disc}</g>${lit}</g>`;
+  const discRef = '<use href="#city-moon-disc"/>';
+  const lit = fraction === 1 ? disc : `<g clip-path="url(#city-moon-lit)">${discRef}</g>`;
+  if (fraction === 1) return `${opening} transform="translate(92 53)">${lit}</g>`;
+  return `${opening} transform="translate(92 53)"><defs><g id="city-moon-disc">${disc}</g><clipPath id="city-moon-lit"><path d="M0 ${-radius} A${radius} ${radius} 0 0 ${limb} 0 ${radius} ${terminator} Z"/></clipPath><filter id="city-moon-shadow" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".16"/><feFuncG type="linear" slope=".20"/><feFuncB type="linear" slope=".30"/></feComponentTransfer></filter></defs><g filter="url(#city-moon-shadow)">${discRef}</g>${lit}</g>`;
 }
 
 
