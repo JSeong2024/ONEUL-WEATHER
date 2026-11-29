@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>ONEUL WEATHER · Widget configurator</title>
-<link rel="stylesheet" href="style.css">
-<script type="module" src="app.js"></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script type="module" src="app.js?v=2"></script>
 </head>
 <body><main>
 <header class="page-header">
@@ -16,7 +16,10 @@
 </header>
 <div class="workspace">
   <section class="panel location-panel" aria-labelledby="location-title">
-    <h2 id="location-title">Location</h2>
+    <div class="location-heading">
+      <h2 id="location-title">Location</h2>
+      <button type="button" class="secondary reset-button" id="reset-location">Reset location</button>
+    </div>
     <form id="location-search" class="search-form">
       <label class="search-label">Place name<input id="query" type="search" maxlength="100" placeholder="Cheongju, 서울, Tokyo…" required></label>
       <button type="submit" id="search-button">Search</button>
@@ -107,5 +110,11 @@
     </section>
   </form>
 </div>
-<footer>Weather and location search: <a href="https://open-meteo.com/">Open-Meteo</a> · Location data: <a href="https://www.geonames.org/">GeoNames</a> · <a href="https://github.com/JSeong2024/ONEUL-WEATHER">ONEUL WEATHER</a></footer>
+<footer>
+  <p class="footer-links">
+    <span class="source-group"><span>Weather data</span> <a href="https://www.data.go.kr/data/15084084/openapi.do">KMA</a> · <a href="https://open-meteo.com/">Open-Meteo</a></span>
+    <span class="source-group"><span>Location data</span> <a href="https://www.geonames.org/">GeoNames</a></span>
+  </p>
+  <p class="footer-links"><span>© 2026 Jae Seong · <a href="https://github.com/JSeong2024/ONEUL-WEATHER">ONEUL</a></span><a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/LICENSE">MIT License</a></p>
+</footer>
 </main></body></html>

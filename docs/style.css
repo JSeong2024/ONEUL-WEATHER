@@ -29,8 +29,9 @@ a { color: inherit; text-underline-offset: .2em; }
 .workspace {
   display: grid;
   grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
-  grid-template-rows: max-content 1fr;
-  grid-template-areas: "location preview" "design preview";
+  grid-template-rows: max-content max-content minmax(0, 1fr);
+  grid-template-areas: "location preview" "design preview" ". preview";
+  /* Only the last row absorbs any extra height from the preview. */
   gap: 16px;
   align-items: start;
 }
@@ -39,7 +40,8 @@ a { color: inherit; text-underline-offset: .2em; }
 .design-panel { grid-area: design; }
 .preview-panel { grid-area: preview; position: sticky; top: 16px; }
 .location-panel, .preview-panel, .design-panel > section { display: grid; gap: 12px; }
-.preview-selection { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.location-heading, .preview-selection { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
+.preview-selection { padding-block: 2px; }
 .selection { min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
 .selection span, .selection small { color: var(--muted); font-size: .79rem; }
 .selection strong { line-height: 1.25; font-size: 1rem; }
@@ -70,7 +72,7 @@ button { min-height: 42px; border-color: transparent; background: var(--accent);
 button:disabled { opacity: .5; cursor: default; }
 button:enabled:hover { filter: brightness(1.08); }
 .secondary { border-color: var(--line); background: var(--panel); color: var(--fg); }
-.reset-button { justify-self: start; min-height: 36px; padding: 6px 10px; font-size: .84rem; }
+.reset-button { justify-self: start; min-height: 40px; padding: 6px 10px; font-size: .84rem; }
 textarea { resize: vertical; font-family: monospace; font-size: .82rem; }
 
 .disclosure { min-width: 0; border: 1px solid var(--line); border-radius: 9px; }
@@ -93,7 +95,10 @@ fieldset:disabled { opacity: .55; }
 #map { height: 275px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); color: #182435; }
 #map .leaflet-control-attribution { font-size: 10px; }
 #map .leaflet-container a { color: #155eaa; }
-footer { margin-top: 20px; }
+footer { display: grid; gap: 8px; margin-top: 22px; padding: 14px 0 0; border-top: 1px solid var(--line); }
+.footer-links { display: flex; flex-wrap: wrap; column-gap: 16px; row-gap: 6px; }
+.source-group { display: inline-flex; flex-wrap: wrap; gap: 0 5px; }
+.source-group > span { font-weight: 600; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 @media (max-width: 760px) {
