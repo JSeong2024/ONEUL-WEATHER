@@ -29,7 +29,7 @@ test('limiter failures do not bypass provider protection',async()=>{
 test('health is a liveness endpoint with cross-origin access',async()=>{
   const r=await handle(new Request('https://example.test/health'),null,{limiter:deny,cache:null});
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),'*');
-  assert.deepEqual(await r.json(),{status:'ok',version:'0.6.1',rateLimit:true});
+  assert.deepEqual(await r.json(),{status:'ok',version:'0.6.2',rateLimit:true});
   const tooLong=await handle(request('name='+'a'.repeat(2049)),null,{cache:null});
   assert.equal(tooLong.status,414);
 });
@@ -38,6 +38,6 @@ test('public endpoint and embed helpers',async()=>{
   for(const x of ['http://example.com','https://example.com/path','https://user:pass@example.com','https://example.com/?key=secret'])assert.throws(()=>endpointOrigin(x));
   assert.equal(embedCode('https://example.test/weather.svg?lat=0&lon=0'),'![Weather](https://example.test/weather.svg?lat=0&lon=0)');
   assert.match(embedCode('https://example.test/weather.svg?lat=0&lon=0','html'),/lat=0&amp;lon=0/);
-  assert.deepEqual(await checkService('https://example.test',async url=>{assert.equal(url.pathname,'/health');return Response.json({status:'ok',version:'0.6.1',rateLimit:true});}),{version:'0.6.1',rateLimit:true});
+  assert.deepEqual(await checkService('https://example.test',async url=>{assert.equal(url.pathname,'/health');return Response.json({status:'ok',version:'0.6.2',rateLimit:true});}),{version:'0.6.2',rateLimit:true});
   await assert.rejects(checkService('https://example.test',async()=>new Response('',{status:503})));
 });

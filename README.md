@@ -9,7 +9,7 @@ The widget displays current weather conditions and forecasts for a specified loc
 
 ## Scheduled weather updates
 
-The repository includes the **Update weather** workflow. After merging the release into `main`, open the Actions tab, select **Update weather**, and run the workflow if the initial push-triggered run has not completed. The workflow retrieves weather data and updates both styles in English and Korean every 30 minutes. It requires permission to commit the generated images to `main`; branch protection or organization policies may prevent this.
+The repository includes the **Update weather** workflow. After merging the release into `main`, open the Actions tab, select **Update weather**, and run the workflow if the initial push-triggered run has not completed. The workflow retrieves weather data and updates both styles in English and Korean every 15 minutes (at minute 7, 22, 37 and 52). GitHub Actions may delay or skip scheduled runs. It requires permission to commit the generated images to `main`; branch protection or organization policies may prevent this.
 
 To change the location of these repository images, edit `scripts/refresh.js`. The default location is Seowon-gu, Cheongju, using reference coordinates 36.625, 127.461. These images can be embedded without a Worker deployment. A Worker is needed for arbitrary URL-based location settings.
 
@@ -148,7 +148,7 @@ The five transparent PNG sheets under `assets/pixel/eclipse/` contain 27 sprites
 
 To disable eclipse detection, set `eclipse=off`. To preview the artwork independently of actual events, append `&style=pixel&eclipse=solar-total` or choose one of the following modes: `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`. Preview scenes are explicitly labeled; weather metrics remain unchanged. Diamond-ring effects are preview-only.
 
-The scheduled README update remains every 30 minutes; brief eclipse phases may be missed, and image caching can introduce delays. This widget is not an observing guide or a real-time eclipse alert. Never look directly at the Sun without appropriate solar viewing protection.
+The scheduled README update is requested every 15 minutes; brief eclipse phases may be missed, and image caching can introduce delays. This widget is not an observing guide or a real-time eclipse alert. Never look directly at the Sun without appropriate solar viewing protection.
 
 ## Data and caching
 
@@ -156,14 +156,14 @@ The widget displays current temperature and apparent temperature to one decimal 
 
 Weather responses are cached for up to 10 minutes per coordinate at a Workers cache location. Weather and air-quality requests run concurrently. If air quality is unavailable, weather remains visible and the cache lifetime is shortened to one minute. SVG responses normally advertise a five-minute cache lifetime; active eclipses and unavailable air quality use one minute. Conditional requests with a matching ETag receive HTTP 304 without an image body. GitHub's image proxy and weather model update schedules can introduce additional delays. Updates are not guaranteed at fixed intervals.
 
-The service uses modeled weather data rather than measurements from individual buildings or streets. The weather icon or landscape uses CSS animation. Set `animated=false` to disable it; reduced-motion preferences are also respected. Animation support depends on the image viewer. Scheduled runs and image caches can delay updates; a failed weather request leaves the last successful image in place. The public Open-Meteo API is subject to its [terms and usage limits](https://open-meteo.com/en/terms); review them before making an endpoint publicly available. Configure appropriate Cloudflare rate limits for public deployments.
+The service uses modeled weather data rather than measurements from individual buildings or streets. The weather icon or landscape uses CSS animation. Set `animated=false` to disable it; reduced-motion preferences are also respected. Animation support depends on the image viewer. Scheduled runs and image caches can delay updates; transient weather failures are retried up to twice. After a successful refresh, the repository saves one normalized weather snapshot in `docs/live/weather-data.json`, scoped to the configured coordinates. If retrieval subsequently fails, the previous data is rendered with its original model time and a warning. Responses that regress to an older model time are not accepted. If no valid snapshot exists, a failed refresh preserves the previous images and fails the job. Scheduled images show the model time and image generation time separately. Data at least 45 minutes old at generation is marked as delayed. An SVG cannot change its own status if no scheduled run occurs. The public Open-Meteo API is subject to its [terms and usage limits](https://open-meteo.com/en/terms); review them before making an endpoint publicly available. Configure appropriate Cloudflare rate limits for public deployments.
 
 ## Verification
 
 Run `npm run build:preview` after changing the shared rendering modules. CI checks that the committed browser renderer is up to date.
 
 
-GitHub Actions validates all 28 PNG files, prepares the embedded assets once per job, and runs the regression suite before publishing. The refresh script reuses the astronomy calculation for both language variants and skips unchanged files. Run `npm run verify:assets` and `node --test` to reproduce the checks after installing dependencies.
+The Tests workflow validates all 28 PNG files, checks the generated browser renderer, and runs the regression suite. Scheduled image refreshes validate and prepare the assets without rerunning the full regression suite. The refresh script reuses the astronomy calculation for both language variants and skips unchanged files. Run `npm run verify:assets` and `node --test` to reproduce the checks after installing dependencies.
 
 ## License
 

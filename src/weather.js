@@ -6,7 +6,7 @@ const localDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value
 const clock=value=>localTime(value)?value.slice(11):'—';
 async function fetchJSON(url,fetcher,timeout){
   const response=await fetcher(url,{signal:AbortSignal.timeout(timeout),headers:{accept:'application/json'}});
-  if(!response.ok)throw new Error('Weather provider unavailable');
+  if(!response.ok){const error=new Error('Weather provider unavailable (HTTP '+response.status+')');error.status=response.status;throw error;}
   return response.json();
 }
 async function getAir(params,fetcher){

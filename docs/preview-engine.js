@@ -79,7 +79,7 @@ const localDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value
 const clock=value=>localTime(value)?value.slice(11):'—';
 async function fetchJSON(url,fetcher,timeout){
   const response=await fetcher(url,{signal:AbortSignal.timeout(timeout),headers:{accept:'application/json'}});
-  if(!response.ok)throw new Error('Weather provider unavailable');
+  if(!response.ok){const error=new Error('Weather provider unavailable (HTTP '+response.status+')');error.status=response.status;throw error;}
   return response.json();
 }
 async function getAir(params,fetcher){
@@ -359,7 +359,7 @@ function frame(o,body,title,height=248){
   const motion=o.animated?(o.style==='pixel'?pixelCss:motionCss)+(disabled?disabled+'{animation:none!important}':''):'';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}" role="img" aria-labelledby="title"><title id="title">${escapeXml(title)}</title><style>text{font-family:Arial,'Noto Sans CJK KR','Noto Sans CJK JP',sans-serif}${css(p)}${o.theme==='auto'?`@media(prefers-color-scheme:dark){${css(dark)}}`:''}${motion}</style><defs><clipPath id="precip-clip"><rect x="8" y="43" width="48" height="23"/></clipPath>${o.style==='pixel'&&hasSprites?spriteDefs(body,'icon'):''}</defs><rect class="bg" x=".5" y=".5" width="479" height="${height-1}" rx="12"/>${body}</svg>`;
 }
-function renderWeather(o,w,renderTime=new Date(),astronomy=null){
+function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   const weatherIcon=(...args)=>o.style==='pixel'&&hasSprites?pixelIcon(args[0],args[1]):icon(...args);
   const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
   const title=`${o.name}: ${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}, ${label(w.code)}`;
@@ -394,7 +394,16 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null){
     y+=110+Math.max(0,Math.ceil(hours.length/6)-1)*74;
   }
   body+=line()+'<text x="20" y="'+(y+18)+'" font-size="9" class="muted">Open-Meteo · CAMS ENSEMBLE</text><text x="460" y="'+(y+18)+'" text-anchor="end" font-size="10" class="muted">'+l.updated+': '+escapeXml(w.time.replace('T',' '))+'</text><text x="460" y="'+(y+31)+'" text-anchor="end" font-size="9" class="muted">'+escapeXml(short(w.timezone,40))+'</text>';
-  const height=y+38;
+  let height=y+38;
+  if(metadata){
+    const statusLabels={en:['Image generated','Update delayed','Last known weather · provider unavailable'],ko:['이미지 생성 시각','갱신 지연','이전 기상 데이터 · API 연결 실패'],ja:['画像生成時刻','更新遅延','前回の気象データ・API 接続失敗']}[o.lang];
+    body+='<text x="460" y="'+(y+44)+'" text-anchor="end" font-size="10" class="muted">'+statusLabels[0]+': '+escapeXml(metadata.generatedAt)+'</text>';
+    height+=14;
+    if(metadata.stale){
+      body+='<rect x="20" y="'+(y+53)+'" width="440" height="21" rx="4" fill="#FFF0CF"/><text x="240" y="'+(y+67)+'" text-anchor="middle" font-size="11" font-weight="600" style="fill:#805400">'+statusLabels[metadata.fallback?2:1]+'</text>';
+      height+=28;
+    }
+  }
   if(o.style==='pixel'){
     const astro=astronomy??getAstronomy(o,renderTime);
     const event=astro.event;
