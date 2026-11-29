@@ -335,18 +335,8 @@ function cityBackgrounds(weather, kind, scene) {
 const moonNames = ['new','waxing-crescent','first-quarter','waxing-gibbous','full','waning-gibbous','last-quarter','waning-crescent'];
 
 const cityMoonFiles = Object.freeze(Object.fromEntries(
-  moonNames.slice(1).map(name => ['moon-' + name, name + '.png'])
+  moonNames.slice(1).map(name => ['moon-' + name, name + '.webp'])
 ));
-
-function isCityMoonPNG(bytes) {
-  if (bytes.length < 33 || bytes.length > 2_000_000) return false;
-  const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const size = header.getUint32(16);
-  return header.getUint32(0) === 0x89504e47 && header.getUint32(4) === 0x0d0a1a0a &&
-    header.getUint32(8) === 13 && header.getUint32(12) === 0x49484452 &&
-    size >= 64 && size <= 2048 && size === header.getUint32(20) &&
-    (bytes[25] === 4 || bytes[25] === 6);
-}
 
 function cityMoonPhase(phase) {
   return Number.isFinite(phase)
@@ -387,7 +377,7 @@ function renderCityScene(weather, kind, scene, assets, phase) {
   return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${sky}</svg>`;
 }
 
-return {cityFiles,isCityWebP,cityBackgrounds,cityMoonFiles,isCityMoonPNG,cityMoonPhase,renderCityScene};
+return {cityFiles,isCityWebP,cityBackgrounds,cityMoonFiles,cityMoonPhase,renderCityScene};
 })();
 const render=(()=>{
 const {getAstronomy}=astro;
@@ -527,5 +517,5 @@ function renderError(o){const message=labels[o.lang].error;return frame({...o,an
 
 return {escapeXml,condition,renderWeather,renderError};
 })();
-return {parseOptions:options.parseOptions,getWeather:weather.getWeather,renderWeather:render.renderWeather,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityMoonFiles:city.cityMoonFiles,isCityMoonPNG:city.isCityMoonPNG,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,cityBackgrounds:(w,scene)=>city.cityBackgrounds(w,render.condition(w.code),scene)};
+return {parseOptions:options.parseOptions,getWeather:weather.getWeather,renderWeather:render.renderWeather,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,cityBackgrounds:(w,scene)=>city.cityBackgrounds(w,render.condition(w.code),scene)};
 }

@@ -50,7 +50,7 @@ async function cityEngine(weather,options,date,fetcher){
      const moonKey='moon-'+phase;
      const file=classic.cityMoonFiles[moonKey];
      if(file){
-       const moon=await loadCityArtwork(cache,moonKey,'celestial/'+file,'image/png',classic.isCityMoonPNG,fetcher);
+       const moon=await loadCityArtwork(cache,moonKey,'celestial/'+file,'image/webp',classic.isCityWebP,fetcher);
        if(moon)assets[moonKey]=moon;
      }
    }

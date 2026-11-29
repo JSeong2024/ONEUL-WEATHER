@@ -35,18 +35,8 @@ export function cityBackgrounds(weather, kind, scene) {
 const moonNames = ['new','waxing-crescent','first-quarter','waxing-gibbous','full','waning-gibbous','last-quarter','waning-crescent'];
 
 export const cityMoonFiles = Object.freeze(Object.fromEntries(
-  moonNames.slice(1).map(name => ['moon-' + name, name + '.png'])
+  moonNames.slice(1).map(name => ['moon-' + name, name + '.webp'])
 ));
-
-export function isCityMoonPNG(bytes) {
-  if (bytes.length < 33 || bytes.length > 2_000_000) return false;
-  const header = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const size = header.getUint32(16);
-  return header.getUint32(0) === 0x89504e47 && header.getUint32(4) === 0x0d0a1a0a &&
-    header.getUint32(8) === 13 && header.getUint32(12) === 0x49484452 &&
-    size >= 64 && size <= 2048 && size === header.getUint32(20) &&
-    (bytes[25] === 4 || bytes[25] === 6);
-}
 
 export function cityMoonPhase(phase) {
   return Number.isFinite(phase)
