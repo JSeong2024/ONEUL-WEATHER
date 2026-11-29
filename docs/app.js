@@ -8,7 +8,14 @@ const checkValues=name=>[...document.querySelectorAll('input[name="'+name+'"]:ch
 const setChecks=(name,values)=>{for(const input of document.querySelectorAll('input[name="'+name+'"]'))input.checked=values.includes(input.value);};
 const presets={compact:[0,0,['details']],standard:[3,6,['details','daily','metrics','hourly']],extended:[7,24,['details','daily','metrics','hourly']]};
 function applyPreset(){const [days,hours,sections]=presets[el('layout').value];el('days').value=String(days);el('hours').value=String(hours);setChecks('sections',sections);}
-function syncControls(){el('custom-colors').hidden=el('theme').value!=='custom';el('motion-controls').disabled=el('animated').value!=='true';}
+function syncControls(){
+  const style=el('style').value;
+  el('custom-colors').hidden=el('theme').value!=='custom';
+  el('eclipse').disabled=style!=='pixel';
+  el('scene').disabled=style==='classic';
+  el('animated').disabled=style==='city';
+  el('motion-controls').disabled=style==='city'||el('animated').value!=='true';
+}
 function designValues(){return {...Object.fromEntries(fields.map(key=>[key,el(key).value])),sections:checkValues('sections'),motion:checkValues('motion')};}
 let results=[],request=null,map=null,marker=null,mapLoading=null,selectionRevision=0,previewTimer=null,lastSource='',previewRevision=0,serviceRevision=0,previewObjectURL=null;
 let configured='';try{configured=endpointOrigin(publicEndpoint);}catch{console.warn('Invalid public service origin; using self-hosted mode.');}
@@ -111,7 +118,7 @@ for(const id of ['lat','lon'])el(id).addEventListener('change',()=>{
 });
 for(const id of [...fields,'endpoint'])el(id).addEventListener('input',invalidate);
 el('layout').addEventListener('change',()=>{applyPreset();invalidate();});
-for(const id of ['theme','animated'])el(id).addEventListener('change',syncControls);
+for(const id of ['theme','animated','style'])el(id).addEventListener('change',syncControls);
 for(const input of document.querySelectorAll('input[name="sections"],input[name="motion"]'))input.addEventListener('change',invalidate);
 for(const [id,group] of [['days','daily'],['hours','hourly']])el(id).addEventListener('change',()=>{document.querySelector('input[name="sections"][value="'+group+'"]').checked=el(id).value!=='0';});
 el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',style:'pixel',unit:'c',scene:'auto',eclipse:'auto',animated:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});

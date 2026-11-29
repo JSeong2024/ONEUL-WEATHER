@@ -9,7 +9,7 @@ The widget displays current weather conditions and forecasts for a specified loc
 
 ## Scheduled weather updates
 
-The repository includes the **Update weather** workflow. After merging the release into `main`, open the Actions tab, select **Update weather**, and run the workflow if the initial push-triggered run has not completed. The workflow retrieves weather data and updates both styles in English and Korean every 15 minutes (at minute 7, 22, 37 and 52). GitHub Actions may delay or skip scheduled runs. It requires permission to commit the generated images to `main`; branch protection or organization policies may prevent this.
+The repository includes the **Update weather** workflow. After merging the release into `main`, open the Actions tab, select **Update weather**, and run the workflow if the initial push-triggered run has not completed. The workflow retrieves weather data and updates all three styles in English and Korean every 15 minutes (at minute 7, 22, 37 and 52). GitHub Actions may delay or skip scheduled runs. It requires permission to commit the generated images to `main`; branch protection or organization policies may prevent this.
 
 To change the location of these repository images, edit `scripts/refresh.js`. The default location is Seowon-gu, Cheongju, using reference coordinates 36.625, 127.461. These images can be embedded without a Worker deployment. A Worker is needed for arbitrary URL-based location settings.
 
@@ -85,7 +85,7 @@ Endpoint: `GET /weather.svg`
 | `unit` | No | `c`, `f` | `c` |
 | `theme` | No | `light`, `dark`, `auto`, `custom` | `auto` |
 | `animated` | No | `true`, `false` | `true` |
-| `style` | No | `classic`, `pixel` | `classic` |
+| `style` | No | `classic`, `pixel`, `city` | `classic` |
 | `scene` | No | `auto`, `dust` (Pixel visual preview only) | `auto` |
 | `eclipse` | No | `auto`, `off`, or an eclipse preview mode (Pixel only) | `auto` |
 
@@ -118,6 +118,15 @@ Compact displays current conditions, Standard retains the existing 3-day / 6-hou
 Explicit options override layout defaults. Motion controls disable movement while retaining static weather elements. Source attribution and model time remain visible. The README links open the configurator after GitHub Pages is published.
 
 ## Widget styles
+
+### City (2D)
+
+Choose **City (2D)** in the widget configurator, or set `style=city` on a deployed Worker. GitHub Actions also generates `docs/live/weather.city.svg` and `docs/live/weather.city.ko.svg` for the repository's configured location, with no Worker required.
+
+Extract the ten PNG files from `ONEUL_WEATHER_2D_City_10.zip` directly into `assets/city/backgrounds/`, keeping their filenames. Add the original clear-day reference as `00_clear-day.png` in the same directory. Run `npm run verify:assets` to validate the files before merging. The scheduled widget embeds only the selected background, converted to an 880 px-wide WebP for a 440 px scene. Missing files fall back to the available overcast or clear background for the same time of day, or to the weather card if none is available.
+
+The City scene is static. Partly cloudy nights reuse the overcast-night artwork, and fog uses one image for both times of day. Use `scene=dust` to preview the dust background.
+
 
 - **Classic:** Current conditions and forecasts with animated weather icons.
 - **Pixel:** The same weather information with an animated pixel-art landscape. The scene changes with weather conditions and local day/night status. Precipitation density varies with the modeled amount.

@@ -23,6 +23,7 @@
     "wrangler": "^4.36.0"
   },
   "dependencies": {
-    "astronomy-engine": "2.1.19"
+    "astronomy-engine": "2.1.19",
+    "sharp": "0.34.5"
   }
 }
