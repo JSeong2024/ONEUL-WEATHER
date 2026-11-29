@@ -12,9 +12,9 @@
 
 ## 빠른 시작
 
-**서울시 서초구 예시**는 아래 코드 중 하나를 복사해 README에 붙여넣으면 됩니다. 위젯을 클릭하면 ONEUL WEATHER 저장소가 열립니다.
+**서울시 서초구 날씨**를 표시하려면 아래 코드 중 하나를 복사해 README에 붙여 넣으세요. 위젯을 클릭하면 ONEUL WEATHER 저장소가 열립니다.
 
-**다른 지역**은 [위젯 설정 페이지](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)에서 지역과 디자인을 선택하고 Markdown 또는 HTML을 복사합니다.
+**다른 지역의 날씨**를 표시하려면 [위젯 설정 페이지](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)에서 지역과 디자인을 선택한 뒤 Markdown 또는 HTML을 복사하세요.
 
 ### Markdown
 
@@ -34,7 +34,7 @@
 
 ## GitHub 프로필에 위젯 넣기
 
-위의 Markdown 또는 중앙 정렬 HTML을 복사합니다. 다른 지역의 날씨를 표시하려면 위젯 설정 페이지에서 해당 지역의 코드를 복사합니다.
+빠른 시작 예시나 위젯 설정 페이지에서 코드를 복사한 뒤, 프로필 유형에 맞는 절차를 따르세요.
 
 <details>
 <summary>개인 프로필에 넣기</summary>
@@ -51,7 +51,7 @@
 <details>
 <summary>조직 프로필에 넣기</summary>
 
-1. **New repository**를 엽니다. **Owner**에서 조직을 선택하고 이름을 점까지 포함한 `.github`로 입력한 뒤 **Public**으로 만듭니다. 예를 들어 조직명이 `weather-team`이면 `weather-team/.github`입니다. 이미 공개 `.github` 저장소가 있다면 그 저장소를 엽니다.
+1. **New repository**를 엽니다. **Owner**에서 조직을 선택하고 저장소 이름에 `.github`를 입력하고 공개 범위를 **Public**으로 설정합니다. 예를 들어 조직명이 `weather-team`이면 `weather-team/.github`입니다. 이미 공개 `.github` 저장소가 있다면 그 저장소를 엽니다.
 2. 저장소에서 **Add file → Create new file**을 선택하고, 파일 이름 칸에 `profile/README.md`를 입력합니다. 슬래시까지 입력하면 `profile` 폴더 안에 파일이 만들어집니다. 파일이 이미 있으면 기존 파일을 편집합니다.
 3. 위젯 코드를 붙여넣고 기본 브랜치에 커밋합니다.
 4. 조직 프로필의 **Overview** 탭에서 위젯을 확인합니다.
@@ -85,7 +85,7 @@
 </table>
 
 - **지역** — 지명 검색, 국내 행정구역 선택, 지도 선택, 좌표 입력을 지원합니다.
-- **레이아웃** — Compact는 현재 날씨만, Standard는 오늘·내일과 6시간 예보를 표시합니다. Extended는 시간별 예보를 24시간까지 표시합니다.
+- **레이아웃** — Compact는 현재 날씨만, Standard는 오늘과 내일의 예보에 더해 앞으로 6시간의 시간별 예보를 표시합니다. Extended는 시간별 예보를 최대 24시간까지 표시합니다.
 - **디자인** — 한국어·영어·일본어, 섭씨·화씨, 테마를 선택할 수 있습니다. 장식 이미지와 애니메이션도 끌 수 있습니다.
 
 ## 참고
@@ -97,7 +97,7 @@
 
 [서울고속버스터미널 인근 위젯 열기](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false)
 
-다른 지역은 주소에서 `lat`(위도)와 `lon`(경도)을 함께 바꿉니다. 이 예시는 한국어 City 위젯입니다. `showName=false`는 화면에서 지역명을 숨기며, 조회 좌표는 주소에 남습니다.
+다른 지역을 보려면 주소의 `lat`(위도)와 `lon`(경도)을 함께 바꾸세요. 이 예시는 한국어 City 위젯입니다. `showName=false`는 화면에서 지역명을 숨기며, 조회 좌표는 주소에 남습니다.
 
 ```text
 https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false
@@ -105,7 +105,7 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
 
 ### 매개변수
 
-`GET /weather.svg`에 `region` 또는 `lat`와 `lon`을 지정합니다. 여러 값은 쉼표로 구분하며 `#2763B8` 같은 색상 코드는 `%232763B8`로 인코딩합니다.
+`GET /weather.svg` 요청에는 `region`을 지정하거나 `lat`와 `lon`을 함께 지정하세요. 여러 값은 쉼표로 구분합니다. HEX 색상의 `#`은 `%23`으로 인코딩합니다. 예를 들어 `#2763B8`은 `%232763B8`로 입력합니다.
 
 <table align="center">
   <thead>
@@ -215,11 +215,11 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
 <details>
 <summary>City 배경과 천문 현상</summary>
 
-맑은 날에는 현지 일출 30분 전부터 새벽 배경을, 일몰부터 30분간 황혼 배경을 표시합니다. 구름 이미지는 낮과 밤에 맞춰 바뀝니다. 태양과 달은 현지 일출·일몰을 기준으로 움직이며 달의 그림자는 렌더링 시각의 조명률에 따라 바뀝니다. 맑은 밤에는 별이 반짝이고, 등록된 유성우 극대 전후 24시간에는 유성이 나타날 수 있습니다.
+맑은 날에는 현지 일출 전 30분 동안 새벽 배경을, 일몰 후 30분 동안 황혼 배경을 표시합니다. 구름 이미지는 낮과 밤에 맞춰 바뀝니다. 태양과 달은 현지 일출·일몰 시각에 맞춰 움직입니다. 달의 그림자에는 이미지를 생성하는 시점에 달 표면이 얼마나 밝게 보이는지가 반영됩니다. 맑은 밤에는 별이 반짝이고, 등록된 유성우의 활동이 가장 활발한 시점을 기준으로 앞뒤 24시간 동안 유성이 나타날 수 있습니다.
 
-[Astronomy Engine](https://github.com/cosinekitty/astronomy)으로 지역별 일식·월식 관측 가능 여부를 계산합니다. 기상 조건에 따라 식 이미지가 가려질 수 있습니다. 설정 페이지에서 일식·월식을 미리 보거나 `&style=city&eclipse=solar-total`을 추가할 수 있습니다. 수동 미리보기에서는 천체 위치가 고정됩니다.
+[Astronomy Engine](https://github.com/cosinekitty/astronomy)으로 지역별 일식·월식 관측 가능 여부를 계산합니다. 구름 등 기상 효과가 일식·월식을 가릴 수 있습니다. 설정 페이지에서 일식·월식을 미리 볼 수 있습니다. 주소에 `&style=city&eclipse=solar-total`을 추가하면 개기일식을 미리 볼 수 있습니다. 수동 미리보기에서는 태양이나 달의 위치가 고정됩니다.
 
-미리보기 모드 `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`.
+지원하는 미리보기 모드는 `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`입니다.
 
 <table align="center">
   <thead>
@@ -258,9 +258,9 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
 <details>
 <summary>기상 데이터, 갱신 시각 및 위치 정보</summary>
 
-- **기상청** — 연동이 설정된 국내 지역에서 이용 가능한 실황과 예보를 사용합니다. 오늘의 최고 또는 최저 예보가 빠져 있으면 최대 24시간 전까지 기상청 발표분을 조회한 뒤 Open-Meteo로 보완합니다. 체감온도는 같은 관측의 기온·습도·풍속이 있을 때 계산합니다.
-- **Open-Meteo와 CAMS** — 부족한 기상 값과 대기질을 제공하며, 내일 날씨 아이콘과 자외선지수, 일출·일몰에는 Open-Meteo를 사용합니다.
-- **갱신 시각** — 위젯에 관측 또는 모델 시각을 표시합니다. GitHub 이미지 캐시나 예약 실행 지연으로 실제 표시가 늦어질 수 있습니다. 자동 갱신 SVG에는 이미지 생성 시각이 표시되며, 오래된 데이터에는 안내가 붙습니다.
+- **기상청** — 기상청 연동을 설정하면 지원하는 국내 지역의 실황과 예보를 우선 사용합니다. 오늘의 최고 또는 최저 예보가 빠져 있으면 최대 24시간 전까지 기상청이 발표한 예보를 확인하고, 그래도 값이 없으면 Open-Meteo로 보완합니다. 체감온도는 같은 관측의 기온·습도·풍속이 있을 때 계산합니다.
+- **Open-Meteo와 CAMS** — Open-Meteo는 누락된 기상 데이터를 보완하고 내일 날씨 아이콘에 필요한 정보, 자외선지수, 일출·일몰 시각을 제공합니다. 대기질 정보는 Open-Meteo를 통해 CAMS에서 가져옵니다.
+- **갱신 시각** — 위젯에 관측 또는 모델 시각을 표시합니다. GitHub 이미지 캐시나 예약 실행 지연으로 최신 데이터가 위젯에 늦게 표시될 수 있습니다. 자동 갱신 SVG에는 이미지 생성 시각이 표시되며, 오래된 데이터에는 안내가 붙습니다.
 - **위치 정보** — 설정 페이지는 직접 선택한 지역을 사용합니다. 검색어와 좌표는 관련 데이터 제공처로 전송되며, 지도를 열면 지도 타일을 불러옵니다. 공개 위젯 URL에는 행정구역코드 또는 좌표가 포함됩니다.
 
 </details>
@@ -287,7 +287,7 @@ Wrangler가 출력한 HTTPS 주소에서 `/health` 응답을 확인하고 위젯
 
 ### 기상청 API 연결
 
-[기상청 단기예보 조회서비스](https://www.data.go.kr/data/15084084/openapi.do)의 일반 인증키(Decoding)를 Worker 비밀값으로 등록합니다.
+[기상청 단기예보 조회서비스](https://www.data.go.kr/data/15084084/openapi.do)의 일반 인증키(Decoding)를 Worker의 시크릿으로 등록합니다.
 
 ```sh
 npx wrangler secret put KMA_SERVICE_KEY
@@ -297,7 +297,11 @@ npx wrangler secret put KMA_SERVICE_KEY
 
 ### 저장소 위젯 자동 갱신
 
-[Update weather](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/weather.yml)에서 실행 기록을 확인하거나 **Run workflow**로 수동 갱신합니다. GitHub Actions는 15분 간격으로 City·Classic의 한국어·영어 SVG 갱신을 예약하고 결과를 `main`에 커밋합니다. 예약 실행은 지연될 수 있으며, 작업에 `main` 쓰기 권한이 필요합니다. 기본 지역은 [`scripts/refresh.js`](../scripts/refresh.js)에서 좌표와 표시 이름을 변경합니다.
+GitHub Actions는 15분마다 City와 Classic 위젯의 한국어·영어 SVG를 갱신하도록 예약되어 있습니다. 예약 실행은 지연될 수 있으며, 갱신한 SVG를 `main`에 커밋하려면 워크플로에 쓰기 권한이 필요합니다.
+
+[Update weather](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/weather.yml)에서 실행 기록을 확인할 수 있습니다. 바로 갱신하려면 `main` 브랜치에서 **Run workflow**를 실행하세요.
+
+기본 지역을 바꾸려면 [`scripts/refresh.js`](../scripts/refresh.js)에서 좌표와 표시 이름을 수정하세요.
 
 ### 변경 사항 검증
 
