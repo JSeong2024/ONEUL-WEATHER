@@ -69,3 +69,22 @@ test('City renders the weather card when its artwork is unavailable',async()=>{
  assert.match(svg,/18\.0°C/);
  assert.doesNotMatch(svg,/data-style="city"|<image/);
 });
+
+test('City sky renders the sun and eight distinct lunar phases on clear scenes',()=>{
+ const png='data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=';
+ const engine=createPreviewEngine({},Object.fromEntries(['clear-day','clear-night','overcast-day','dust','partly-cloudy-day'].map(key=>[key,png])));
+ const options=engine.parseOptions(new URLSearchParams('lat=0&lon=0&style=city&animated=false'));
+ const weather=sampleWeather();
+ const names=['new','waxing-crescent','first-quarter','waxing-gibbous','full','waning-gibbous','last-quarter','waning-crescent'];
+ const render=(code,day,phase,scene='auto')=>engine.renderWeather({...options,scene},{...weather,code,day},new Date('2026-11-29T00:00:00Z'),{phase,event:null});
+ assert.match(render(0,true,0),/data-city-celestial="sun"/);
+ assert.match(render(2,true,0),/data-city-celestial="sun"/);
+ for(const [i,name] of names.entries()){
+   const svg=render(0,false,i/8);
+   assert.ok(svg.includes('data-moon-phase="'+name+'"'));
+   assert.equal(svg.includes('id="city-moon-lit"'),i!==0);
+ }
+ assert.doesNotMatch(render(0,false,null),/data-city-celestial/);
+ assert.doesNotMatch(render(3,true,0),/data-city-celestial/);
+ assert.doesNotMatch(render(0,true,0,'dust'),/data-city-celestial/);
+});

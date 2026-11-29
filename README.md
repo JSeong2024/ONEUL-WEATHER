@@ -1,11 +1,33 @@
-<h1 align="center">ONEUL WEATHER</h1>
+# ONEUL WEATHER
 
-<p align="center">Weather widgets for GitHub profiles and README files.</p>
-<p align="center"><a href="docs/README.ko.md">한국어</a></p>
-<p align="center"><img src="docs/live/weather.city.svg" width="480" alt="Current weather in Seowon-gu"></p>
-<p align="center"><a href="https://jseong2024.github.io/ONEUL-WEATHER/#location-title">Change location</a> · <a href="https://jseong2024.github.io/ONEUL-WEATHER/#design-title">Customize widget</a></p>
+Live weather and forecasts for GitHub profiles and README files.
 
-The widget displays current weather conditions and forecasts for a specified location. The featured widget uses City (2D). [Pixel widget](docs/live/weather.svg) · [Classic widget](docs/live/weather.classic.svg). Weather data is provided by [Open-Meteo](https://open-meteo.com/). The image above is updated by GitHub Actions. Until the first successful run, it displays an update-pending message.
+[한국어](docs/README.ko.md) · [Widget configurator](https://jseong2024.github.io/ONEUL-WEATHER/) · [Update weather workflow](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/weather.yml)
+
+<p align="center"><img src="docs/live/weather.city.svg" width="480" alt="City weather widget for Seowon-gu, Cheongju"></p>
+
+## Widget styles
+
+| Style | Display | Live example |
+| --- | --- | --- |
+| **City (2D)** | Hand-drawn waterfront with weather-specific backgrounds, a daytime sun and eight lunar phases | [English](docs/live/weather.city.svg) · [한국어](docs/live/weather.city.ko.svg) |
+| **Pixel** | Animated pixel landscape with weather and eclipse effects | [English](docs/live/weather.svg) · [한국어](docs/live/weather.ko.svg) |
+| **Classic** | Weather data with compact illustrated icons | [English](docs/live/weather.classic.svg) · [한국어](docs/live/weather.classic.ko.svg) |
+
+## Quick start
+
+1. **Embed the sample.** Copy the Markdown below to use the scheduled Cheongju widget. GitHub Actions publishes the SVG, so this setup requires no Worker.
+2. **Preview another location.** Open the configurator, select a location and choose a style.
+3. **Embed a custom location.** Deploy a Worker, then use its URL in the configurator to generate the embed code.
+
+```markdown
+![ONEUL WEATHER](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg)
+```
+
+## Configuration and maintenance
+
+<details>
+<summary>Scheduled refresh and repository location</summary>
 
 ## Scheduled weather updates
 
@@ -13,22 +35,41 @@ The repository includes the **Update weather** workflow. After merging the relea
 
 To change the location of these repository images, edit `scripts/refresh.js`. The default location is Seowon-gu, Cheongju, using reference coordinates 36.625, 127.461. These images can be embedded without a Worker deployment. A Worker is needed for arbitrary URL-based location settings.
 
-## Public service setup
+</details>
 
-The configurator supports a shared Worker endpoint, but no production origin is configured by default. To publish an instance:
+<details>
+<summary>Configurator, layout and appearance</summary>
 
-1. Review the [Open-Meteo terms](https://open-meteo.com/en/terms) and applicable quotas. The free hosted API is for non-commercial use and has request limits.
-2. Install dependencies, authenticate to your Cloudflare account with `npx wrangler login`, and run `npm run deploy`. Keep credentials out of the repository.
-3. Verify the deployed origin at `/health` and test a real `/weather.svg?lat=36.625&lon=127.461&style=pixel` request.
-4. Set `publicEndpoint` in `docs/service.js` to that verified HTTPS origin and publish the change through GitHub Pages. Until then, the configurator supports self-hosted URLs.
+## Location and widget configurator
 
-The public mode hides the manual Worker field and refreshes the preview after a 900 ms delay on settings changes. Self-hosted mode refreshes the local preview after 350 ms. Short localized place names are retried with known administrative and romanized aliases if the initial search returns no results. The interface supports English, Korean and Japanese; changing interface language reloads the page. Markdown and centered HTML embedding are supported. The health check reports Worker liveness, not upstream weather availability.
+Open the [widget configurator](https://jseong2024.github.io/ONEUL-WEATHER/) through a local web server or GitHub Pages. Search for a place by name, optionally select a country or territory, and filter the returned results by administrative area. Search results include coordinates and time zone where available. Location search uses the [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) and GeoNames data; coverage varies by location and language.
 
-### Traffic protection
+Alternatively, select a point on the interactive map, use the browser's location permission, or enter coordinates manually. The map loads on demand using Leaflet and OpenStreetMap tiles. Map and device selections provide coordinates, not reverse geocoding. Coordinates are rounded to three decimal places; the display label is editable.
 
-The Wrangler configuration enables a 30-request/minute client limit and a 20-cache-miss/minute aggregate upstream limit, per Cloudflare location. These are approximate local limits, not global daily quotas. Each cache miss can call both weather and air-quality endpoints; provider billing may also weight requests by data volume. Monitor actual usage and adjust limits before opening the service to broad public traffic. Cloudflare Free request and CPU limits apply, including to eclipse calculations. No application-level IP logging is added. Cloudflare infrastructure may process request metadata.
+Device location is requested only on user action and requires HTTPS or localhost. The configurator does not persist location settings. Search queries are sent to Open-Meteo, and map requests are sent to the map provider when the map is opened. The generated widget URL contains coordinates; publishing it in a public README makes those coordinates public.
 
-Review [Cloudflare rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) and [Workers limits](https://developers.cloudflare.com/workers/platform/limits/). The operator must choose an appropriate provider plan or implement a globally coordinated quota before high-volume operation.
+Search, selection and browser previews do not require a Worker. In self-hosted mode the browser queries Open-Meteo directly and renders the selected settings using the shared renderer. Weather is reused for up to ten minutes per coordinate in memory. If the provider is unavailable, the preview explicitly identifies sample data. Pixel artwork is loaded from the public repository; automatic eclipse detection remains a Worker feature, while manual eclipse previews are supported locally. A deployed Worker URL is required for a working custom widget link. The repository's scheduled example remains unchanged. For public deployment, review the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and Open-Meteo terms.
+
+## Layout and appearance
+
+Compact displays current conditions, Standard retains the existing 3-day / 6-hour layout, and Extended displays 7-day / 24-hour forecasts. Forecasts, current details and additional metrics can be selected independently.
+
+| Parameter | Values |
+| --- | --- |
+| `layout` | `compact`, `standard`, `extended` |
+| `days` | `0`, `3`, `5`, `7` |
+| `hours` | `0`, `6`, `12`, `24` |
+| `sections` | Comma-separated `details,daily,metrics,hourly` or `none` |
+| `motion` | Comma-separated `celestial,clouds,precipitation,atmosphere` or `none` |
+| `theme` | `light`, `dark`, `auto`, `custom` |
+| `bg`, `fg`, `accent` | Six-digit HEX colors (Custom theme only; encode `#` as `%23`) |
+
+Explicit options override layout defaults. Motion controls disable movement while retaining static weather elements. Source attribution and model time remain visible. The README links open the configurator after GitHub Pages is published.
+
+</details>
+
+<details>
+<summary>Worker deployment and public service setup</summary>
 
 ## Requirements
 
@@ -53,6 +94,28 @@ npm run deploy
 ```
 
 Use the Worker URL printed by Wrangler in the examples below. No public ONEUL WEATHER endpoint has been configured in this release.
+
+## Public service setup
+
+The configurator supports a shared Worker endpoint, but no production origin is configured by default. To publish an instance:
+
+1. Review the [Open-Meteo terms](https://open-meteo.com/en/terms) and applicable quotas. The free hosted API is for non-commercial use and has request limits.
+2. Install dependencies, authenticate to your Cloudflare account with `npx wrangler login`, and run `npm run deploy`. Keep credentials out of the repository.
+3. Verify the deployed origin at `/health` and test a real `/weather.svg?lat=36.625&lon=127.461&style=pixel` request.
+4. Set `publicEndpoint` in `docs/service.js` to that verified HTTPS origin and publish the change through GitHub Pages. Until then, the configurator supports self-hosted URLs.
+
+The public mode hides the manual Worker field and refreshes the preview after a 900 ms delay on settings changes. Self-hosted mode refreshes the local preview after 350 ms. Short localized place names are retried with known administrative and romanized aliases if the initial search returns no results. The interface supports English, Korean and Japanese; changing interface language reloads the page. Markdown and centered HTML embedding are supported. The health check reports Worker liveness, not upstream weather availability.
+
+### Traffic protection
+
+The Wrangler configuration enables a 30-request/minute client limit and a 20-cache-miss/minute aggregate upstream limit, per Cloudflare location. These are approximate local limits, not global daily quotas. Each cache miss can call both weather and air-quality endpoints; provider billing may also weight requests by data volume. Monitor actual usage and adjust limits before opening the service to broad public traffic. Cloudflare Free request and CPU limits apply, including to eclipse calculations. No application-level IP logging is added. Cloudflare infrastructure may process request metadata.
+
+Review [Cloudflare rate limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) and [Workers limits](https://developers.cloudflare.com/workers/platform/limits/). The operator must choose an appropriate provider plan or implement a globally coordinated quota before high-volume operation.
+
+</details>
+
+<details>
+<summary>Embed examples and API parameters</summary>
 
 ## Add a widget to a README
 
@@ -86,54 +149,23 @@ Endpoint: `GET /weather.svg`
 | `theme` | No | `light`, `dark`, `auto`, `custom` | `auto` |
 | `animated` | No | `true`, `false` | `true` |
 | `style` | No | `classic`, `pixel`, `city` | `classic` |
-| `scene` | No | `auto`, `dust` (Pixel visual preview only) | `auto` |
+| `scene` | No | `auto`, `dust` (Pixel and City visual preview) | `auto` |
 | `eclipse` | No | `auto`, `off`, or an eclipse preview mode (Pixel only) | `auto` |
 
 Coordinates are rounded to three decimal places. Long display names may be abbreviated in the image. The automatic theme follows the rendering environment's color-scheme preference; use an explicit theme if needed.
 
-## Location and widget configurator
+</details>
 
-Open the [widget configurator](https://jseong2024.github.io/ONEUL-WEATHER/) through a local web server or GitHub Pages. Search for a place by name, optionally select a country or territory, and filter the returned results by administrative area. Search results include coordinates and time zone where available. Location search uses the [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api) and GeoNames data; coverage varies by location and language.
-
-Alternatively, select a point on the interactive map, use the browser's location permission, or enter coordinates manually. The map loads on demand using Leaflet and OpenStreetMap tiles. Map and device selections provide coordinates, not reverse geocoding. Coordinates are rounded to three decimal places; the display label is editable.
-
-Device location is requested only on user action and requires HTTPS or localhost. The configurator does not persist location settings. Search queries are sent to Open-Meteo, and map requests are sent to the map provider when the map is opened. The generated widget URL contains coordinates; publishing it in a public README makes those coordinates public.
-
-Search, selection and browser previews do not require a Worker. In self-hosted mode the browser queries Open-Meteo directly and renders the selected settings using the shared renderer. Weather is reused for up to ten minutes per coordinate in memory. If the provider is unavailable, the preview explicitly identifies sample data. Pixel artwork is loaded from the public repository; automatic eclipse detection remains a Worker feature, while manual eclipse previews are supported locally. A deployed Worker URL is required for a working custom widget link. The repository's scheduled example remains unchanged. For public deployment, review the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and Open-Meteo terms.
-
-## Customization (v0.5.0)
-
-Compact displays current conditions, Standard retains the existing 3-day / 6-hour layout, and Extended displays 7-day / 24-hour forecasts. Forecasts, current details and additional metrics can be selected independently.
-
-| Parameter | Values |
-| --- | --- |
-| `layout` | `compact`, `standard`, `extended` |
-| `days` | `0`, `3`, `5`, `7` |
-| `hours` | `0`, `6`, `12`, `24` |
-| `sections` | Comma-separated `details,daily,metrics,hourly` or `none` |
-| `motion` | Comma-separated `celestial,clouds,precipitation,atmosphere` or `none` |
-| `theme` | `light`, `dark`, `auto`, `custom` |
-| `bg`, `fg`, `accent` | Six-digit HEX colors (Custom theme only; encode `#` as `%23`) |
-
-Explicit options override layout defaults. Motion controls disable movement while retaining static weather elements. Source attribution and model time remain visible. The README links open the configurator after GitHub Pages is published.
-
-## Widget styles
+<details>
+<summary>City backgrounds, Pixel assets and astronomical events</summary>
 
 ### City (2D)
 
-Choose **City (2D)** in the widget configurator, or set `style=city` on a deployed Worker. GitHub Actions also generates `docs/live/weather.city.svg` and `docs/live/weather.city.ko.svg` for the repository's configured location, with no Worker required.
+The City renderer draws the Sun in clear or partly cloudy daytime scenes and the appropriate lunar phase on clear nights. The new Moon has no visible illuminated disc. The celestial drawings are static SVG layers and their placement is illustrative.
 
 Extract all eleven WebP files from `ONEUL_WEATHER_2D_City_WebP_11.zip` directly into `assets/city/backgrounds/`, keeping their filenames. The pack includes `00_clear-day.webp`. Run `npm run verify:assets` before merging. Each widget embeds only the selected 880 × 495 WebP directly into the SVG. Missing files fall back to the available overcast or clear background for the same time of day, or to the weather card if none is available.
 
-The City scene is static. Partly cloudy nights reuse the overcast-night artwork, and fog uses one image for both times of day. Use `scene=dust` to preview the dust background.
-
-
-- **Classic:** Current conditions and forecasts with animated weather icons.
-- **Pixel:** The same weather information with an animated pixel-art landscape. The scene changes with weather conditions and local day/night status. Precipitation density varies with the modeled amount.
-
-To select Pixel in a Worker request, append `&style=pixel`. The original endpoint defaults to Classic for compatibility. The README features City (2D). Classic images are available at `docs/live/weather.classic.svg` and `docs/live/weather.classic.ko.svg`.
-
-The landscape is illustrative and does not represent the actual surroundings, snow depth or the position of the Moon in the sky. Lunar phase is calculated for the rendering instant by Astronomy Engine. Animation can be disabled with `animated=false`.
+Partly cloudy nights use the overcast-night scene. Fog uses the same background by day and night. Use `scene=dust` to preview the dust artwork.
 
 ### Pixel assets
 
@@ -159,6 +191,11 @@ To disable eclipse detection, set `eclipse=off`. To preview the artwork independ
 
 The scheduled README update is requested every 15 minutes; brief eclipse phases may be missed, and image caching can introduce delays. This widget is not an observing guide or a real-time eclipse alert. Never look directly at the Sun without appropriate solar viewing protection.
 
+</details>
+
+<details>
+<summary>Weather data, caching and verification</summary>
+
 ## Data and caching
 
 The widget displays current temperature and apparent temperature to one decimal place, relative humidity, daily maximum precipitation probability, wind speed and direction, UV index, PM10 and PM2.5 concentrations, sunrise and sunset, an hourly forecast (6, 12 or 24 hours, when available), and a daily forecast (3, 5 or 7 days). Particulate matter data is provided by CAMS ENSEMBLE via Open-Meteo. Air quality may be unavailable and is shown separately from the weather data. The timestamp is the weather model's local data time, not the time the image was downloaded.
@@ -173,6 +210,8 @@ Run `npm run build:preview` after changing the shared rendering modules. CI chec
 
 
 The Tests workflow validates all 28 PNG files, checks the generated browser renderer, and runs the regression suite. Scheduled image refreshes validate and prepare the assets without rerunning the full regression suite. The refresh script reuses the astronomy calculation for both language variants and skips unchanged files. Run `npm run verify:assets` and `node --test` to reproduce the checks after installing dependencies.
+
+</details>
 
 ## License
 
