@@ -1,20 +1,22 @@
 import {localPreview} from './preview.js';
-import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes} from './service.js';
+import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle} from './service.js';
 import {language,t,matches,translatePage} from './i18n.js';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js';
 import {loadKoreanRegions,regionName,searchKoreanRegions,nearestKoreanRegion} from './regions.js';
 const el=id=>document.getElementById(id);
-const fields=['lat','lon','name','lang','unit','theme','animated','style','scene','eclipse','layout','days','hours','bg','fg','accent'];
+const fields=['lat','lon','name','lang','unit','theme','animated','images','style','scene','eclipse','layout','days','hours','bg','fg','accent'];
 const checkValues=name=>[...document.querySelectorAll('input[name="'+name+'"]:checked')].map(input=>input.value).join(',')||'none';
 const setChecks=(name,values)=>{for(const input of document.querySelectorAll('input[name="'+name+'"]'))input.checked=values.includes(input.value);};
 const presets={compact:[0,0,['details']],standard:[3,6,['details','daily','metrics','hourly']],extended:[7,24,['details','daily','metrics','hourly']]};
 function applyPreset(){const [days,hours,sections]=presets[el('layout').value];el('days').value=String(days);el('hours').value=String(hours);setChecks('sections',sections);}
 function syncControls(){
-  const style=el('style').value;
+  const style=el('style').value,images=el('images').value==='true';
   el('custom-colors').hidden=el('theme').value!=='custom';
-  el('eclipse').disabled=style==='classic';
-  el('scene').disabled=style==='classic';
-  el('motion-controls').disabled=el('animated').value!=='true';
+  el('style').disabled=!images;
+  el('eclipse').disabled=!images||style==='classic';
+  el('scene').disabled=!images||style==='classic';
+  el('animated').disabled=!images;
+  el('motion-controls').disabled=!images||el('animated').value!=='true';
 }
 function designValues(){
   const values={...Object.fromEntries(fields.map(key=>[key,el(key).value])),sections:checkValues('sections'),motion:checkValues('motion')};
@@ -24,7 +26,7 @@ function designValues(){
   }
   return values;
 }
-let selectedKr=null,krRows=[],locationEpoch=0,regionCodes=false;
+let selectedKr=null,krRows=[],locationEpoch=0,regionCodes=false,imageToggle=false;
 const nameMode=()=>el('kr-name-mode').value;
 const genericName=()=>({en:'Selected region',ko:'선택한 지역',ja:'選択した地域'}[el('lang').value]||'Selected region');
 
@@ -188,10 +190,10 @@ for(const id of ['lat','lon'])el(id).addEventListener('change',()=>{
 });
 for(const id of [...fields,'endpoint'])el(id).addEventListener('input',()=>{if(id==='lat'||id==='lon'||id==='name')locationEpoch++;invalidate();});
 el('layout').addEventListener('change',()=>{applyPreset();invalidate();});
-for(const id of ['theme','animated','style'])el(id).addEventListener('change',syncControls);
+for(const id of ['theme','animated','images','style'])el(id).addEventListener('change',syncControls);
 for(const input of document.querySelectorAll('input[name="sections"],input[name="motion"]'))input.addEventListener('change',invalidate);
 for(const [id,group] of [['days','daily'],['hours','hourly']])el(id).addEventListener('change',()=>{document.querySelector('input[name="sections"][value="'+group+'"]').checked=el(id).value!=='0';});
-el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',style:'pixel',unit:'c',scene:'auto',eclipse:'auto',animated:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});
+el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',style:'pixel',unit:'c',scene:'auto',eclipse:'auto',animated:'true',images:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});
 const initialLang=new URLSearchParams(location.search).get('lang');el('lang').value=['en','ko','ja'].includes(initialLang)?initialLang:language;
 if(el('lang').value==='ko')el('name').value='청주시 서원구';
 el('selected-location').textContent=t('Selected: ')+el('name').value;
@@ -205,7 +207,7 @@ async function generate(){
   lastSource='';el('output').value='';el('copy').disabled=true;
   // A missing/invalid endpoint must not prevent local preview rendering.
   let src='';
-  try{if(endpoint()){src=widgetURL(endpoint(),values,{regionCodes}).toString();lastSource=src;el('output').value=embedCode(src,el('format').value);el('copy').disabled=false;}}
+  try{if(endpoint()){const compatible=values.images==='false'&&!imageToggle?{...values,images:'true',style:'classic',animated:'false',eclipse:'off',scene:'auto'}:values;src=widgetURL(endpoint(),compatible,{regionCodes}).toString();lastSource=src;el('output').value=embedCode(src,el('format').value);el('copy').disabled=false;}}
   catch(error){el('status').textContent=t(error.message);}
   if(!endpoint())el('status').textContent=t('Preview works without a Worker. Set a Worker URL to copy a live widget.');
   else if(src)el('status').textContent='';
@@ -230,7 +232,7 @@ async function generate(){
 }
 el('settings').addEventListener('submit',event=>{event.preventDefault();generate();});
 el('format').addEventListener('change',()=>{if(lastSource)el('output').value=embedCode(lastSource,el('format').value);});
-el('endpoint').addEventListener('input',()=>{regionCodes=false;serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});
+el('endpoint').addEventListener('input',()=>{regionCodes=false;imageToggle=false;serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});
 el('check-service').addEventListener('click',async()=>{
   const revision=++serviceRevision;el('check-service').disabled=true;el('service-status').textContent=t('Checking service…');
   try{
@@ -239,7 +241,8 @@ el('check-service').addEventListener('click',async()=>{
     if(revision===serviceRevision){
       el('service-status').textContent=t('Service available')+' · v'+data.version;
       const supported=supportsRegionCodes(data.version);
-      if(regionCodes!==supported){regionCodes=supported;invalidate();}
+      const visualSupport=supportsImageToggle(data.version);
+      if(regionCodes!==supported||imageToggle!==visualSupport){regionCodes=supported;imageToggle=visualSupport;invalidate();}
     }
   }catch{if(revision===serviceRevision)el('service-status').textContent=t('Service unavailable');}
   finally{if(revision===serviceRevision)el('check-service').disabled=false;}
