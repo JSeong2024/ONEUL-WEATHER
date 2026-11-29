@@ -95,6 +95,10 @@ npx wrangler secret put KMA_SERVICE_KEY
 | `scene` | `auto`, `dust`(City 미리보기) | `auto` |
 | `eclipse` | `auto`, `off` 또는 City 미리보기 모드 | `auto` |
 
+```markdown
+![청주시 서원구 날씨](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=ko&style=city)
+```
+
 기존 `style=pixel` 링크는 City 스타일로 표시됩니다. 기존 `days=3`, `5`, `7` 링크는 오늘·내일을 표시합니다.
 
 </details>
