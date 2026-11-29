@@ -12,11 +12,36 @@ Live weather and forecasts for your GitHub profile or README.
 2. Choose a style, theme and language. Check the preview.
 3. Copy the Markdown or HTML and paste it into your README.
 
-The configurator uses the public ONEUL WEATHER service. You can also paste this ready-to-use Markdown for Seocho-gu, Seoul.
+The configurator uses the public ONEUL WEATHER service. You can also paste one of these ready-to-use snippets for Seocho-gu, Seoul.
+
+### Markdown
 
 ```markdown
-![Weather](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg)
+[![Weather](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg)](https://github.com/JSeong2024/ONEUL-WEATHER)
 ```
+
+### Centered HTML
+
+```html
+<p align="center">
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER">
+    <img src="https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg" alt="Weather" width="480">
+  </a>
+</p>
+```
+
+## Add the widget to a GitHub profile
+
+1. Use the table below to find the public repository and README path for your profile.
+2. Paste the Markdown or centered HTML above into the file and commit it to the default branch. For another location, copy the code from the widget configurator.
+3. Open the profile's **Overview** tab to check the widget.
+
+| Profile | Public repository | File path |
+| --- | --- | --- |
+| Personal | A repository named exactly after your personal username | `README.md` at the root |
+| Organization | The organization's `.github` repository | `profile/README.md` |
+
+[Personal profile README guide](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme) · [Organization profile README guide](https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/customizing-your-organizations-profile)
 
 ## Styles and settings
 

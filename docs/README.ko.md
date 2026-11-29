@@ -12,11 +12,36 @@ GitHub 프로필과 README에 현재 날씨와 예보를 표시하는 위젯입�
 2. 스타일, 테마, 언어를 고르고 미리보기를 확인합니다.
 3. Markdown 또는 HTML 코드를 복사해 README에 붙여넣습니다.
 
-위젯 설정 페이지는 ONEUL WEATHER 공용 서비스를 사용합니다. 서울시 서초구 위젯은 아래 Markdown을 그대로 붙여넣어 사용할 수 있습니다.
+위젯 설정 페이지는 ONEUL WEATHER 공용 서비스를 사용합니다. 서울시 서초구 위젯은 아래 코드를 그대로 붙여넣어 사용할 수 있습니다.
+
+### Markdown
 
 ```markdown
-![날씨](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg)
+[![날씨](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg)](https://github.com/JSeong2024/ONEUL-WEATHER)
 ```
+
+### 중앙 정렬 HTML
+
+```html
+<p align="center">
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER">
+    <img src="https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg" alt="날씨" width="480">
+  </a>
+</p>
+```
+
+## GitHub 프로필에 위젯 넣기
+
+1. 아래 표에서 프로필 유형에 맞는 공개 저장소와 README 경로를 확인합니다.
+2. 파일에 위의 Markdown 또는 중앙 정렬 HTML을 붙여넣고 기본 브랜치에 커밋합니다. 다른 지역은 위젯 설정 페이지에서 생성한 코드를 사용합니다.
+3. 해당 프로필의 **Overview** 탭에서 위젯을 확인합니다.
+
+| 프로필 | 공개 저장소 | 파일 경로 |
+| --- | --- | --- |
+| 개인 | 개인 사용자명과 같은 이름의 저장소 | `README.md` (최상위) |
+| 조직 | 조직에서 만든 `.github` 저장소 | `profile/README.md` |
+
+[개인 프로필 README 안내](https://docs.github.com/en/account-and-profile/how-tos/profile-customization/managing-your-profile-readme) · [조직 프로필 README 안내](https://docs.github.com/en/organizations/collaborating-with-groups-in-organizations/customizing-your-organizations-profile)
 
 ## 스타일과 설정
 
