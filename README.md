@@ -58,10 +58,27 @@ Copy one of the Markdown or centered HTML examples above. For another location, 
 
 ## Styles and settings
 
-| Style | Display | Live examples |
-| --- | --- | --- |
-| **City (2D)** | Illustrated riverside scenes that change with the weather and time of day | [English](docs/live/weather.city.svg) · [한국어](docs/live/weather.city.ko.svg) |
-| **Classic** | Weather data with compact illustrated icons | [English](docs/live/weather.classic.svg) · [한국어](docs/live/weather.classic.ko.svg) |
+<table align="center">
+  <thead>
+    <tr>
+      <th>Style</th>
+      <th>Display</th>
+      <th>Live examples</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>City (2D)</strong></td>
+      <td>Illustrated riverside scenes that change with the weather and time of day</td>
+      <td><a href="docs/live/weather.city.svg">English</a> · <a href="docs/live/weather.city.ko.svg">한국어</a></td>
+    </tr>
+    <tr>
+      <td><strong>Classic</strong></td>
+      <td>Weather data with compact illustrated icons</td>
+      <td><a href="docs/live/weather.classic.svg">English</a> · <a href="docs/live/weather.classic.ko.svg">한국어</a></td>
+    </tr>
+  </tbody>
+</table>
 
 - **Location** — Search by name, select a Korean administrative area, pick a point on the map or enter coordinates.
 - **Layout** — Compact shows current conditions. Standard adds today and tomorrow plus 6 hours of forecast. Extended shows 24 hourly forecasts.
@@ -86,25 +103,102 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
 
 Use `GET /weather.svg`. Specify either `region` or both `lat` and `lon`. Use commas for lists and encode color values such as `#2763B8` as `%232763B8`.
 
-| Parameter | Values | Default |
-| --- | --- | --- |
-| `region` | 10-digit KMA administrative code | — |
-| `lat`, `lon` | Latitude and longitude | — |
-| `name` | Display name, 1–48 characters | Selected region name |
-| `showName` | `true` (show), `false` (hide) | `true` |
-| `style` | `city`, `classic` | `city` |
-| `lang` | `en`, `ko`, `ja` | `en` |
-| `unit` | `c` (Celsius), `f` (Fahrenheit) | `c` |
-| `layout` | `compact`, `standard`, `extended` | `standard` |
-| `days` | `0` (off), `2` (today and tomorrow) | By layout |
-| `hours` | `0`, `6`, `12`, `24` | By layout |
-| `sections` | `none` or `details`, `daily`, `metrics`, `hourly` | By layout |
-| `theme` | `auto`, `light`, `dark`, `custom` | `auto` |
-| `bg`, `fg`, `accent` | Six-digit HEX colors for the custom theme | White, navy, blue |
-| `images`, `animated` | `true`, `false` | `true` |
-| `motion` | `none` or `celestial`, `clouds`, `precipitation`, `atmosphere` | All groups |
-| `scene` | `auto`, `dust` (City preview) | `auto` |
-| `eclipse` | `auto`, `off`, or a City preview mode | `auto` |
+<table align="center">
+  <thead>
+    <tr>
+      <th>Parameter</th>
+      <th>Values</th>
+      <th>Default</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>region</code></td>
+      <td>10-digit KMA administrative code</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td><code>lat</code>, <code>lon</code></td>
+      <td>Latitude and longitude</td>
+      <td>—</td>
+    </tr>
+    <tr>
+      <td><code>name</code></td>
+      <td>Display name, 1–48 characters</td>
+      <td>Selected region name</td>
+    </tr>
+    <tr>
+      <td><code>showName</code></td>
+      <td><code>true</code> (show), <code>false</code> (hide)</td>
+      <td><code>true</code></td>
+    </tr>
+    <tr>
+      <td><code>style</code></td>
+      <td><code>city</code>, <code>classic</code></td>
+      <td><code>city</code></td>
+    </tr>
+    <tr>
+      <td><code>lang</code></td>
+      <td><code>en</code>, <code>ko</code>, <code>ja</code></td>
+      <td><code>en</code></td>
+    </tr>
+    <tr>
+      <td><code>unit</code></td>
+      <td><code>c</code> (Celsius), <code>f</code> (Fahrenheit)</td>
+      <td><code>c</code></td>
+    </tr>
+    <tr>
+      <td><code>layout</code></td>
+      <td><code>compact</code>, <code>standard</code>, <code>extended</code></td>
+      <td><code>standard</code></td>
+    </tr>
+    <tr>
+      <td><code>days</code></td>
+      <td><code>0</code> (off), <code>2</code> (today and tomorrow)</td>
+      <td>By layout</td>
+    </tr>
+    <tr>
+      <td><code>hours</code></td>
+      <td><code>0</code>, <code>6</code>, <code>12</code>, <code>24</code></td>
+      <td>By layout</td>
+    </tr>
+    <tr>
+      <td><code>sections</code></td>
+      <td><code>none</code> or <code>details</code>, <code>daily</code>, <code>metrics</code>, <code>hourly</code></td>
+      <td>By layout</td>
+    </tr>
+    <tr>
+      <td><code>theme</code></td>
+      <td><code>auto</code>, <code>light</code>, <code>dark</code>, <code>custom</code></td>
+      <td><code>auto</code></td>
+    </tr>
+    <tr>
+      <td><code>bg</code>, <code>fg</code>, <code>accent</code></td>
+      <td>Six-digit HEX colors for the custom theme</td>
+      <td>White, navy, blue</td>
+    </tr>
+    <tr>
+      <td><code>images</code>, <code>animated</code></td>
+      <td><code>true</code>, <code>false</code></td>
+      <td><code>true</code></td>
+    </tr>
+    <tr>
+      <td><code>motion</code></td>
+      <td><code>none</code> or <code>celestial</code>, <code>clouds</code>, <code>precipitation</code>, <code>atmosphere</code></td>
+      <td>All groups</td>
+    </tr>
+    <tr>
+      <td><code>scene</code></td>
+      <td><code>auto</code>, <code>dust</code> (City preview)</td>
+      <td><code>auto</code></td>
+    </tr>
+    <tr>
+      <td><code>eclipse</code></td>
+      <td><code>auto</code>, <code>off</code>, or a City preview mode</td>
+      <td><code>auto</code></td>
+    </tr>
+  </tbody>
+</table>
 
 ```markdown
 ![Weather in Seowon-gu, Cheongju](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=en&style=city)
@@ -123,12 +217,37 @@ On clear days, the dawn background starts 30 minutes before local sunrise and th
 
 Preview modes `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`.
 
-| Artwork | Directory | Format |
-| --- | --- | --- |
-| Backgrounds | `assets/city/backgrounds/` | 880 × 495 WebP |
-| Moon phases | `assets/city/celestial/` | 256 × 256 transparent WebP |
-| Eclipses | `assets/city/eclipse/` | 256 × 256 transparent PNG |
-| Weather effects | `assets/city/effects/` | Transparent WebP |
+<table align="center">
+  <thead>
+    <tr>
+      <th>Artwork</th>
+      <th>Directory</th>
+      <th>Format</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Backgrounds</td>
+      <td><code>assets/city/backgrounds/</code></td>
+      <td>880 × 495 WebP</td>
+    </tr>
+    <tr>
+      <td>Moon phases</td>
+      <td><code>assets/city/celestial/</code></td>
+      <td>256 × 256 transparent WebP</td>
+    </tr>
+    <tr>
+      <td>Eclipses</td>
+      <td><code>assets/city/eclipse/</code></td>
+      <td>256 × 256 transparent PNG</td>
+    </tr>
+    <tr>
+      <td>Weather effects</td>
+      <td><code>assets/city/effects/</code></td>
+      <td>Transparent WebP</td>
+    </tr>
+  </tbody>
+</table>
 
 </details>
 
