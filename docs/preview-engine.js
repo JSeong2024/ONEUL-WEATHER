@@ -551,6 +551,37 @@ function cityStars(weather,kind,scene,key,options,event){
   return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r,polaris],i)=>'<circle class="city-star"'+(polaris?' data-city-polaris="" fill="#cce9ff"':'')+' cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>').join('')+'</g>';
 }
 
+// Selected IMO calendar maxima in UTC. The Perseids use the midpoint of the forecast interval.
+// https://www.imo.net/calendar/
+const meteorPeaks = [
+  '2026-12-14T14:00:00Z', // Geminids
+  '2026-12-22T22:00:00Z', // Ursids
+  '2027-01-04T03:25:00Z', // Quadrantids
+  '2027-08-13T09:00:00Z'  // Perseids
+].map(value => Date.parse(value));
+
+function cityMeteor(date) {
+  const time = date?.getTime();
+  if (!meteorPeaks.some(peak => Math.abs(peak - time) <= 86400000)) return '';
+
+  // Vary the path between render windows while keeping repeat SVG requests cacheable.
+  let seed = Math.floor(time / 300000);
+  const random = (min,max) => {
+    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+    return min + (max-min)*seed/4294967296;
+  };
+  const dx = random(90,142.5)*(random(0,1)<.5?-1:1);
+  const dy = random(36,55.5);
+  const x = dx>0 ? random(56,155) : random(162.5,250);
+  const y = random(19,30);
+  const angle = Math.atan2(dy,dx)*180/Math.PI;
+  const period = random(60,180).toFixed(2);
+  const end = 120/Number(period);
+  const from = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+  const to = `translate(${(x+dx).toFixed(1)}px,${(y+dy).toFixed(1)}px)`;
+  return `<style>@keyframes city-meteor-flight{0%{transform:${from};opacity:0}${end*.14}%{opacity:1}${end*.65}%{opacity:1}${end}%{transform:${to};opacity:0}100%{transform:${to};opacity:0}}@media(prefers-reduced-motion:reduce){.city-meteor{display:none}}</style><defs><linearGradient id="city-meteor-trail"><stop stop-color="#d9edff" stop-opacity="0"/><stop offset=".7" stop-color="#ddf0ff" stop-opacity=".45"/><stop offset="1" stop-color="#fff8e7"/></linearGradient></defs><g class="city-meteor" data-city-meteor="" aria-hidden="true" opacity="0" style="animation:city-meteor-flight ${period}s linear ${period}s infinite"><g transform="rotate(${angle.toFixed(1)})"><path d="M-38 0Q-13 -.95 0 -.525L0 .525Q-13 .95 -38 0Z" fill="url(#city-meteor-trail)"/><circle r="1.05" fill="#dcecff" opacity=".36"/><circle r=".575" fill="#fff8e7"/></g></g>`;
+}
+
 function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination) {
   const key = cityBackgrounds(weather, kind, scene, date, event).find(candidate => assets[candidate]);
   if (!key) return '';
@@ -566,7 +597,9 @@ function renderCityScene(weather, kind, scene, assets, phase, event, options, or
   const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
     ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
     : '';
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${cityStars(weather,kind,scene,key,options,event)}${orbit(sky,92,53,32,274,108,76)}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
+  const stars = cityStars(weather,kind,scene,key,options,event);
+  const meteor = stars && !event?.preview ? cityMeteor(date) : '';
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${stars}${meteor}${orbit(sky,92,53,32,274,108,76)}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
 }
 
 return {cityFiles,isCityWebP,cityEffectFiles,isCityEffectWebP,cityEffectKeys,localWeatherTime,cityBackgrounds,cityMoonFiles,cityEclipseFiles,isCityEclipsePNG,citySceneConditions,cityEclipseFile,cityMoonPhase,renderCityScene};
