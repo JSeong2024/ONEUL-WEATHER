@@ -41,3 +41,31 @@ test('standalone preview labels sample fallback and caches real weather for desi
  const failed=await localPreview({...values,lat:46},{fetcher:async()=>new Response('',{status:503})});
  assert.equal(failed.sample,true);assert.match(failed.svg,/18\.0°C/);
 });
+
+test('City preview fetches only the matching background and reuses it',async()=>{
+ const fixture={timezone:'UTC',current:{time:'2026-11-29T01:00',temperature_2m:8,weather_code:73,is_day:0},daily:{time:['2026-11-29','2026-11-30','2026-12-01']}};
+ const fetcher=async()=>Response.json(fixture);
+ const artwork=[];
+ const artworkFetcher=async url=>{
+   artwork.push(url);
+   const webp=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=','base64');
+   return new Response(webp,{headers:{'content-type':'image/webp'}});
+ };
+ const values={lat:47,lon:47,name:'Example',style:'city',eclipse:'lunar-total'};
+ const first=await localPreview(values,{fetcher,artworkFetcher});
+ const second=await localPreview({...values,theme:'dark'},{fetcher,artworkFetcher});
+ assert.deepEqual(artwork.map(url=>url.split('/').pop()),['07_snow-night.webp']);
+ for(const {svg} of [first,second]){
+   assert.match(svg,/data-style="city" data-background="snow-night"/);
+   assert.match(svg,/data:image\/webp;base64,/);
+   assert.doesNotMatch(svg,/data-eclipse|@keyframes/);
+ }
+});
+
+test('City renders the weather card when its artwork is unavailable',async()=>{
+ const artworkFetcher=async()=>new Response(null,{status:404});
+ const fetcher=async()=>new Response(null,{status:503});
+ const {svg}=await localPreview({lat:48,lon:48,style:'city'},{fetcher,artworkFetcher});
+ assert.match(svg,/18\.0°C/);
+ assert.doesNotMatch(svg,/data-style="city"|<image/);
+});

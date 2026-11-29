@@ -7,6 +7,10 @@ import {snapshotWeather,retrieveWeather,updateMetadata} from './refresh-core.js'
 
 const location={lat:'36.625',lon:'127.461',theme:'auto',animated:'true'};
 const variants=[['en','Cheongju · Seowon-gu','weather.svg','pixel'],['ko','청주시 서원구','weather.ko.svg','pixel'],['en','Cheongju · Seowon-gu','weather.classic.svg','classic'],['ko','청주시 서원구','weather.classic.ko.svg','classic']];
+variants.push(
+  ['en','Cheongju · Seowon-gu','weather.city.svg','city'],
+  ['ko','청주시 서원구','weather.city.ko.svg','city']
+);
 const options=parseOptions(new URLSearchParams({...location,lang:'en'}));
 const snapshotPath='docs/live/weather-data.json';
 const snapshot=await readFile(snapshotPath,'utf8').then(JSON.parse).catch(()=>null);

@@ -80,7 +80,7 @@ README의 이미지 주소에 Worker 주소와 지역 좌표를 지정합니다.
 | `unit` | 아니요 | `c`(섭씨), `f`(화씨) | `c` |
 | `theme` | 아니요 | `light`, `dark`, `auto`, `custom` | `auto` |
 | `animated` | 아니요 | `true`, `false` | `true` |
-| `style` | 아니요 | `classic`, `pixel` | `classic` |
+| `style` | 아니요 | `classic`, `pixel`, `city` | `classic` |
 | `scene` | 아니요 | `auto`, `dust` (Pixel 배경 미리보기) | `auto` |
 | `eclipse` | 아니요 | `auto`, `off` 또는 식 미리보기 모드(Pixel 전용) | `auto` |
 
@@ -170,3 +170,13 @@ Tests 워크플로는 PNG 28개와 브라우저 렌더러의 최신 상태를 �
   <img src="https://raw.githubusercontent.com/JSeong2024/oneul/main/.github/assets/logo_ONEUL_01.png"
        width="10%" alt="ONEUL">
 </p>
+
+
+## 도시 (2D) 배경
+
+설정 화면에서 **도시 (2D)**를 선택합니다. Worker 배포 주소에서는 `style=city`를 사용합니다. 저장소 기본 위치의 도시 위젯은 Worker 없이 GitHub Actions로 생성되며, 출력 경로는 `docs/live/weather.city.svg`와 `docs/live/weather.city.ko.svg`입니다.
+
+1. `ONEUL_WEATHER_2D_City_WebP_11.zip`의 WebP 11장을 파일명 그대로 `assets/city/backgrounds/`에 넣습니다. 맑은 낮 기준 이미지 `00_clear-day.webp`도 포함되어 있습니다.
+2. `npm run verify:assets`로 확인하고 병합합니다. 필요하면 Actions에서 **Update weather**를 수동 실행합니다.
+
+선택한 880×495 WebP 한 장을 SVG에 바로 포함합니다. 배경이 빠진 경우 같은 시간대의 흐림 또는 맑음 배경을 사용하며, 대체 배경도 없으면 날씨 카드만 표시합니다. 구름 조금 낀 밤은 흐린 밤 배경을 사용합니다. 안개는 낮과 밤에 같은 이미지를 표시하며 황사 배경은 `scene=dust`로 미리 볼 수 있습니다. 도시 배경은 정지 이미지입니다.
