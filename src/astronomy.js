@@ -59,21 +59,22 @@ function lunarEvent(date,observer,now){
 // Phase and eclipse are independent of cloud cover; the renderer handles visual obstruction.
 export function getAstronomy(options,date=new Date()){
   const now=date.getTime();
-  if(!Number.isFinite(now))return {phase:null,event:null};
-  let phase=null;
+  if(!Number.isFinite(now))return {phase:null,illumination:null,event:null};
+  let phase=null, illumination=null;
   try{
     phase=Astronomy.MoonPhase(date)/360;
+    illumination=Astronomy.Illumination(Astronomy.Body.Moon,date).phase_fraction;
     const mode=options.eclipse??'auto';
-    if(mode!=='auto')return {phase,event:previewEclipse(mode)};
-    if(!Number.isFinite(options.lat)||!Number.isFinite(options.lon))return {phase,event:null};
+    if(mode!=='auto')return {phase,illumination,event:previewEclipse(mode)};
+    if(!Number.isFinite(options.lat)||!Number.isFinite(options.lon))return {phase,illumination,event:null};
     const observer=new Astronomy.Observer(options.lat,options.lon,0);
     let event=null;
     // Eclipses only happen close to new or full Moon.
     if(phase<.05||phase>.95)event=solarEvent(date,observer,now);
     else if(Math.abs(phase-.5)<.05)event=lunarEvent(date,observer,now);
-    return {phase,event};
+    return {phase,illumination,event};
   }catch{
     // Astronomy failure must never discard valid weather data.
-    return {phase,event:null};
+    return {phase,illumination,event:null};
   }
 }

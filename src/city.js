@@ -149,7 +149,7 @@ export function cityMoonPhase(phase) {
     : null;
 }
 
-function citySky(weather, kind, phase, assets) {
+function citySky(weather, kind, phase, assets, illumination) {
   if (weather.day !== false) {
     if (kind !== 0 && kind !== 1) return '';
     return '<g data-city-celestial="sun" transform="translate(92 53)" aria-hidden="true"><defs><radialGradient id="city-sun-halo"><stop stop-color="#FFF1B6" stop-opacity=".7"/><stop offset="1" stop-color="#FFF1B6" stop-opacity="0"/></radialGradient><radialGradient id="city-sun-disc" cx=".42" cy=".38" r=".66"><stop stop-color="#FFFDF0"/><stop offset=".72" stop-color="#FFF3BC"/><stop offset="1" stop-color="#FFD986"/></radialGradient></defs><circle r="27" fill="url(#city-sun-halo)"/><circle r="12" fill="url(#city-sun-disc)"/></g>';
@@ -157,22 +157,22 @@ function citySky(weather, kind, phase, assets) {
   if (kind !== 0) return '';
   const phaseName = cityMoonPhase(phase);
   if (!phaseName) return '';
-  if (phaseName === 'new') return '<g data-city-celestial="moon" data-moon-phase="new" aria-hidden="true"/>';
-  const sprite = assets['moon-' + phaseName];
-  if (sprite) {
-    return `<g data-city-celestial="moon" data-moon-phase="${phaseName}" transform="translate(92 53)" aria-hidden="true"><image x="-18" y="-18" width="36" height="36" href="${sprite}"/></g>`;
-  }
+  const fraction = Number.isFinite(illumination)
+    ? Math.max(0, Math.min(1, illumination))
+    : (1 - Math.cos(phase * 2 * Math.PI)) / 2;
+  const opening = `<g data-city-celestial="moon" data-moon-phase="${phaseName}" data-moon-illumination="${fraction.toFixed(4)}" aria-hidden="true"`;
+  if (fraction === 0) return opening + '/>';
 
-  const index = moonNames.indexOf(phaseName);
-  const stage = Math.min(index, 8 - index);
-  const full = 'M0 -14 A14 14 0 0 1 0 14 A14 14 0 0 1 0 -14 Z';
-  const illuminated = [
-    '', 'M0 -14 A14 14 0 0 1 0 14 A9 14 0 0 0 0 -14 Z',
-    'M0 -14 A14 14 0 0 1 0 14 Z',
-    'M0 -14 A14 14 0 0 1 0 14 A9 14 0 0 1 0 -14 Z', full
-  ][stage];
-  const transform = index > 4 ? ' transform="scale(-1 1)"' : '';
-  return `<g data-city-celestial="moon" data-moon-phase="${phaseName}" transform="translate(92 53)" aria-hidden="true"><defs><clipPath id="city-moon-lit"><path d="${illuminated}"${transform}/></clipPath><radialGradient id="city-moon-disc" cx=".34" cy=".30" r=".78"><stop stop-color="#FFFCED"/><stop offset="1" stop-color="#D9E1EF"/></radialGradient></defs><g clip-path="url(#city-moon-lit)"><circle r="14" fill="url(#city-moon-disc)"/><g fill="#8798B4" opacity=".25"><ellipse cx="-5" cy="-4" rx="5" ry="3"/><ellipse cx="4" cy="3" rx="4" ry="3"/><circle cx="-3" cy="7" r="2.4"/><circle cx="7" cy="-5" r="1.7"/></g></g></g>`;
+  const sprite = assets['moon-full'];
+  const radius = sprite ? 13.45 : 14;
+  const limb = phase > .5 ? 0 : 1;
+  const curvature = 1 - 2 * fraction;
+  const terminator = Math.abs(curvature) < 1e-8 ? `L0 ${-radius}`
+    : `A${radius * Math.abs(curvature)} ${radius} 0 0 ${curvature > 0 ? 1 - limb : limb} 0 ${-radius}`;
+  const disc = sprite ? `<image x="-18" y="-18" width="36" height="36" href="${sprite}"/>`
+    : '<circle r="14" fill="#FFEFCA"/>';
+  const lit = fraction === 1 ? disc : `<g clip-path="url(#city-moon-lit)">${disc}</g>`;
+  return `${opening} transform="translate(92 53)"><defs><clipPath id="city-moon-lit"><path d="M0 ${-radius} A${radius} ${radius} 0 0 ${limb} 0 ${radius} ${terminator} Z"/></clipPath><filter id="city-moon-shadow" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".16"/><feFuncG type="linear" slope=".20"/><feFuncB type="linear" slope=".30"/></feComponentTransfer></filter></defs><g filter="url(#city-moon-shadow)">${disc}</g>${lit}</g>`;
 }
 
 
@@ -223,7 +223,7 @@ function cityStars(weather,kind,scene,key,options,event){
   return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r],i)=>'<circle class="city-star" cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>').join('')+'</g>';
 }
 
-export function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date) {
+export function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination) {
   const key = cityBackgrounds(weather, kind, scene, date, event).find(candidate => assets[candidate]);
   if (!key) return '';
   const file = cityEclipseFile(weather, kind, scene, event);
@@ -234,7 +234,7 @@ export function renderCityScene(weather, kind, scene, assets, phase, event, opti
     ? `<g data-city-celestial="eclipse" transform="translate(92 53)" aria-hidden="true"><image x="-18" y="-18" width="36" height="36"${mirrored ? ' transform="scale(-1 1)"' : ''} href="${sprite}"/></g>`
     : '';
   const twilight = key === 'clear-dawn' || key === 'clear-dusk';
-  const sky = eclipse || (scene === 'dust' || twilight ? '' : citySky(weather, kind, phase, assets));
+  const sky = eclipse || (scene === 'dust' || twilight ? '' : citySky(weather, kind, phase, assets, illumination));
   const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
     ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
     : '';

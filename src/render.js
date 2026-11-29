@@ -163,7 +163,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
   if(o.style==='city'){
     const astro=astronomy??getAstronomy(o,renderTime);
     const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
-    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime);
+    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime,astro.illumination);
     const annotation=eclipseAnnotation(astro.event,o.lang,286);
     if(scene)return frame(o,header+scene+annotation+'<g transform="translate(0 260)">'+body+'</g>',title,height+260);
   }

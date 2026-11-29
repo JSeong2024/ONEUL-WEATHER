@@ -138,7 +138,7 @@ test('optional cache failures cannot discard weather',async()=>{
   assert.equal(r.status,200);
 });
 test('conditional SVG request returns 304 only for matching content',async()=>{
-  const url=req('lat=0&lon=0&name=A').url;
+  const url=req('lat=0&lon=0&name=A&style=classic').url;
   const first=await handle(new Request(url),null,opts);
   const etag=first.headers.get('etag');
   assert.match(etag,/^"[a-f0-9]{64}"$/);

@@ -221,3 +221,17 @@ test('City uses clear twilight artwork only within local sunrise and sunset wind
    if(key==='clear-dawn'||key==='clear-dusk')assert.doesNotMatch(svg,/data-city-stars|data-city-celestial/);
  }
 });
+
+test('City uses the full-moon texture and varies the shadow within a single phase',()=>{
+ const background='data:image/webp;base64,YQ==', moon='data:image/webp;base64,Yg==';
+ const engine=createPreviewEngine({}, {'clear-night':background,'moon-full':moon});
+ const options=engine.parseOptions(new URLSearchParams('lat=0&lon=0&style=city&animated=false'));
+ const weather={...sampleWeather(),code:0,day:false};
+ const render=illumination=>engine.renderWeather(options,weather,new Date('2026-11-29T12:00:00Z'),{phase:.68,illumination,event:null});
+ const first=render(.7),second=render(.71);
+ assert.ok(first.includes(moon));
+ assert.match(first,/data-moon-illumination="0.7000"/);
+ assert.match(second,/data-moon-illumination="0.7100"/);
+ const shape=svg=>svg.match(/id="city-moon-lit"><path d="([^"]+)/)[1];
+ assert.notEqual(shape(first),shape(second));
+});
