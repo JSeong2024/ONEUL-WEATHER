@@ -1,6 +1,7 @@
 import {mkdir,readFile,writeFile,rename} from 'node:fs/promises';
 import {parseOptions} from '../src/options.js';
 import {getWeather} from '../src/weather.js';
+import {enrichKma} from '../src/kma.js';
 import {getAstronomy} from '../src/astronomy.js';
 import {renderWeather} from '../src/render.js';
 import {snapshotWeather,retrieveWeather,updateMetadata} from './refresh-core.js';
@@ -15,7 +16,7 @@ const options=parseOptions(new URLSearchParams({...location,lang:'en'}));
 const snapshotPath='docs/live/weather-data.json';
 const snapshot=await readFile(snapshotPath,'utf8').then(JSON.parse).catch(()=>null);
 const previous=snapshotWeather(snapshot,options);
-const result=await retrieveWeather(()=>getWeather(options),previous,{onRetry:(attempt,error)=>console.warn('Weather attempt '+attempt+' failed: '+error.message)});
+const result=await retrieveWeather(async()=>enrichKma(options,await getWeather(options),{serviceKey:process.env.KMA_SERVICE_KEY??''}),previous,{onRetry:(attempt,error)=>console.warn('Weather attempt '+attempt+' failed: '+error.message)});
 const {weather,fallback}=result;
 const renderTime=new Date(),metadata=updateMetadata(weather,renderTime,fallback);
 const astronomy=getAstronomy({...options,style:'pixel'},renderTime);

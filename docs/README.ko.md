@@ -97,6 +97,23 @@ npm run deploy
 
 배포 결과에 표시된 Worker 주소를 복사합니다. 이 버전에는 운영 서비스 주소가 포함되어 있지 않습니다.
 
+## 기상청 API 설정
+
+공공데이터포털 [단기예보 조회서비스](https://www.data.go.kr/data/15084084/openapi.do)의 일반 인증키(Decoding)를 사용합니다. 인증키는 소스 코드, URL, 브라우저 또는 공개 문서에 포함하지 않습니다.
+
+```sh
+npm install
+npx wrangler login
+npm run deploy
+npx wrangler secret put KMA_SERVICE_KEY
+```
+
+마지막 명령의 입력 프롬프트에 인증키를 입력합니다. 배포 주소의 `/health` 및 `/weather.svg?lat=36.625&lon=127.461&lang=ko&style=classic`을 확인합니다. 상태 확인은 Worker의 응답 여부만 확인하며 실제 기상청 연동은 위젯의 데이터 출처 및 관측 시각으로 확인합니다. GitHub Actions 자동 갱신에도 적용하려면 저장소의 Settings → Secrets and variables → Actions에서 동일한 이름의 Repository secret을 등록합니다.
+
+국내 조회 대상은 Open-Meteo의 Asia/Seoul 시간대 및 좌표 범위로 선별하며, 이는 정확한 국경 판정이 아닙니다. 초단기실황, 초단기예보 및 단기예보를 기상청 격자좌표와 KST 발표 시각으로 조회합니다. 제공되는 값만 반영하고 일별 최고·최저기온의 누락분, 장기 예보, 체감온도, 대기질, 자외선 및 일출·일몰은 Open-Meteo로 보완합니다. 일별 날씨 아이콘도 기존 Open-Meteo 예보를 유지합니다. 현재 시각은 기상청 실황을 사용한 경우 관측 시각으로 표시합니다. 인증키가 없거나 기상청 자료가 없으면 Open-Meteo를 사용합니다. Open-Meteo 자체의 장애는 기존 오류 처리에 따릅니다. 브라우저 단독 미리보기에는 인증키를 제공하지 않습니다.
+
+공개 운영 전 API 호출 한도 및 Cloudflare 무료 플랜의 CPU 사용량을 실제로 확인합니다. 격자·발표 시각별 Worker 캐시는 지역별이며 전역 호출량 제한을 보장하지 않습니다.
+
 ## 공개 서비스 설정
 
 공용 Worker 주소를 연결할 수 있으며, 초기 설정에는 운영 주소가 포함되어 있지 않습니다.
