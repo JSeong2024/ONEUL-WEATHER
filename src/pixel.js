@@ -1,4 +1,4 @@
-import {hasSprites,renderSpriteScene,spriteCss} from './sprites.js';
+import {hasSprites,renderSpriteScene,spriteCss,pixelSkyOrbit} from './sprites.js';
 // Embedded PNG background and independent, clipped SVG weather effects.
 import {pixelAssets} from './pixel-assets.generated.js';
 const rect=(x,y,w,h,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'"/>';
@@ -33,9 +33,9 @@ export function selectBackground(w,kind,scene='auto'){
   const condition=scene==='dust'?'dust':kind===6?'snowy':kind===3?'foggy':[4,5,7].includes(kind)?'rainy':kind===0?'clear':'cloudy';
   return condition+'_'+(w.day===false?'night':'day');
 }
-export function renderPixelScene(w,kind,animated,scene='auto',astro=null){
+export function renderPixelScene(w,kind,animated,scene='auto',astro=null,orbit=body=>body){
   const key=selectBackground(w,kind,scene);
-  if(hasSprites)return renderSpriteScene(w,kind,animated,key,astro?.phase??moonPhase(w.time,w.utcOffsetSeconds),scene,astro);
+  if(hasSprites)return renderSpriteScene(w,kind,animated,key,astro?.phase??moonPhase(w.time,w.utcOffsetSeconds),scene,astro,orbit);
   const snow=kind===6, storm=kind===7, wet=kind===4||kind===5||storm, fog=kind===3;
   const night=w.day===false;
   const dust=scene==='dust';
@@ -43,10 +43,10 @@ export function renderPixelScene(w,kind,animated,scene='auto',astro=null){
   let sky='';
   const phase=moonPhase(w.time,w.utcOffsetSeconds);
   if(!dust&&night&&(kind===0||kind===1)){
-    sky+=group(moon(phase),'transform="translate(-29 -3)"');
+    sky+=pixelSkyOrbit(orbit,group(moon(phase),'transform="translate(-42.5 -5)"'),49,5.5,.5);
     for(const [x,y] of [[29,4],[40,6],[48,2],[72,3],[78,8],[93,4]])sky+=group(rect(x,y,0.5,0.5,'#e7e2bc'),animated?'class="px-star" style="animation-delay:-'+(x%7)/2+'s"':'');
   }else if(!dust&&!night&&(kind===0||kind===1)){
-    sky+=rect(59,3,5,7,'#ffdf83')+rect(58,4,7,5,'#ffdf83')+rect(59,4,2,2,'#fff0b3');
+    sky+=pixelSkyOrbit(orbit,rect(59,2,5,7,'#ffdf83')+rect(58,3,7,5,'#ffdf83')+rect(59,3,2,2,'#fff0b3'),62,5.5,.5);
   }
   let effects='';
   if(!dust&&fog){for(const [x,y,width] of [[8,17,39],[40,22,46],[0,27,63]])effects+=group(rect(x,y,width,1,'#e0e7ec')+rect(x+12,y+2,width-10,1,'#e0e7ec'),(animated?'class="px-fog" ':'')+'opacity=".15"');}
