@@ -168,8 +168,11 @@ City uses an SVG Sun on clear or partly cloudy days and a phase-specific WebP Mo
 | Weather backgrounds | `assets/city/backgrounds/` | 11 WebP images, 880 × 495 |
 | Moon phases | `assets/city/celestial/` | 7 transparent WebP images, 256 × 256 |
 | Eclipses | `assets/city/eclipse/` | 7 transparent PNG images, 256 × 256 |
+| Weather effects | `assets/city/effects/` | 4 transparent WebP images |
 
 The SVG embeds the selected background and celestial image. Missing backgrounds fall back to an available scene for the same time of day. Missing celestial assets use the normal illustration where available. Use `scene=dust` to preview the dust background.
+
+City uses `cloud-wispy.webp`, `cloud-soft.webp`, `fog-ribbon.webp` and `lightning.webp` for drifting clouds, river fog and brief lightning. Rain and snow use SVG particles. Fog stays dense throughout its movement. Browser previews load and reuse only the artwork needed for the selected conditions. Missing effect artwork falls back to SVG in normal rendering; strict asset verification checks for missing files and invalid dimensions, size or alpha metadata. Thunderstorms show rain and lightning together. Use `animated=false` for a static scene, or use `motion` to choose effect groups. In City, `atmosphere` controls fog and lightning. Reduced-motion preferences hide the moving layers.
 
 ### Pixel assets
 

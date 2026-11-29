@@ -52,7 +52,7 @@ test('City preview fetches only the matching background and reuses it',async()=>
    const webp=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=','base64');
    return new Response(webp,{headers:{'content-type':'image/webp'}});
  };
- const values={lat:47,lon:47,name:'Example',style:'city',eclipse:'off'};
+ const values={lat:47,lon:47,name:'Example',style:'city',eclipse:'off',animated:false};
  const first=await localPreview(values,{fetcher,artworkFetcher});
  const second=await localPreview({...values,theme:'dark'},{fetcher,artworkFetcher});
  assert.deepEqual(artwork.map(url=>url.split('/').pop()),['07_snow-night.webp']);
@@ -121,4 +121,52 @@ test('City labels an automatic eclipse when clouds hide the sprite',()=>{
  assert.doesNotMatch(clouded,/data-city-celestial="eclipse"/);
  const clear=engine.renderWeather(options,{...weather,code:0},new Date(),astro);
  assert.match(clear,/data-city-celestial="eclipse"/);
+});
+
+
+test('City effect WebPs are transparent and within their declared limits',async()=>{
+ const engine=createPreviewEngine();
+ for(const [key,[name]] of Object.entries(engine.cityEffectFiles)){
+   const bytes=await readFile(new URL('../assets/city/effects/'+name,import.meta.url));
+   assert.equal(engine.isCityEffectWebP(bytes,key),true,name);
+   assert.equal(engine.isCityEffectWebP(bytes.subarray(0,20),key),false);
+   const opaque=Buffer.from(bytes);opaque[20]&=~16;
+   assert.equal(engine.isCityEffectWebP(opaque,key),false);
+ }
+});
+test('City renderer embeds the selected WebP layers and preserves rain and snow',async()=>{
+ const base=createPreviewEngine();
+ const assets=Object.fromEntries(['clear-day','overcast-day','fog','rain-day','snow-day','dust'].map(key=>[key,'data:image/webp;base64,background']));
+ for(const [key,[name]] of Object.entries(base.cityEffectFiles))assets[key]='data:image/webp;base64,'+(await readFile(new URL('../assets/city/effects/'+name,import.meta.url))).toString('base64');
+ const engine=createPreviewEngine({},assets);
+ const options=engine.parseOptions(new URLSearchParams('lat=0&lon=0&style=city&eclipse=off'));
+ const render=(code,override={})=>engine.renderWeather({...options,...override},{...sampleWeather(),day:true,code},new Date(),{phase:.5,event:null});
+ const cloud=render(0);
+ assert.match(cloud,/data-city-artwork="cloud-wispy"/);assert.match(cloud,/data-city-artwork="cloud-soft"/);
+ const fog=render(45);assert.match(fog,/data-city-artwork="fog-ribbon"/);assert.match(fog,/data-city-effect="fog"[^>]*opacity=".96"/);
+ assert.doesNotMatch(fog,/@keyframes city-fog\{[^}]*opacity:0/);
+ const thunder=render(95);assert.match(thunder,/data-city-artwork="lightning"/);assert.match(thunder,/data-city-effect="rain"/);
+ assert.equal((thunder.match(/data-city-artwork="lightning"/g)||[]).length,1);
+ assert.match(render(61),/data-city-effect="rain"/);assert.match(render(73),/data-city-effect="snow"/);
+ for(const svg of [render(0,{animated:false}),render(0,{motion:[]}),render(45,{scene:'dust'})])assert.doesNotMatch(svg,/data-city-motion|data-city-artwork/);
+ const fallback=base;const w={...sampleWeather(),day:true,code:0};
+ const fallbackEngine=createPreviewEngine({}, {'clear-day':'data:image/webp;base64,background'});
+ assert.match(fallbackEngine.renderWeather(options,w,new Date(),{phase:0,event:null}),/data-city-effect="clouds"/);
+});
+test('City browser preview requests and caches only relevant effect WebPs',async()=>{
+ const fixture={timezone:'UTC',current:{time:'2026-11-29T12:00',temperature_2m:8,weather_code:95,is_day:1},daily:{time:['2026-11-29','2026-11-30','2026-12-01']}};
+ const requested=[];
+ const artworkFetcher=async url=>{
+   const path=new URL(url).pathname.split('/assets/')[1];requested.push(path);
+   return new Response(await readFile(new URL('../assets/'+path,import.meta.url)));
+ };
+ const fetcher=async()=>Response.json(fixture);
+ const values={lat:50,lon:50,style:'city',eclipse:'off',animated:true};
+ const first=await localPreview(values,{fetcher,artworkFetcher});
+ const next=await localPreview({...values,theme:'dark'},{fetcher,artworkFetcher});
+ assert.deepEqual(requested,['city/backgrounds/04_rain-day.webp','city/effects/lightning.webp']);
+ for(const {svg} of [first,next]){assert.match(svg,/data-city-artwork="lightning"/);assert.match(svg,/data-city-effect="rain"/);}
+ const still=await localPreview({...values,animated:false},{fetcher,artworkFetcher});
+ assert.doesNotMatch(still.svg,/data-city-motion/);
+ assert.equal(requested.length,2);
 });
