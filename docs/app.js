@@ -1,4 +1,4 @@
-import {localPreview} from './preview.js';
+import {localPreview} from './preview.js?v=4';
 import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast} from './service.js';
 import {language,t,matches,translatePage} from './i18n.js?v=2';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js';

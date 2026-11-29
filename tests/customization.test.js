@@ -50,6 +50,10 @@ test('daily panel shows a weather icon only for tomorrow',()=>{
   const svg=renderWeather(options('style=classic&sections=daily'),weather);
   assert.match(svg,/오늘 예상 최고·최저<\/text><text/);
   assert.match(svg,/내일<\/text><g[^>]*><title>비<\/title>/);
+  const withDetails=renderWeather(options('style=classic&sections=details,daily'),weather);
+  const tomorrowX=withDetails.match(/translate\((\d+) \d+\)"><text class="muted" x="0" y="11" font-size="12">내일/)[1];
+  const detailXs=[...withDetails.matchAll(/<text x="(\d+)" y="\d+" font-size="\d+" class="muted">(?:체감온도|습도|강수확률 \(일 최대\))<\/text>/g)].map(match=>match[1]);
+  assert.deepEqual(detailXs,[tomorrowX,tomorrowX,tomorrowX]);
 });
 test('configurator serializes all customization options safely',()=>{
   const url=widgetURL('https://example.workers.dev',{lat:0,lon:0,layout:'extended',days:7,hours:24,sections:'daily,hourly',motion:'none',theme:'custom',bg:'#112233',fg:'#ffffff',accent:'#aabbcc'});

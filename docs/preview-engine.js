@@ -687,13 +687,14 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   const metrics=[[extraLabels[0],num(w.wind,' m/s')],[extraLabels[6],num(w.direction,'°',0)],[extraLabels[1],num(w.uv)],[extraLabels[2],num(w.air?.pm10,' µg/m³')],[extraLabels[3],num(w.air?.pm25,' µg/m³')],[extraLabels[4],(w.sunrise??'—')+' / '+(w.sunset??'—')]];
   const header='<text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted">ONEUL WEATHER</text><text x="20" y="49" font-size="18" font-weight="600">'+escapeXml(short(o.name,24))+'</text>';
   const current='<g transform="translate(17 59) scale(1.15)">'+weatherIcon(w.code,w.day,o.animated&&o.style==='classic',Math.max(w.rainAmount??0,w.showers??0,w.snowAmount??0))+'</g><text x="100" y="100" font-size="31" font-weight="700" class="accent">'+temp(w.temperature,o.unit,true)+o.unit.toUpperCase()+'</text><text x="102" y="122" font-size="14" class="muted">'+escapeXml(label(w.code))+'</text>';
-  const details=enabled('details')?'<text x="265" y="76" font-size="12" class="muted">'+l.feels+'</text><text x="460" y="76" text-anchor="end" font-size="13">'+temp(w.apparent,o.unit,true)+'</text><text x="265" y="98" font-size="12" class="muted">'+l.humidity+'</text><text x="460" y="98" text-anchor="end" font-size="13">'+percent(w.humidity)+'</text><text x="265" y="120" font-size="11" class="muted">'+l.rain+'</text><text x="460" y="120" text-anchor="end" font-size="13">'+percent(w.days[0]?.rain)+'</text>':'';
+  const rightColumn=265;
+  const details=enabled('details')?'<text x="'+rightColumn+'" y="76" font-size="12" class="muted">'+l.feels+'</text><text x="460" y="76" text-anchor="end" font-size="13">'+temp(w.apparent,o.unit,true)+'</text><text x="'+rightColumn+'" y="98" font-size="12" class="muted">'+l.humidity+'</text><text x="460" y="98" text-anchor="end" font-size="13">'+percent(w.humidity)+'</text><text x="'+rightColumn+'" y="120" font-size="11" class="muted">'+l.rain+'</text><text x="460" y="120" text-anchor="end" font-size="13">'+percent(w.days[0]?.rain)+'</text>':'';
   let body=current+details,y=140;
   const line=()=>'<path class="line" d="M20 '+y+'H460"/>';
   if(enabled('daily')&&days.length){
     body+=line();
     body+=days.map((d,i)=>{
-      const tomorrow=i===1,x=20+i*220;
+      const tomorrow=i===1,x=tomorrow?rightColumn:20;
       const forecastIcon=tomorrow&&condition(d.code)>=0
         ? '<g transform="translate(-2 15) scale(.55)"><title>'+escapeXml(label(d.code))+'</title>'+weatherIcon(d.code)+'</g>'
         : '';
