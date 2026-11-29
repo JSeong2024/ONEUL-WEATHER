@@ -219,9 +219,24 @@ The Tests workflow validates the artwork, checks the generated browser renderer,
 
 </details>
 
+## Data sources
+
+- [Open-Meteo](https://open-meteo.com/) — Current weather and forecasts
+- [CAMS](https://atmosphere.copernicus.eu/) — Air quality data via Open-Meteo
+
+### Korea Meteorological Administration (Planned)
+
+<p>
+  <a href="https://www.kma.go.kr/"><img src="https://www.kma.go.kr/kma/resources/images/sub/sig3.png" height="40" alt="Korea Meteorological Administration"></a>
+</p>
+
+[KMA Short-term Forecast API](https://www.data.go.kr/data/15084084/openapi.do) · KOGL Type 1 (Attribution)
+
+Integration of Korean weather data is planned; KMA data is not yet used in the widgets. The logo is referenced from the [official KMA identity page](https://www.kma.go.kr/kma/org/intro_mi.jsp) and does not imply affiliation or endorsement.
+
 ## License
 
-The source code is distributed under the [MIT License](LICENSE). Weather data is attributed to [Open-Meteo](https://open-meteo.com/).
+The source code is distributed under the [MIT License](LICENSE). Third-party data and institutional marks are subject to their respective terms.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/JSeong2024/oneul/main/.github/assets/logo_ONEUL_01.png"
