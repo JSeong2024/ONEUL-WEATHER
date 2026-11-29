@@ -60,7 +60,7 @@ async function cityEngine(currentWeather,options,astro,fetcher){
        if(moon)assets[moonKey]=moon;
      }
    }
-   await Promise.all(classic.cityEffectKeys(kind,scene,options,!!assets[eclipseFile]).map(async key=>{
+   await Promise.all(classic.cityEffectKeys(weather,kind,scene,options,!!assets[eclipseFile]).map(async key=>{
      const [file]=classic.cityEffectFiles[key];
      const artwork=await loadCityArtwork(cache,key,'effects/'+file,'image/webp',bytes=>classic.isCityEffectWebP(bytes,key),fetcher);
      if(artwork)assets[key]=artwork;
