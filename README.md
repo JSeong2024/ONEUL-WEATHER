@@ -201,7 +201,7 @@ Use `GET /weather.svg`. Specify either `region` or both `lat` and `lon`. Use com
 </table>
 
 ```markdown
-![Weather in Seowon-gu, Cheongju](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=en&style=city)
+![Weather](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=en&style=city)
 ```
 
 Existing `style=pixel` links render City. Existing `days=3`, `5` and `7` links show today and tomorrow.
