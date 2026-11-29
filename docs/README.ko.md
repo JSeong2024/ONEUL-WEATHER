@@ -2,7 +2,7 @@
 
 GitHub 프로필과 README에 현재 날씨와 예보를 표시하는 위젯입니다.
 
-**[내 지역 위젯 만들기](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)** · [English](../README.md)
+**[위젯 만들기](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)** · [English](../README.md)
 
 <p align="center"><img src="live/weather.city.ko.svg" width="480" alt="청주시 서원구 City 실시간 날씨 위젯"></p>
 
