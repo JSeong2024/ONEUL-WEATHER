@@ -179,4 +179,6 @@ Tests 워크플로는 PNG 28개와 브라우저 렌더러의 최신 상태를 �
 1. `ONEUL_WEATHER_2D_City_WebP_11.zip`의 WebP 11장을 파일명 그대로 `assets/city/backgrounds/`에 넣습니다. 맑은 낮 기준 이미지 `00_clear-day.webp`도 포함되어 있습니다.
 2. `npm run verify:assets`로 확인하고 병합합니다. 필요하면 Actions에서 **Update weather**를 수동 실행합니다.
 
-선택한 880×495 WebP 한 장을 SVG에 바로 포함합니다. 배경이 빠진 경우 같은 시간대의 흐림 또는 맑음 배경을 사용하며, 대체 배경도 없으면 날씨 카드만 표시합니다. 구름 조금 낀 밤은 흐린 밤 배경을 사용합니다. 안개는 낮과 밤에 같은 이미지를 표시하며 황사 배경은 `scene=dust`로 미리 볼 수 있습니다. 도시 배경과 천체 레이어는 정지 이미지입니다. 맑거나 구름이 조금 낀 낮에는 태양을, 맑은 밤에는 8단계로 나눈 달의 위상을 표시합니다. 삭에는 달의 밝은 면이 보이지 않습니다.
+선택한 880×495 WebP 한 장을 SVG에 바로 포함합니다. 배경이 빠진 경우 같은 시간대의 흐림 또는 맑음 배경을 사용하며, 대체 배경도 없으면 날씨 카드만 표시합니다. 구름 조금 낀 밤은 흐린 밤 배경을 사용합니다. 안개는 낮과 밤에 같은 이미지를 표시하며 황사 배경은 `scene=dust`로 미리 볼 수 있습니다. 도시 배경과 천체 레이어는 정지 이미지입니다. 맑거나 구름이 조금 낀 낮에는 태양을, 맑은 밤에는 8단계로 나눈 달의 위상을 표시합니다. 삭에는 달을 표시하지 않습니다.
+
+투명 배경 WebP 달 에셋 7장을 `assets/city/celestial/`에 `waxing-crescent.webp`, `first-quarter.webp`, `waxing-gibbous.webp`, `full.webp`, `waning-gibbous.webp`, `last-quarter.webp`, `waning-crescent.webp`로 배치합니다. 정사각형 투명 캔버스에서 원반의 중심과 지름을 통일합니다. 선택한 WebP는 변환 없이 SVG에 삽입합니다. 해당 위상의 WebP가 없으면 기존 SVG 달을 표시합니다.

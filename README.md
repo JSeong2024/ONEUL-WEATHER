@@ -161,7 +161,9 @@ Coordinates are rounded to three decimal places. Long display names may be abbre
 
 ### City (2D)
 
-The City renderer draws the Sun in clear or partly cloudy daytime scenes and the appropriate lunar phase on clear nights. The new Moon has no visible illuminated disc. The celestial drawings are static SVG layers and their placement is illustrative.
+The City renderer draws the Sun in clear or partly cloudy daytime scenes and the appropriate lunar phase on clear nights. The new Moon has no visible illuminated disc. The Sun is an SVG illustration. The Moon embeds the WebP for the selected phase and uses the SVG illustration when that WebP is unavailable. Placement is illustrative.
+
+Place the seven transparent Moon WebPs in `assets/city/celestial/` as `waxing-crescent.webp`, `first-quarter.webp`, `waxing-gibbous.webp`, `full.webp`, `waning-gibbous.webp`, `last-quarter.webp`, and `waning-crescent.webp`. Use square canvases with alpha transparency and keep the disc centered and sized consistently across the set. The widget embeds the selected WebP directly. `npm run verify:assets` validates any installed Moon sprites.
 
 Extract all eleven WebP files from `ONEUL_WEATHER_2D_City_WebP_11.zip` directly into `assets/city/backgrounds/`, keeping their filenames. The pack includes `00_clear-day.webp`. Run `npm run verify:assets` before merging. Each widget embeds only the selected 880 × 495 WebP directly into the SVG. Missing files fall back to the available overcast or clear background for the same time of day, or to the weather card if none is available.
 
