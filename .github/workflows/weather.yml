@@ -34,6 +34,8 @@ jobs:
       - run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
       - run: npm run verify:assets
       - run: node scripts/refresh.js
+        env:
+          KMA_SERVICE_KEY: ${{ secrets.KMA_SERVICE_KEY }}
       - name: Publish weather images
         run: |
           git config user.name "github-actions[bot]"
