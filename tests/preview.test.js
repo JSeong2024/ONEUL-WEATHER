@@ -236,3 +236,18 @@ test('City uses the full-moon texture and varies the shadow within a single phas
  const shape=svg=>svg.match(/id="city-moon-lit"><path d="([^"]+)/)[1];
  assert.notEqual(shape(first),shape(second));
 });
+
+test('City meteors appear only around a listed maximum on animated clear nights',()=>{
+ const engine=createPreviewEngine({}, {'clear-night':'night','clear-day':'day','overcast-night':'cloudy'});
+ const options=engine.parseOptions(new URLSearchParams('lat=0&lon=0&style=city'));
+ const weather={...sampleWeather(),day:false,code:0};
+ const render=(date,opts={},conditions={})=>engine.renderWeather({...options,...opts},{...weather,...conditions},new Date(date),{phase:.5,event:null});
+ const date='2026-12-14T14:00:00Z';
+ const svg=render(date);
+ assert.equal((svg.match(/data-city-meteor/g)??[]).length,1);
+ assert.match(svg,/prefers-reduced-motion:reduce\)\{\.city-meteor\{display:none/);
+ assert.match(render('2026-12-15T14:00:00Z'),/data-city-meteor/);
+ for(const off of [render('2026-12-15T14:00:01Z'),render(date,{animated:false}),render(date,{motion:['clouds']}),render(date,{}, {day:true}),render(date,{}, {code:3})]){
+   assert.doesNotMatch(off,/data-city-meteor/);
+ }
+});
