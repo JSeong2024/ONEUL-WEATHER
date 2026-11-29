@@ -170,3 +170,28 @@ test('City browser preview requests and caches only relevant effect WebPs',async
  assert.doesNotMatch(still.svg,/data-city-motion/);
  assert.equal(requested.length,2);
 });
+
+
+test('image switch removes decorative scene and asset loading while retaining all weather data',async()=>{
+ const values={lat:51,lon:51,style:'city',images:false,eclipse:'solar-total',lang:'ko'};
+ const fixture={timezone:'UTC',current:{time:'2026-11-29T18:00',temperature_2m:8,weather_code:0,is_day:0},daily:{time:['2026-11-29','2026-11-30','2026-12-01'],weather_code:[0,0,0]}};
+ const fetcher=async()=>Response.json(fixture);
+ for(const style of ['city','pixel','classic']){
+   const {svg}=await localPreview({...values,style},{fetcher,artworkFetcher:()=>assert.fail('Artwork must not be requested with images off')});
+   assert.doesNotMatch(svg,/<image\b|data-style="city"|data-style="pixel"|data-city-stars|@keyframes|개기일식/);
+   assert.match(svg,/8\.0°C/);assert.match(svg,/체감온도/);assert.match(svg,/Open-Meteo/);
+ }
+});
+test('City twinkles only on clear nights and respects existing motion preferences',()=>{
+ const asset='data:image/webp;base64,background';
+ const engine=createPreviewEngine({},Object.fromEntries(['clear-night','clear-day','overcast-night','rain-night','fog','dust'].map(key=>[key,asset])));
+ const o=engine.parseOptions(new URLSearchParams('lat=0&lon=0&style=city&eclipse=off'));
+ const w={...sampleWeather(),day:false,code:0};
+ const render=(options={},weather={})=>engine.renderWeather({...o,...options},{...w,...weather},new Date(),{phase:.5,event:null});
+ const svg=render();
+ assert.equal((svg.match(/class="city-star"/g)||[]).length,11);
+ assert.match(svg,/@keyframes city-star-twinkle/);
+ assert.match(svg,/prefers-reduced-motion:reduce\)\{\.city-star\{animation:none!important/);
+ assert.match(svg,/data-city-celestial="moon"/);
+ for(const other of [render({animated:false}),render({motion:['clouds']}),render({scene:'dust'}),render({images:false}),render({}, {day:true}),render({}, {code:3}),render({}, {code:61})])assert.doesNotMatch(other,/data-city-stars/);
+});
