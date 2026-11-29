@@ -86,9 +86,9 @@ export function sampleWeather(date=new Date()){
 export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,date=new Date()}={}){
  const url=widgetURL('https://preview.invalid',values);
  const o=classic.parseOptions(url.searchParams);
- const enginePromise=o.style==='pixel'?pixelEngine(artworkFetcher):Promise.resolve(classic);
+ const enginePromise=o.images!==false&&o.style==='pixel'?pixelEngine(artworkFetcher):Promise.resolve(classic);
  const [baseEngine,result]=await Promise.all([enginePromise,weatherFor(o,fetcher).then(weather=>({weather,sample:false}),()=>({weather:sampleWeather(date),sample:true}))]);
- const astro=o.style==='city'?classic.getAstronomy(o,date):null;
+ const astro=o.images!==false&&o.style==='city'?classic.getAstronomy(o,date):null;
  const engine=astro?await cityEngine(result.weather,o,astro,artworkFetcher):baseEngine;
  return {svg:engine.renderWeather(o,result.weather,date,astro),sample:result.sample};
 }

@@ -162,6 +162,7 @@ Endpoint: `GET /weather.svg`
 | `unit` | No | `c`, `f` | `c` |
 | `theme` | No | `light`, `dark`, `auto`, `custom` | `auto` |
 | `animated` | No | `true`, `false` | `true` |
+| `images` | No | `true`, `false` (decorative images) | `true` |
 | `style` | No | `classic`, `pixel`, `city` | `classic` |
 | `scene` | No | `auto`, `dust` (Pixel and City visual preview) | `auto` |
 | `eclipse` | No | `auto`, `off`, or an eclipse preview mode (City and Pixel) | `auto` |
@@ -187,6 +188,8 @@ City uses an SVG Sun on clear or partly cloudy days and a phase-specific WebP Mo
 The SVG embeds the selected background and celestial image. Missing backgrounds fall back to an available scene for the same time of day. Missing celestial assets use the normal illustration where available. Use `scene=dust` to preview the dust background.
 
 City uses `cloud-wispy.webp`, `cloud-soft.webp`, `fog-ribbon.webp` and `lightning.webp` for drifting clouds, river fog and brief lightning. Rain and snow use SVG particles. Fog stays dense throughout its movement. Browser previews load and reuse only the artwork needed for the selected conditions. Missing effect artwork falls back to SVG in normal rendering; strict asset verification checks for missing files and invalid dimensions, size or alpha metadata. Thunderstorms show rain and lightning together. Use `animated=false` for a static scene, or use `motion` to choose effect groups. In City, `atmosphere` controls fog and lightning. Reduced-motion preferences hide the moving layers.
+
+On clear nights, City stars gently twinkle at staggered intervals, respecting the animation and reduced-motion settings. Sun and Moon positions remain unchanged. Turn off Use images in the configurator or set `images=false` to hide decorative scenery and effects while retaining compact weather icons and weather information.
 
 ### Pixel assets
 

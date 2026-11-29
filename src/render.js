@@ -74,6 +74,8 @@ function eclipseAnnotation(event,lang,y){
   return `<rect x="20" y="${y}" width="440" height="18" rx="3" fill="#101827" opacity=".82"/><text x="240" y="${y+13}" text-anchor="middle" font-size="11" style="fill:#fff">${escapeXml(label)}</text>`;
 }
 export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
+  // Hide decorative scenes, not the forecast's compact weather icons or data.
+  if(o.images===false)o={...o,style:'classic',animated:false};
   const weatherIcon=(...args)=>o.style==='pixel'&&hasSprites?pixelIcon(args[0],args[1]):icon(...args);
   const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
   const title=`${o.name}: ${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}, ${label(w.code)}`;
