@@ -38,15 +38,21 @@ function loadCityArtwork(cache,key,path,mime,validate,fetcher){
  return cache.get(key);
 }
 
-async function cityEngine(weather,options,date,fetcher){
+async function cityEngine(currentWeather,options,astro,fetcher){
+ const {weather,kind,scene}=classic.citySceneConditions(currentWeather,options.scene,astro.event);
  let cache=cityArtwork.get(fetcher);
  if(!cache){cache=new Map();cityArtwork.set(fetcher,cache);}
- for(const key of classic.cityBackgrounds(weather,options.scene)){
+ for(const key of classic.cityBackgrounds(weather,scene)){
    const image=await loadCityArtwork(cache,key,'backgrounds/'+classic.cityFiles[key],'image/webp',classic.isCityWebP,fetcher);
    if(!image)continue;
    const assets={[key]:image};
-   if(key==='clear-night'&&weather.day===false&&weather.code===0&&options.scene!=='dust'){
-     const phase=classic.cityMoonPhase(classic.getAstronomy({...options,eclipse:'off'},date).phase);
+   const eclipseFile=classic.cityEclipseFile(weather,kind,scene,astro.event);
+   if(eclipseFile){
+     const eclipse=await loadCityArtwork(cache,eclipseFile,'eclipse/'+eclipseFile,'image/png',classic.isCityEclipsePNG,fetcher);
+     if(eclipse)assets[eclipseFile]=eclipse;
+   }
+   if(!assets[eclipseFile]&&key==='clear-night'&&kind===0&&scene!=='dust'){
+     const phase=classic.cityMoonPhase(astro.phase);
      const moonKey='moon-'+phase;
      const file=classic.cityMoonFiles[moonKey];
      if(file){
@@ -77,6 +83,7 @@ export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,da
  const o=classic.parseOptions(url.searchParams);
  const enginePromise=o.style==='pixel'?pixelEngine(artworkFetcher):Promise.resolve(classic);
  const [baseEngine,result]=await Promise.all([enginePromise,weatherFor(o,fetcher).then(weather=>({weather,sample:false}),()=>({weather:sampleWeather(date),sample:true}))]);
- const engine=o.style==='city'?await cityEngine(result.weather,o,date,artworkFetcher):baseEngine;
- return {svg:engine.renderWeather(o,result.weather,date),sample:result.sample};
+ const astro=o.style==='city'?classic.getAstronomy(o,date):null;
+ const engine=astro?await cityEngine(result.weather,o,astro,artworkFetcher):baseEngine;
+ return {svg:engine.renderWeather(o,result.weather,date,astro),sample:result.sample};
 }

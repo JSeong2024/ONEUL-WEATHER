@@ -10,7 +10,7 @@ Live weather and forecasts for GitHub profiles and README files.
 
 | Style | Display | Live example |
 | --- | --- | --- |
-| **City (2D)** | Hand-drawn waterfront with weather-specific backgrounds, a daytime sun and eight lunar phases | [English](docs/live/weather.city.svg) · [한국어](docs/live/weather.city.ko.svg) |
+| **City (2D)** | Hand-drawn waterfront with weather-specific backgrounds, lunar phases and solar and lunar eclipses | [English](docs/live/weather.city.svg) · [한국어](docs/live/weather.city.ko.svg) |
 | **Pixel** | Animated pixel landscape with weather and eclipse effects | [English](docs/live/weather.svg) · [한국어](docs/live/weather.ko.svg) |
 | **Classic** | Weather data with compact illustrated icons | [English](docs/live/weather.classic.svg) · [한국어](docs/live/weather.classic.ko.svg) |
 
@@ -48,7 +48,7 @@ Alternatively, select a point on the interactive map, use the browser's location
 
 Device location is requested only on user action and requires HTTPS or localhost. The configurator does not persist location settings. Search queries are sent to Open-Meteo, and map requests are sent to the map provider when the map is opened. The generated widget URL contains coordinates; publishing it in a public README makes those coordinates public.
 
-Search, selection and browser previews do not require a Worker. In self-hosted mode the browser queries Open-Meteo directly and renders the selected settings using the shared renderer. Weather is reused for up to ten minutes per coordinate in memory. If the provider is unavailable, the preview explicitly identifies sample data. Pixel artwork is loaded from the public repository; automatic eclipse detection remains a Worker feature, while manual eclipse previews are supported locally. A deployed Worker URL is required for a working custom widget link. The repository's scheduled example remains unchanged. For public deployment, review the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and Open-Meteo terms.
+Search, selection and browser previews do not require a Worker. In self-hosted mode the browser queries Open-Meteo directly and renders the selected settings using the shared renderer. Weather is reused for up to ten minutes per coordinate in memory. If the provider is unavailable, the preview explicitly identifies sample data. Artwork is loaded from the public repository. The configurator supports manual eclipse previews. Automatic detection runs in the Worker and scheduled widget. A deployed Worker URL is required for a working custom widget link. The repository's scheduled example remains unchanged. For public deployment, review the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and Open-Meteo terms.
 
 ## Layout and appearance
 
@@ -150,7 +150,7 @@ Endpoint: `GET /weather.svg`
 | `animated` | No | `true`, `false` | `true` |
 | `style` | No | `classic`, `pixel`, `city` | `classic` |
 | `scene` | No | `auto`, `dust` (Pixel and City visual preview) | `auto` |
-| `eclipse` | No | `auto`, `off`, or an eclipse preview mode (Pixel only) | `auto` |
+| `eclipse` | No | `auto`, `off`, or an eclipse preview mode (City and Pixel) | `auto` |
 
 Coordinates are rounded to three decimal places. Long display names may be abbreviated in the image. The automatic theme follows the rendering environment's color-scheme preference; use an explicit theme if needed.
 
@@ -161,13 +161,15 @@ Coordinates are rounded to three decimal places. Long display names may be abbre
 
 ### City (2D)
 
-The City renderer draws the Sun in clear or partly cloudy daytime scenes and the appropriate lunar phase on clear nights. The new Moon has no visible illuminated disc. The Sun is an SVG illustration. The Moon embeds the WebP for the selected phase and uses the SVG illustration when that WebP is unavailable. Placement is illustrative.
+City uses an SVG Sun on clear or partly cloudy days and a phase-specific WebP Moon on clear nights. The Moon is hidden at new moon. During an eclipse, the matching transparent PNG can replace the normal celestial illustration.
 
-Place the seven transparent Moon WebPs in `assets/city/celestial/` as `waxing-crescent.webp`, `first-quarter.webp`, `waxing-gibbous.webp`, `full.webp`, `waning-gibbous.webp`, `last-quarter.webp`, and `waning-crescent.webp`. Use square canvases with alpha transparency and keep the disc centered and sized consistently across the set. The widget embeds the selected WebP directly. `npm run verify:assets` validates any installed Moon sprites.
+| Asset | Directory | Format |
+| --- | --- | --- |
+| Weather backgrounds | `assets/city/backgrounds/` | 11 WebP images, 880 × 495 |
+| Moon phases | `assets/city/celestial/` | 7 transparent WebP images, 256 × 256 |
+| Eclipses | `assets/city/eclipse/` | 7 transparent PNG images, 256 × 256 |
 
-Extract all eleven WebP files from `ONEUL_WEATHER_2D_City_WebP_11.zip` directly into `assets/city/backgrounds/`, keeping their filenames. The pack includes `00_clear-day.webp`. Run `npm run verify:assets` before merging. Each widget embeds only the selected 880 × 495 WebP directly into the SVG. Missing files fall back to the available overcast or clear background for the same time of day, or to the weather card if none is available.
-
-Partly cloudy nights use the overcast-night scene. Fog uses the same background by day and night. Use `scene=dust` to preview the dust artwork.
+The SVG embeds the selected background and celestial image. Missing backgrounds fall back to an available scene for the same time of day. Missing celestial assets use the normal illustration where available. Use `scene=dust` to preview the dust background.
 
 ### Pixel assets
 
@@ -183,13 +185,13 @@ Place the 12 backgrounds and 11 animation sheets under `assets/pixel/`. Run `npm
 
 Dust is a visual preview, not an observed yellow-dust alert.
 
-### Astronomical events (v0.3.3)
+### Solar and lunar eclipses
 
 [Astronomy Engine](https://github.com/cosinekitty/astronomy) calculates lunar phase and local solar/lunar eclipse windows using the requested coordinates and UTC rendering time. The Sun or Moon must be above the local horizon. Cloud cover and precipitation can obscure the celestial illustration even while an event label is present. Eclipse artwork is illustrative, not an exact representation of obscuration, orientation or apparent altitude.
 
-The five transparent PNG sheets under `assets/pixel/eclipse/` contain 27 sprites. Run `npm run verify:assets` to validate the complete asset pack. The normal Pixel and Classic weather displays remain available.
+City uses one painted frame per eclipse type. Pixel uses five sprite sheets in `assets/pixel/eclipse/` to show representative stages. Run `npm run verify:assets` after updating any artwork.
 
-To disable eclipse detection, set `eclipse=off`. To preview the artwork independently of actual events, append `&style=pixel&eclipse=solar-total` or choose one of the following modes: `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`. Preview scenes are explicitly labeled; weather metrics remain unchanged. Diamond-ring effects are preview-only.
+To disable eclipse detection, set `eclipse=off`. To preview the artwork independently of actual events, select an eclipse in the configurator or append `&style=city&eclipse=solar-total` or choose one of the following modes: `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`. Preview scenes are explicitly labeled; weather metrics remain unchanged. Diamond-ring effects are preview-only.
 
 The scheduled README update is requested every 15 minutes; brief eclipse phases may be missed, and image caching can introduce delays. This widget is not an observing guide or a real-time eclipse alert. Never look directly at the Sun without appropriate solar viewing protection.
 
@@ -210,8 +212,7 @@ The service uses modeled weather data rather than measurements from individual b
 
 Run `npm run build:preview` after changing the shared rendering modules. CI checks that the committed browser renderer is up to date.
 
-
-The Tests workflow validates all 28 PNG files, checks the generated browser renderer, and runs the regression suite. Scheduled image refreshes validate and prepare the assets without rerunning the full regression suite. The refresh script reuses the astronomy calculation for both language variants and skips unchanged files. Run `npm run verify:assets` and `node --test` to reproduce the checks after installing dependencies.
+The Tests workflow validates the artwork, checks the generated browser renderer, and runs the regression suite. Scheduled image refreshes validate and prepare the assets without rerunning the full regression suite. The refresh script reuses the astronomy calculation for both language variants and skips unchanged files. Run `npm run verify:assets` and `node --test` to reproduce the checks after installing dependencies.
 
 </details>
 

@@ -1,7 +1,7 @@
 import {getAstronomy} from './astronomy.js';
 import {hasSprites,pixelIcon,spriteDefs} from './sprites.js';
 import {pixelCss,renderPixelScene} from './pixel.js';
-import {renderCityScene} from './city.js';
+import {renderCityScene,citySceneConditions} from './city.js';
 import {cityAssets} from './pixel-assets.generated.js';
 export const escapeXml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const labels = {
@@ -61,6 +61,18 @@ function frame(o,body,title,height=248){
   const motion=o.animated&&o.style!=='city'?(o.style==='pixel'?pixelCss:motionCss)+(disabled?disabled+'{animation:none!important}':''):'';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}" role="img" aria-labelledby="title"><title id="title">${escapeXml(title)}</title><style>text{font-family:Arial,'Noto Sans CJK KR','Noto Sans CJK JP',sans-serif}${css(p)}${o.theme==='auto'?`@media(prefers-color-scheme:dark){${css(dark)}}`:''}${motion}</style><defs><clipPath id="precip-clip"><rect x="8" y="43" width="48" height="23"/></clipPath>${o.style==='pixel'&&hasSprites?spriteDefs(body,'icon'):''}</defs><rect class="bg" x=".5" y=".5" width="479" height="${height-1}" rx="12"/>${body}</svg>`;
 }
+function eclipseAnnotation(event,lang,y){
+  if(!event)return '';
+  const eclipseLabels={
+    en:['Partial solar eclipse','Total solar eclipse','Annular solar eclipse','Diamond ring','Penumbral lunar eclipse','Partial lunar eclipse','Total lunar eclipse','Preview'],
+    ko:['부분일식','개기일식','금환일식','다이아몬드 링','반영월식','부분월식','개기월식','미리보기'],
+    ja:['部分日食','皆既日食','金環日食','ダイヤモンドリング','半影月食','部分月食','皆既月食','プレビュー']
+  }[lang];
+  const eventIndex={'solar-partial':0,'solar-total':1,'solar-annular':2,'solar-diamond-in':3,'solar-diamond-out':3,'lunar-penumbral':4,'lunar-partial':5,'lunar-total':6};
+  if(!Object.hasOwn(eventIndex,event.kind))return '';
+  const label=eclipseLabels[eventIndex[event.kind]]+(event.preview?' · '+eclipseLabels[7]:'');
+  return `<rect x="20" y="${y}" width="440" height="18" rx="3" fill="#101827" opacity=".82"/><text x="240" y="${y+13}" text-anchor="middle" font-size="11" style="fill:#fff">${escapeXml(label)}</text>`;
+}
 export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   const weatherIcon=(...args)=>o.style==='pixel'&&hasSprites?pixelIcon(args[0],args[1]):icon(...args);
   const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
@@ -107,11 +119,11 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     }
   }
   if(o.style==='city'){
-    const kind=condition(w.code);
-    const phase=w.day===false&&kind===0&&o.scene!=='dust'
-      ? (astronomy??getAstronomy({...o,eclipse:'off'},renderTime)).phase : null;
-    const scene=renderCityScene(w,kind,o.scene,cityAssets,phase);
-    if(scene)return frame(o,header+scene+'<g transform="translate(0 260)">'+body+'</g>',title,height+260);
+    const astro=astronomy??getAstronomy(o,renderTime);
+    const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
+    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event);
+    const annotation=eclipseAnnotation(astro.event,o.lang,286);
+    if(scene)return frame(o,header+scene+annotation+'<g transform="translate(0 260)">'+body+'</g>',title,height+260);
   }
   if(o.style==='pixel'){
     const astro=astronomy??getAstronomy(o,renderTime);
@@ -119,14 +131,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     // Preview changes only the scene, not current conditions or forecast data.
     const sceneWeather=event?.preview?{...w,day:event.kind.startsWith('solar')}:w;
     const scene=renderPixelScene(sceneWeather,event?.preview?0:condition(w.code),o.animated,event?.preview?'auto':o.scene,astro);
-    const eclipseLabels={
-      en:['Partial solar eclipse','Total solar eclipse','Annular solar eclipse','Diamond ring','Penumbral lunar eclipse','Partial lunar eclipse','Total lunar eclipse','Preview'],
-      ko:['부분일식','개기일식','금환일식','다이아몬드 링','반영월식','부분월식','개기월식','미리보기'],
-      ja:['部分日食','皆既日食','金環日食','ダイヤモンドリング','半影月食','部分月食','皆既月食','プレビュー']
-    }[o.lang];
-    const eventIndex={'solar-partial':0,'solar-total':1,'solar-annular':2,'solar-diamond-in':3,'solar-diamond-out':3,'lunar-penumbral':4,'lunar-partial':5,'lunar-total':6};
-    const eventLabel=event?eclipseLabels[eventIndex[event.kind]]+(event.preview?' · '+eclipseLabels[7]:''):'';
-    const annotation=event?'<rect x="20" y="183" width="440" height="18" rx="3" fill="#101827" opacity=".82"/><text x="240" y="196" text-anchor="middle" font-size="11" style="fill:#fff">'+escapeXml(eventLabel)+'</text>':'';
+    const annotation=eclipseAnnotation(event,o.lang,183);
     return frame(o,header+scene+annotation+'<g transform="translate(0 156)">'+body+'</g>',title,height+156);
   }
   return frame(o,header+body,title,height);

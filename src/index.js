@@ -29,7 +29,7 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
       if(cache&&ctx?.waitUntil){try{ctx.waitUntil(Promise.resolve(cache.put(key,new Response(JSON.stringify(weather),{headers:{'content-type':'application/json','cache-control':weather.air?'public, max-age=600':'public, max-age=60'}}))).catch(()=>{}));}catch{/* Cache writes are optional. */}}
     }
     const now=new Date();
-    const astro=options.style==='pixel'?getAstronomy(options,now):null;
+    const astro=options.style==='classic'?null:getAstronomy(options,now);
     const svg=renderWeather(options,weather,now,astro);
     const bytes=new TextEncoder().encode(svg);
     const digest=await crypto.subtle.digest('SHA-256',bytes);

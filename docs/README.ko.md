@@ -82,7 +82,7 @@ README의 이미지 주소에 Worker 주소와 지역 좌표를 지정합니다.
 | `animated` | 아니요 | `true`, `false` | `true` |
 | `style` | 아니요 | `classic`, `pixel`, `city` | `classic` |
 | `scene` | 아니요 | `auto`, `dust` (Pixel 배경 미리보기) | `auto` |
-| `eclipse` | 아니요 | `auto`, `off` 또는 식 미리보기 모드(Pixel 전용) | `auto` |
+| `eclipse` | 아니요 | `auto`, `off` 또는 식 미리보기 모드(도시·Pixel) | `auto` |
 
 한글, 일본어, 공백 등을 URL에 포함할 때는 URL 인코딩을 적용합니다. 좌표는 소수점 셋째 자리까지 반올림되며, 긴 지역명은 위젯에서 생략될 수 있습니다.
 
@@ -135,13 +135,27 @@ Worker 주소에 `&style=pixel`을 추가하면 Pixel 스타일을 사용할 수
 
 황사 배경은 시각적 미리보기이며, 실제 황사 발생 판정은 제공하지 않습니다.
 
-### 천문 현상 (v0.3.3)
+## 도시 (2D) 스타일
+
+설정 화면에서 **도시 (2D)**를 선택합니다. Worker 주소에는 `style=city`를 붙입니다. 기본 지역의 [도시 위젯](live/weather.city.ko.svg)은 GitHub Actions로 갱신됩니다.
+
+맑거나 구름이 조금 낀 낮에는 SVG 태양을, 맑은 밤에는 위상에 맞는 WebP 달을 표시합니다. 삭에는 달을 숨깁니다. 일식·월식이 진행 중이면 해당 천체 이미지에 식 전용 PNG를 사용합니다.
+
+| 에셋 | 경로 | 규격 |
+| --- | --- | --- |
+| 날씨 배경 | `assets/city/backgrounds/` | 880 × 495 WebP 11장 |
+| 달 위상 | `assets/city/celestial/` | 256 × 256 투명 WebP 7장 |
+| 일식·월식 | `assets/city/eclipse/` | 256 × 256 투명 PNG 7장 |
+
+SVG는 선택한 배경과 천체 이미지 한 장씩을 포함합니다. 배경 파일이 빠지면 같은 시간대의 다른 배경을 사용합니다. 천체 에셋이 빠진 경우에는 가능한 일반 천체 이미지를 사용합니다. `scene=dust`로 황사 배경을 미리 볼 수 있습니다.
+
+## 일식·월식
 
 [Astronomy Engine](https://github.com/cosinekitty/astronomy)을 사용하여 요청 좌표와 렌더링 시점의 UTC 시각에 따른 달의 위상과 일식·월식 발생 구간을 계산합니다. 해당 천체가 관측 지역의 지평선 위에 있는 경우에만 식을 표시합니다. 구름이나 강수로 천체가 가려질 수 있으며, 식의 진행 단계와 색상은 시각적 표현으로 실제 가려진 면적, 방향 또는 고도를 정확하게 재현하지 않습니다.
 
-`assets/pixel/eclipse/`에 투명 PNG 시트 5개(스프라이트 27종)를 배치합니다. `npm run verify:assets`로 전체 에셋 규격을 확인할 수 있습니다.
+도시 스타일은 식 종류별로 한 장의 손그림을 표시합니다. Pixel 스타일은 `assets/pixel/eclipse/`의 스프라이트 시트 5장을 사용해 대표 진행 단계를 표시합니다. 에셋을 바꾼 뒤에는 `npm run verify:assets`로 규격을 확인합니다.
 
-`eclipse=off`로 식 표시를 비활성화할 수 있습니다. `style=pixel&eclipse=solar-total`과 같이 지정하면 실제 발생 여부와 무관하게 미리보기를 표시합니다. 지원 모드는 `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`입니다. 미리보기는 별도 문구로 구분하며 기상 데이터는 변경하지 않습니다. 다이아몬드 링은 미리보기에서만 지원합니다.
+`eclipse=off`로 식 표시를 비활성화할 수 있습니다. 설정 화면에서 식 종류를 선택하거나 `style=city&eclipse=solar-total`을 지정하면 실제 발생 여부와 무관하게 미리보기를 표시합니다. 지원 모드는 `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`입니다. 미리보기는 별도 문구로 구분하며 기상 데이터는 변경하지 않습니다. 다이아몬드 링은 미리보기에서만 지원합니다.
 
 자동 갱신은 15분 간격으로 예약합니다. 지속 시간이 짧은 식의 단계는 표시되지 않을 수 있으며 이미지 캐시 지연도 발생할 수 있습니다. 본 위젯은 관측 안내 또는 실시간 특보를 제공하지 않습니다. 적절한 태양 관측용 보호 장비 없이 태양을 직접 보지 마십시오.
 
@@ -159,8 +173,7 @@ Worker 주소에 `&style=pixel`을 추가하면 Pixel 스타일을 사용할 수
 
 공통 렌더러를 변경한 경우 `npm run build:preview`로 브라우저 모듈을 다시 생성합니다. CI에서 생성 파일의 최신 상태를 검사합니다.
 
-
-Tests 워크플로는 PNG 28개와 브라우저 렌더러의 최신 상태를 검사하고 회귀 테스트를 실행합니다. 자동 갱신 작업은 에셋 검증과 삽입용 모듈 생성만 수행하며 전체 회귀 테스트를 반복하지 않습니다. 자동 갱신 시 영문 및 한국어 위젯의 천문 계산 결과를 공유하며, 내용이 동일한 이미지 파일은 다시 기록하지 않습니다. 의존성 설치 후 `npm run verify:assets` 및 `node --test`로 검사할 수 있습니다.
+Tests 워크플로는 이미지 에셋과 브라우저 렌더러의 최신 상태를 검사하고 회귀 테스트를 실행합니다. 자동 갱신 작업은 에셋 검증과 삽입용 모듈 생성만 수행하며 전체 회귀 테스트를 반복하지 않습니다. 자동 갱신 시 영문 및 한국어 위젯의 천문 계산 결과를 공유하며, 내용이 동일한 이미지 파일은 다시 기록하지 않습니다. 의존성 설치 후 `npm run verify:assets` 및 `node --test`로 검사할 수 있습니다.
 
 ## 라이선스
 
@@ -170,15 +183,3 @@ Tests 워크플로는 PNG 28개와 브라우저 렌더러의 최신 상태를 �
   <img src="https://raw.githubusercontent.com/JSeong2024/oneul/main/.github/assets/logo_ONEUL_01.png"
        width="10%" alt="ONEUL">
 </p>
-
-
-## 도시 (2D) 배경
-
-설정 화면에서 **도시 (2D)**를 선택합니다. Worker 배포 주소에서는 `style=city`를 사용합니다. 저장소 기본 위치의 도시 위젯은 Worker 없이 GitHub Actions로 생성되며, 출력 경로는 `docs/live/weather.city.svg`와 `docs/live/weather.city.ko.svg`입니다.
-
-1. `ONEUL_WEATHER_2D_City_WebP_11.zip`의 WebP 11장을 파일명 그대로 `assets/city/backgrounds/`에 넣습니다. 맑은 낮 기준 이미지 `00_clear-day.webp`도 포함되어 있습니다.
-2. `npm run verify:assets`로 확인하고 병합합니다. 필요하면 Actions에서 **Update weather**를 수동 실행합니다.
-
-선택한 880×495 WebP 한 장을 SVG에 바로 포함합니다. 배경이 빠진 경우 같은 시간대의 흐림 또는 맑음 배경을 사용하며, 대체 배경도 없으면 날씨 카드만 표시합니다. 구름 조금 낀 밤은 흐린 밤 배경을 사용합니다. 안개는 낮과 밤에 같은 이미지를 표시하며 황사 배경은 `scene=dust`로 미리 볼 수 있습니다. 도시 배경과 천체 레이어는 정지 이미지입니다. 맑거나 구름이 조금 낀 낮에는 태양을, 맑은 밤에는 8단계로 나눈 달의 위상을 표시합니다. 삭에는 달을 표시하지 않습니다.
-
-투명 배경 WebP 달 에셋 7장을 `assets/city/celestial/`에 `waxing-crescent.webp`, `first-quarter.webp`, `waxing-gibbous.webp`, `full.webp`, `waning-gibbous.webp`, `last-quarter.webp`, `waning-crescent.webp`로 배치합니다. 정사각형 투명 캔버스에서 원반의 중심과 지름을 통일합니다. 선택한 WebP는 변환 없이 SVG에 삽입합니다. 해당 위상의 WebP가 없으면 기존 SVG 달을 표시합니다.

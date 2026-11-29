@@ -11,7 +11,7 @@ function applyPreset(){const [days,hours,sections]=presets[el('layout').value];e
 function syncControls(){
   const style=el('style').value;
   el('custom-colors').hidden=el('theme').value!=='custom';
-  el('eclipse').disabled=style!=='pixel';
+  el('eclipse').disabled=style==='classic';
   el('scene').disabled=style==='classic';
   el('animated').disabled=style==='city';
   el('motion-controls').disabled=style==='city'||el('animated').value!=='true';
