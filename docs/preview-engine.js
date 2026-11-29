@@ -192,6 +192,12 @@ const spriteCss=`
 function moving(body,name,animated,delay=0,duration=null,opacity=1){
   return group(body,(animated?'class="px-'+name+'" style="animation-delay:'+delay.toFixed(2)+'s;'+(duration?'animation-duration:'+duration.toFixed(2)+'s;':'')+'" ':'')+'opacity="'+opacity+'"');
 }
+// The shared sky band clears the foreground tree and roof in all four Pixel sky backgrounds.
+function pixelSkyOrbit(orbit, body, x, y, scale=1) {
+  if(!body)return '';
+  const clip='<defs><clipPath id="px-celestial-clip"><rect x="'+54*scale+'" width="'+134*scale+'" height="'+21*scale+'"/></clipPath></defs>';
+  return clip+'<g clip-path="url(#px-celestial-clip)">'+orbit(body,x,y,68*scale,174*scale,11*scale,2*scale)+'</g>';
+}
 function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null,orbit=body=>body){
   const night=w.day===false,dust=scene==='dust',snow=kind===6,storm=kind===7,wet=[4,5,7].includes(kind),fog=kind===3;
   let body='<image width="220" height="72" href="'+pixelAssets[key]+'" style="image-rendering:pixelated"/>';
@@ -205,13 +211,13 @@ function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null,orbit=body
   if(!dust&&(kind===0||kind===1)){
     if(showEclipse){
       const [sheet,index]=eclipseSprite(event);
-      const solar=event.kind.startsWith('solar'),size=solar?28:20;
-      effects+=orbit(sprite(sheet,index,130-size/2,14-size/2,size,size),130,14,20,200,36,23);
+      const size=18;
+      effects+=pixelSkyOrbit(orbit,sprite(sheet,index,130-size/2,11-size/2,size,size),130,11);
     }else if(night){
       const index=phase===null?null:Math.round(phase*8)%8;
-      if(index!==null)effects+=orbit(group(index===0?'':sprite('moon_phases',index,120,4,20,20),'data-moon-phase="'+index+'"'),130,14,20,200,36,23);
+      if(index!==null)effects+=pixelSkyOrbit(orbit,group(index===0?'':sprite('moon_phases',index,120,1,20,20),'data-moon-phase="'+index+'"'),130,11);
       for(const [i,x,y] of [[0,57,7],[1,81,14],[2,102,3],[0,151,9],[1,178,6]])effects+=moving(sprite('stars',i,x,y,5,5),'star',animated,-x/25,2.6+i*.55,.8);
-    }else effects+=orbit(sprite('sun',0,120,3,20,20),130,13,20,200,36,23);
+    }else effects+=pixelSkyOrbit(orbit,sprite('sun',0,120,1,20,20),130,11);
     effects+=moving(sprite('clouds',night?5:0,46,9,40,20),'cloud',animated,-4,14,.82);
   }else if(!dust&&!fog&&kind>=0){
     effects+=moving(sprite('clouds',night?5:storm?4:wet?3:2,48,4,56,28),'cloud',animated,-6,16,.65);
@@ -235,10 +241,10 @@ function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null,orbit=body
   return '<svg x="20" y="60" width="440" height="144" viewBox="0 0 220 72" overflow="hidden" shape-rendering="crispEdges" data-style="pixel" data-background="'+key+'"'+(event?' data-eclipse="'+event.kind+'" data-eclipse-mode="'+(event.preview?'preview':'auto')+'"':'')+(animated?' style="--px-wind:'+(-wind*direction).toFixed(1)+'px"':'')+'><defs><clipPath id="px-scene-clip"><rect width="220" height="72" rx="3"/></clipPath>'+spriteDefs(body)+'</defs><g clip-path="url(#px-scene-clip)">'+body+'</g></svg>';
 }
 
-return {spriteLayout,eclipseLayout,hasEclipseSprites,hasSprites,sprite,spriteDefs,pixelIconIndex,pixelIcon,spriteCss,renderSpriteScene};
+return {spriteLayout,eclipseLayout,hasEclipseSprites,hasSprites,sprite,spriteDefs,pixelIconIndex,pixelIcon,spriteCss,pixelSkyOrbit,renderSpriteScene};
 })();
 const pixel=(()=>{
-const {hasSprites,renderSpriteScene,spriteCss}=sprites;
+const {hasSprites,renderSpriteScene,spriteCss,pixelSkyOrbit}=sprites;
 // Embedded PNG background and independent, clipped SVG weather effects.
 const {pixelAssets}=assetModule;
 const rect=(x,y,w,h,fill)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'"/>';
@@ -283,10 +289,10 @@ function renderPixelScene(w,kind,animated,scene='auto',astro=null,orbit=body=>bo
   let sky='';
   const phase=moonPhase(w.time,w.utcOffsetSeconds);
   if(!dust&&night&&(kind===0||kind===1)){
-    sky+=orbit(group(moon(phase),'transform="translate(-29 -3)"'),26,9,10,100,18,11);
+    sky+=pixelSkyOrbit(orbit,group(moon(phase),'transform="translate(-42.5 -5)"'),49,5.5,.5);
     for(const [x,y] of [[29,4],[40,6],[48,2],[72,3],[78,8],[93,4]])sky+=group(rect(x,y,0.5,0.5,'#e7e2bc'),animated?'class="px-star" style="animation-delay:-'+(x%7)/2+'s"':'');
   }else if(!dust&&!night&&(kind===0||kind===1)){
-    sky+=orbit(rect(59,3,5,7,'#ffdf83')+rect(58,4,7,5,'#ffdf83')+rect(59,4,2,2,'#fff0b3'),62,7,10,100,18,11);
+    sky+=pixelSkyOrbit(orbit,rect(59,2,5,7,'#ffdf83')+rect(58,3,7,5,'#ffdf83')+rect(59,3,2,2,'#fff0b3'),62,5.5,.5);
   }
   let effects='';
   if(!dust&&fog){for(const [x,y,width] of [[8,17,39],[40,22,46],[0,27,63]])effects+=group(rect(x,y,width,1,'#e0e7ec')+rect(x+12,y+2,width-10,1,'#e0e7ec'),(animated?'class="px-fog" ':'')+'opacity=".15"');}

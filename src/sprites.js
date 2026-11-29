@@ -66,6 +66,12 @@ export const spriteCss=`
 function moving(body,name,animated,delay=0,duration=null,opacity=1){
   return group(body,(animated?'class="px-'+name+'" style="animation-delay:'+delay.toFixed(2)+'s;'+(duration?'animation-duration:'+duration.toFixed(2)+'s;':'')+'" ':'')+'opacity="'+opacity+'"');
 }
+// The shared sky band clears the foreground tree and roof in all four Pixel sky backgrounds.
+export function pixelSkyOrbit(orbit, body, x, y, scale=1) {
+  if(!body)return '';
+  const clip='<defs><clipPath id="px-celestial-clip"><rect x="'+54*scale+'" width="'+134*scale+'" height="'+21*scale+'"/></clipPath></defs>';
+  return clip+'<g clip-path="url(#px-celestial-clip)">'+orbit(body,x,y,68*scale,174*scale,11*scale,2*scale)+'</g>';
+}
 export function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null,orbit=body=>body){
   const night=w.day===false,dust=scene==='dust',snow=kind===6,storm=kind===7,wet=[4,5,7].includes(kind),fog=kind===3;
   let body='<image width="220" height="72" href="'+pixelAssets[key]+'" style="image-rendering:pixelated"/>';
@@ -79,13 +85,13 @@ export function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null,orb
   if(!dust&&(kind===0||kind===1)){
     if(showEclipse){
       const [sheet,index]=eclipseSprite(event);
-      const solar=event.kind.startsWith('solar'),size=solar?28:20;
-      effects+=orbit(sprite(sheet,index,130-size/2,14-size/2,size,size),130,14,20,200,36,23);
+      const size=18;
+      effects+=pixelSkyOrbit(orbit,sprite(sheet,index,130-size/2,11-size/2,size,size),130,11);
     }else if(night){
       const index=phase===null?null:Math.round(phase*8)%8;
-      if(index!==null)effects+=orbit(group(index===0?'':sprite('moon_phases',index,120,4,20,20),'data-moon-phase="'+index+'"'),130,14,20,200,36,23);
+      if(index!==null)effects+=pixelSkyOrbit(orbit,group(index===0?'':sprite('moon_phases',index,120,1,20,20),'data-moon-phase="'+index+'"'),130,11);
       for(const [i,x,y] of [[0,57,7],[1,81,14],[2,102,3],[0,151,9],[1,178,6]])effects+=moving(sprite('stars',i,x,y,5,5),'star',animated,-x/25,2.6+i*.55,.8);
-    }else effects+=orbit(sprite('sun',0,120,3,20,20),130,13,20,200,36,23);
+    }else effects+=pixelSkyOrbit(orbit,sprite('sun',0,120,1,20,20),130,11);
     effects+=moving(sprite('clouds',night?5:0,46,9,40,20),'cloud',animated,-4,14,.82);
   }else if(!dust&&!fog&&kind>=0){
     effects+=moving(sprite('clouds',night?5:storm?4:wet?3:2,48,4,56,28),'cloud',animated,-6,16,.65);
