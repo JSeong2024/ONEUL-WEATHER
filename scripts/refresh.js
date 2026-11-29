@@ -6,12 +6,12 @@ import {getAstronomy} from '../src/astronomy.js';
 import {renderWeather} from '../src/render.js';
 import {snapshotWeather,retrieveWeather,updateMetadata} from './refresh-core.js';
 
-const location={lat:'36.625',lon:'127.461',theme:'auto',animated:'true'};
+const location={lat:'37.506',lon:'127.006',theme:'auto',animated:'true'};
 const variants=[
-  ['en','Cheongju · Seowon-gu',['weather.city.svg','weather.svg'],'city'],
-  ['ko','청주시 서원구',['weather.city.ko.svg','weather.ko.svg'],'city'],
-  ['en','Cheongju · Seowon-gu',['weather.classic.svg'],'classic'],
-  ['ko','청주시 서원구',['weather.classic.ko.svg'],'classic']
+  ['en','Seoul · Seocho-gu',['weather.city.svg','weather.svg'],'city'],
+  ['ko','서울시 서초구',['weather.city.ko.svg','weather.ko.svg'],'city'],
+  ['en','Seoul · Seocho-gu',['weather.classic.svg'],'classic'],
+  ['ko','서울시 서초구',['weather.classic.ko.svg'],'classic']
 ];
 const options=parseOptions(new URLSearchParams({...location,lang:'en'}));
 const snapshotPath='docs/live/weather-data.json';

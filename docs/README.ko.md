@@ -4,7 +4,7 @@ GitHub 프로필과 README에 현재 날씨와 예보를 표시하는 위젯입�
 
 **[위젯 만들기](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)** · [English](../README.md)
 
-<p align="center"><img src="live/weather.city.ko.svg" width="480" alt="청주시 서원구 City 실시간 날씨 위젯"></p>
+<p align="center"><img src="live/weather.city.ko.svg" width="480" alt="서울시 서초구 City 실시간 날씨 위젯"></p>
 
 ## 빠른 시작
 
@@ -12,7 +12,7 @@ GitHub 프로필과 README에 현재 날씨와 예보를 표시하는 위젯입�
 2. 스타일, 테마, 언어를 고르고 미리보기를 확인합니다.
 3. Markdown 또는 HTML 코드를 복사해 README에 붙여넣습니다.
 
-위젯 설정 페이지는 ONEUL WEATHER 공용 서비스를 사용합니다. 청주시 서원구 위젯은 아래 Markdown을 그대로 붙여넣어 사용할 수 있습니다.
+위젯 설정 페이지는 ONEUL WEATHER 공용 서비스를 사용합니다. 서울시 서초구 위젯은 아래 Markdown을 그대로 붙여넣어 사용할 수 있습니다.
 
 ```markdown
 ![날씨](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg)

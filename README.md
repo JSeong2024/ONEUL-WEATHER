@@ -4,7 +4,7 @@ Live weather and forecasts for your GitHub profile or README.
 
 **[Create a widget](https://jseong2024.github.io/ONEUL-WEATHER/)** · [한국어](docs/README.ko.md)
 
-<p align="center"><img src="docs/live/weather.city.svg" width="480" alt="Live City weather widget for Seowon-gu, Cheongju"></p>
+<p align="center"><img src="docs/live/weather.city.svg" width="480" alt="Live City weather widget for Seocho-gu, Seoul"></p>
 
 ## Quick start
 
@@ -12,7 +12,7 @@ Live weather and forecasts for your GitHub profile or README.
 2. Choose a style, theme and language. Check the preview.
 3. Copy the Markdown or HTML and paste it into your README.
 
-The configurator uses the public ONEUL WEATHER service. You can also paste this ready-to-use Markdown for Seowon-gu, Cheongju.
+The configurator uses the public ONEUL WEATHER service. You can also paste this ready-to-use Markdown for Seocho-gu, Seoul.
 
 ```markdown
 ![Weather](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg)
