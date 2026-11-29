@@ -1,6 +1,6 @@
 # ONEUL WEATHER
 
-Live weather and forecasts for your GitHub profile or README.
+Live weather and forecasts for your **GitHub profile** or **README**.
 
 **[Create a widget](https://jseong2024.github.io/ONEUL-WEATHER/)** · [한국어](docs/README.ko.md)
 
