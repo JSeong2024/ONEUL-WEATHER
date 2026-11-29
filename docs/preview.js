@@ -1,4 +1,4 @@
-import {createPreviewEngine} from './preview-engine.js';
+import {createPreviewEngine} from './preview-engine.js?v=4';
 import {widgetURL} from './location.js';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
