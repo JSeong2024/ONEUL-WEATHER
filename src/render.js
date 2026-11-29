@@ -73,6 +73,48 @@ function eclipseAnnotation(event,lang,y){
   const label=eclipseLabels[eventIndex[event.kind]]+(event.preview?' · '+eclipseLabels[7]:'');
   return `<rect x="20" y="${y}" width="440" height="18" rx="3" fill="#101827" opacity=".82"/><text x="240" y="${y+13}" text-anchor="middle" font-size="11" style="fill:#fff">${escapeXml(label)}</text>`;
 }
+// Use local civil time and the forecast's daylight windows for an illustrative arc.
+export function celestialMotion(weather, date, options) {
+  let local = new Date(date.getTime() + (weather.utcOffsetSeconds ?? 0)*1000);
+  if (weather.timezone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB',{timeZone:weather.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
+      const values = Object.fromEntries(parts.map(({type,value})=>[type,value]));
+      local = new Date(values.year+'-'+values.month+'-'+values.day+'T'+values.hour+':'+values.minute+':'+values.second+'Z');
+    } catch { /* Use the provider's UTC offset when its zone is unavailable. */ }
+  }
+  if (!Number.isFinite(local.getTime())) return body => body;
+  const day = Math.floor(local.getTime()/86400000);
+  const minutes = (local.getTime()-day*86400000)/60000;
+  const clock = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+    ? Number(value.slice(0,2))*60+Number(value.slice(3)) : NaN;
+  const time = (offset,field) => {
+    const key=new Date((day+offset)*86400000).toISOString().slice(0,10);
+    const row=weather.days?.find(entry=>entry.date===key);
+    return clock(row?.[field] ?? weather[field])+offset*1440;
+  };
+  const sunrise=time(0,'sunrise'), sunset=time(0,'sunset');
+  const night=weather.day===false;
+  const start=night&&minutes<sunrise?time(-1,'sunset'):night?sunset:sunrise;
+  const end=night&&minutes>=sunrise?time(1,'sunrise'):night?sunrise:sunset;
+  if (!Number.isFinite(start+end)||end<=start) return body => body;
+  const progress=Math.max(0,Math.min(1,(minutes-start)/(end-start)));
+  const moving=options.animated && (!options.motion || options.motion.includes('celestial'));
+  return (body,originX,originY,left,right,base,arch) => {
+    if(!body)return '';
+    const point=p=>[(left+(right-left)*p-originX).toFixed(2),(base-4*arch*p*(1-p)-originY).toFixed(2)];
+    const [x,y]=point(progress);
+    let css='';
+    if(moving&&progress<1){
+      const frames=Array.from({length:25},(_,i)=>{
+        const [px,py]=point(progress+(1-progress)*i/24);
+        return (100*i/24).toFixed(3)+'%{transform:translate('+px+'px,'+py+'px)'+(i===24?';visibility:hidden':'')+'}';
+      }).join('');
+      css='<style>@keyframes celestial-arc{'+frames+'}.celestial-arc{animation:celestial-arc '+((end-start)*(1-progress)*60).toFixed(2)+'s linear forwards}@media(prefers-reduced-motion:reduce){.celestial-arc{animation:none}}</style>';
+    }
+    return css+'<g data-celestial-position="'+progress.toFixed(3)+'" transform="translate('+x+' '+y+')"'+(css?' class="celestial-arc"':'')+'>'+body+'</g>';
+  };
+}
 export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   // Hide decorative scenes, not the forecast's compact weather icons or data.
   if(o.images===false)o={...o,style:'classic',animated:false};
@@ -125,7 +167,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
   if(o.style==='city'){
     const astro=astronomy??getAstronomy(o,renderTime);
     const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
-    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o);
+    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o));
     const annotation=eclipseAnnotation(astro.event,o.lang,286);
     if(scene)return frame(o,header+scene+annotation+'<g transform="translate(0 260)">'+body+'</g>',title,height+260);
   }
@@ -134,7 +176,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     const event=astro.event;
     // Preview changes only the scene, not current conditions or forecast data.
     const sceneWeather=event?.preview?{...w,day:event.kind.startsWith('solar')}:w;
-    const scene=renderPixelScene(sceneWeather,event?.preview?0:condition(w.code),o.animated,event?.preview?'auto':o.scene,astro);
+    const scene=renderPixelScene(sceneWeather,event?.preview?0:condition(w.code),o.animated,event?.preview?'auto':o.scene,astro,event?.preview?undefined:celestialMotion(sceneWeather,renderTime,o));
     const annotation=eclipseAnnotation(event,o.lang,183);
     return frame(o,header+scene+annotation+'<g transform="translate(0 156)">'+body+'</g>',title,height+156);
   }

@@ -205,6 +205,10 @@ Place the 12 backgrounds and 11 animation sheets under `assets/pixel/`. Run `npm
 
 Dust is a visual preview, not an observed yellow-dust alert.
 
+### Sun and Moon motion
+
+City and Pixel move the Sun and Moon along an illustrative arc using local sunrise and sunset. Refreshing the widget starts at the position for the current local time. Turning off animation or the celestial motion group holds that position. Eclipse artwork follows the same arc during real events. Manual eclipse previews use a fixed position.
+
 ### Solar and lunar eclipses
 
 [Astronomy Engine](https://github.com/cosinekitty/astronomy) calculates lunar phase and local solar/lunar eclipse windows using the requested coordinates and UTC rendering time. The Sun or Moon must be above the local horizon. Cloud cover and precipitation can obscure the celestial illustration even while an event label is present. Eclipse artwork is illustrative, not an exact representation of obscuration, orientation or apparent altitude.

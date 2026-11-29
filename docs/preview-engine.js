@@ -119,7 +119,7 @@ async function getWeather(options,fetcher=fetch){
     if(!localTime(time)||time<c.time)continue;
     hours.push({time,temperature:number(h.temperature_2m?.[i]),code:number(h.weather_code?.[i]),rain:number(h.precipitation_probability?.[i]),day:h.is_day?.[i]!==0});
   }
-  return {utcOffsetSeconds:number(data.utc_offset_seconds),air:await airPromise,hours,wind:number(c.wind_speed_10m),direction:number(c.wind_direction_10m),uv:number(c.uv_index),rainAmount:number(c.rain),showers:number(c.showers),snowAmount:number(c.snowfall),sunrise:clock(d.sunrise?.[0]),sunset:clock(d.sunset?.[0]),temperature:c.temperature_2m,apparent:number(c.apparent_temperature),humidity:number(c.relative_humidity_2m),code:number(c.weather_code),day:c.is_day!==0,time:c.time,timezone:typeof data.timezone==='string'?data.timezone:'',days:d.time.slice(0,7).map((date,i)=>({date,code:number(d.weather_code?.[i]),high:number(d.temperature_2m_max?.[i]),low:number(d.temperature_2m_min?.[i]),rain:number(d.precipitation_probability_max?.[i])}))};
+  return {utcOffsetSeconds:number(data.utc_offset_seconds),air:await airPromise,hours,wind:number(c.wind_speed_10m),direction:number(c.wind_direction_10m),uv:number(c.uv_index),rainAmount:number(c.rain),showers:number(c.showers),snowAmount:number(c.snowfall),sunrise:clock(d.sunrise?.[0]),sunset:clock(d.sunset?.[0]),temperature:c.temperature_2m,apparent:number(c.apparent_temperature),humidity:number(c.relative_humidity_2m),code:number(c.weather_code),day:c.is_day!==0,time:c.time,timezone:typeof data.timezone==='string'?data.timezone:'',days:d.time.slice(0,7).map((date,i)=>({date,sunrise:clock(d.sunrise?.[i]),sunset:clock(d.sunset?.[i]),code:number(d.weather_code?.[i]),high:number(d.temperature_2m_max?.[i]),low:number(d.temperature_2m_min?.[i]),rain:number(d.precipitation_probability_max?.[i])}))};
 }
 
 return {validWeather,getWeather};
@@ -192,7 +192,7 @@ const spriteCss=`
 function moving(body,name,animated,delay=0,duration=null,opacity=1){
   return group(body,(animated?'class="px-'+name+'" style="animation-delay:'+delay.toFixed(2)+'s;'+(duration?'animation-duration:'+duration.toFixed(2)+'s;':'')+'" ':'')+'opacity="'+opacity+'"');
 }
-function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null){
+function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null,orbit=body=>body){
   const night=w.day===false,dust=scene==='dust',snow=kind===6,storm=kind===7,wet=[4,5,7].includes(kind),fog=kind===3;
   let body='<image width="220" height="72" href="'+pixelAssets[key]+'" style="image-rendering:pixelated"/>';
   let effects='';
@@ -206,12 +206,12 @@ function renderSpriteScene(w,kind,animated,key,phase,scene,astro=null){
     if(showEclipse){
       const [sheet,index]=eclipseSprite(event);
       const solar=event.kind.startsWith('solar'),size=solar?28:20;
-      effects+=sprite(sheet,index,130-size/2,14-size/2,size,size);
+      effects+=orbit(sprite(sheet,index,130-size/2,14-size/2,size,size),130,14,20,200,36,23);
     }else if(night){
       const index=phase===null?null:Math.round(phase*8)%8;
-      if(index!==null)effects+=group(index===0?'':sprite('moon_phases',index,120,4,20,20),'data-moon-phase="'+index+'"');
+      if(index!==null)effects+=orbit(group(index===0?'':sprite('moon_phases',index,120,4,20,20),'data-moon-phase="'+index+'"'),130,14,20,200,36,23);
       for(const [i,x,y] of [[0,57,7],[1,81,14],[2,102,3],[0,151,9],[1,178,6]])effects+=moving(sprite('stars',i,x,y,5,5),'star',animated,-x/25,2.6+i*.55,.8);
-    }else effects+=sprite('sun',0,120,3,20,20);
+    }else effects+=orbit(sprite('sun',0,120,3,20,20),130,13,20,200,36,23);
     effects+=moving(sprite('clouds',night?5:0,46,9,40,20),'cloud',animated,-4,14,.82);
   }else if(!dust&&!fog&&kind>=0){
     effects+=moving(sprite('clouds',night?5:storm?4:wet?3:2,48,4,56,28),'cloud',animated,-6,16,.65);
@@ -273,9 +273,9 @@ function selectBackground(w,kind,scene='auto'){
   const condition=scene==='dust'?'dust':kind===6?'snowy':kind===3?'foggy':[4,5,7].includes(kind)?'rainy':kind===0?'clear':'cloudy';
   return condition+'_'+(w.day===false?'night':'day');
 }
-function renderPixelScene(w,kind,animated,scene='auto',astro=null){
+function renderPixelScene(w,kind,animated,scene='auto',astro=null,orbit=body=>body){
   const key=selectBackground(w,kind,scene);
-  if(hasSprites)return renderSpriteScene(w,kind,animated,key,astro?.phase??moonPhase(w.time,w.utcOffsetSeconds),scene,astro);
+  if(hasSprites)return renderSpriteScene(w,kind,animated,key,astro?.phase??moonPhase(w.time,w.utcOffsetSeconds),scene,astro,orbit);
   const snow=kind===6, storm=kind===7, wet=kind===4||kind===5||storm, fog=kind===3;
   const night=w.day===false;
   const dust=scene==='dust';
@@ -283,10 +283,10 @@ function renderPixelScene(w,kind,animated,scene='auto',astro=null){
   let sky='';
   const phase=moonPhase(w.time,w.utcOffsetSeconds);
   if(!dust&&night&&(kind===0||kind===1)){
-    sky+=group(moon(phase),'transform="translate(-29 -3)"');
+    sky+=orbit(group(moon(phase),'transform="translate(-29 -3)"'),26,9,10,100,18,11);
     for(const [x,y] of [[29,4],[40,6],[48,2],[72,3],[78,8],[93,4]])sky+=group(rect(x,y,0.5,0.5,'#e7e2bc'),animated?'class="px-star" style="animation-delay:-'+(x%7)/2+'s"':'');
   }else if(!dust&&!night&&(kind===0||kind===1)){
-    sky+=rect(59,3,5,7,'#ffdf83')+rect(58,4,7,5,'#ffdf83')+rect(59,4,2,2,'#fff0b3');
+    sky+=orbit(rect(59,3,5,7,'#ffdf83')+rect(58,4,7,5,'#ffdf83')+rect(59,4,2,2,'#fff0b3'),62,7,10,100,18,11);
   }
   let effects='';
   if(!dust&&fog){for(const [x,y,width] of [[8,17,39],[40,22,46],[0,27,63]])effects+=group(rect(x,y,width,1,'#e0e7ec')+rect(x+12,y+2,width-10,1,'#e0e7ec'),(animated?'class="px-fog" ':'')+'opacity=".15"');}
@@ -495,7 +495,7 @@ function cityStars(weather,kind,scene,key,options,event){
   return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r],i)=>'<circle class="city-star" cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>').join('')+'</g>';
 }
 
-function renderCityScene(weather, kind, scene, assets, phase, event, options) {
+function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body) {
   const key = cityBackgrounds(weather, kind, scene).find(candidate => assets[candidate]);
   if (!key) return '';
   const file = cityEclipseFile(weather, kind, scene, event);
@@ -509,7 +509,7 @@ function renderCityScene(weather, kind, scene, assets, phase, event, options) {
   const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
     ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
     : '';
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${cityStars(weather,kind,scene,key,options,event)}${sky}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${cityStars(weather,kind,scene,key,options,event)}${orbit(sky,92,53,32,274,108,76)}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
 }
 
 return {cityFiles,isCityWebP,cityEffectFiles,isCityEffectWebP,cityEffectKeys,cityBackgrounds,cityMoonFiles,cityEclipseFiles,isCityEclipsePNG,citySceneConditions,cityEclipseFile,cityMoonPhase,renderCityScene};
@@ -590,6 +590,48 @@ function eclipseAnnotation(event,lang,y){
   const label=eclipseLabels[eventIndex[event.kind]]+(event.preview?' · '+eclipseLabels[7]:'');
   return `<rect x="20" y="${y}" width="440" height="18" rx="3" fill="#101827" opacity=".82"/><text x="240" y="${y+13}" text-anchor="middle" font-size="11" style="fill:#fff">${escapeXml(label)}</text>`;
 }
+// Use local civil time and the forecast's daylight windows for an illustrative arc.
+function celestialMotion(weather, date, options) {
+  let local = new Date(date.getTime() + (weather.utcOffsetSeconds ?? 0)*1000);
+  if (weather.timezone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-GB',{timeZone:weather.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
+      const values = Object.fromEntries(parts.map(({type,value})=>[type,value]));
+      local = new Date(values.year+'-'+values.month+'-'+values.day+'T'+values.hour+':'+values.minute+':'+values.second+'Z');
+    } catch { /* Use the provider's UTC offset when its zone is unavailable. */ }
+  }
+  if (!Number.isFinite(local.getTime())) return body => body;
+  const day = Math.floor(local.getTime()/86400000);
+  const minutes = (local.getTime()-day*86400000)/60000;
+  const clock = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
+    ? Number(value.slice(0,2))*60+Number(value.slice(3)) : NaN;
+  const time = (offset,field) => {
+    const key=new Date((day+offset)*86400000).toISOString().slice(0,10);
+    const row=weather.days?.find(entry=>entry.date===key);
+    return clock(row?.[field] ?? weather[field])+offset*1440;
+  };
+  const sunrise=time(0,'sunrise'), sunset=time(0,'sunset');
+  const night=weather.day===false;
+  const start=night&&minutes<sunrise?time(-1,'sunset'):night?sunset:sunrise;
+  const end=night&&minutes>=sunrise?time(1,'sunrise'):night?sunrise:sunset;
+  if (!Number.isFinite(start+end)||end<=start) return body => body;
+  const progress=Math.max(0,Math.min(1,(minutes-start)/(end-start)));
+  const moving=options.animated && (!options.motion || options.motion.includes('celestial'));
+  return (body,originX,originY,left,right,base,arch) => {
+    if(!body)return '';
+    const point=p=>[(left+(right-left)*p-originX).toFixed(2),(base-4*arch*p*(1-p)-originY).toFixed(2)];
+    const [x,y]=point(progress);
+    let css='';
+    if(moving&&progress<1){
+      const frames=Array.from({length:25},(_,i)=>{
+        const [px,py]=point(progress+(1-progress)*i/24);
+        return (100*i/24).toFixed(3)+'%{transform:translate('+px+'px,'+py+'px)'+(i===24?';visibility:hidden':'')+'}';
+      }).join('');
+      css='<style>@keyframes celestial-arc{'+frames+'}.celestial-arc{animation:celestial-arc '+((end-start)*(1-progress)*60).toFixed(2)+'s linear forwards}@media(prefers-reduced-motion:reduce){.celestial-arc{animation:none}}</style>';
+    }
+    return css+'<g data-celestial-position="'+progress.toFixed(3)+'" transform="translate('+x+' '+y+')"'+(css?' class="celestial-arc"':'')+'>'+body+'</g>';
+  };
+}
 function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   // Hide decorative scenes, not the forecast's compact weather icons or data.
   if(o.images===false)o={...o,style:'classic',animated:false};
@@ -642,7 +684,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   if(o.style==='city'){
     const astro=astronomy??getAstronomy(o,renderTime);
     const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
-    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o);
+    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o));
     const annotation=eclipseAnnotation(astro.event,o.lang,286);
     if(scene)return frame(o,header+scene+annotation+'<g transform="translate(0 260)">'+body+'</g>',title,height+260);
   }
@@ -651,7 +693,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
     const event=astro.event;
     // Preview changes only the scene, not current conditions or forecast data.
     const sceneWeather=event?.preview?{...w,day:event.kind.startsWith('solar')}:w;
-    const scene=renderPixelScene(sceneWeather,event?.preview?0:condition(w.code),o.animated,event?.preview?'auto':o.scene,astro);
+    const scene=renderPixelScene(sceneWeather,event?.preview?0:condition(w.code),o.animated,event?.preview?'auto':o.scene,astro,event?.preview?undefined:celestialMotion(sceneWeather,renderTime,o));
     const annotation=eclipseAnnotation(event,o.lang,183);
     return frame(o,header+scene+annotation+'<g transform="translate(0 156)">'+body+'</g>',title,height+156);
   }
@@ -659,7 +701,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
 }
 function renderError(o){const message=labels[o.lang].error;return frame({...o,animated:false},`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text><text x="20" y="58" font-size="17">${escapeXml(short(o.name,24))}</text><text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
 
-return {escapeXml,condition,renderWeather,renderError};
+return {escapeXml,condition,celestialMotion,renderWeather,renderError};
 })();
 return {parseOptions:options.parseOptions,getWeather:weather.getWeather,renderWeather:render.renderWeather,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene)=>city.cityBackgrounds(w,render.condition(w.code),scene)};
 }
