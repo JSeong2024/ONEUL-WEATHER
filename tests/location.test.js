@@ -41,3 +41,14 @@ test('widget URL preserves settings and encodes location safely',()=>{
   for(const base of ['javascript:alert(1)','http://example.com','https://user:pass@example.com'])assert.throws(()=>widgetURL(base,{lat:0,lon:0}));
   assert.equal(widgetURL('http://localhost:8787',{lat:0,lon:0}).origin,'http://localhost:8787');
 });
+
+import {readFile} from 'node:fs/promises';
+test('configurator uses explicit weather-region selection without device geolocation',async()=>{
+  const [html,app,i18n]=await Promise.all(['index.html','app.js','i18n.js'].map(name=>readFile(new URL('../docs/'+name,import.meta.url),'utf8')));
+  assert.doesNotMatch(html,/id="locate"|Use current location/);
+  assert.doesNotMatch(app,/navigator\s*\.\s*geolocation|getCurrentPosition\s*\(|watchPosition\s*\(|map\.locate\s*\(|selectionRevision/);
+  assert.doesNotMatch(i18n,/Use current location|Requesting device location|Device location|Location permission denied/);
+  assert.match(html,/id="location-search"/);assert.match(html,/id="open-map"/);
+  assert.match(html,/id="lat"/);assert.match(html,/id="lon"/);
+  assert.match(app,/map\.on\('click'/);assert.match(app,/searchPlaces\(/);
+});
