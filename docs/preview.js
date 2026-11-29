@@ -30,13 +30,11 @@ async function cityEngine(weather,scene,fetcher){
        const response=await fetcher(assetBase+'city/backgrounds/'+classic.cityFiles[key],{signal:AbortSignal.timeout(10000)});
        if(response.status===404)return null;
        if(!response.ok)throw Error('City artwork unavailable.');
-       const blob=await response.blob();
-       if(blob.type!=='image/png'||blob.size>8_000_000)throw Error('Invalid City artwork.');
-       const data=new Uint8Array(await blob.arrayBuffer());
-       if(data.length<33||data.subarray(0,8).join(',')!=='137,80,78,71,13,10,26,10')throw Error('Invalid City PNG.');
+       const data=new Uint8Array(await response.arrayBuffer());
+       if(!classic.isCityWebP(data))throw Error('Invalid City WebP.');
        let binary='';
        for(let i=0;i<data.length;i+=8192)binary+=String.fromCharCode(...data.subarray(i,i+8192));
-       return 'data:image/png;base64,'+btoa(binary);
+       return 'data:image/webp;base64,'+btoa(binary);
      })().catch(()=>{cache.delete(key);return null;});
      cache.set(key,artwork);
    }

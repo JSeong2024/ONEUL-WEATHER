@@ -176,8 +176,7 @@ Tests 워크플로는 PNG 28개와 브라우저 렌더러의 최신 상태를 �
 
 설정 화면에서 **도시 (2D)**를 선택합니다. Worker 배포 주소에서는 `style=city`를 사용합니다. 저장소 기본 위치의 도시 위젯은 Worker 없이 GitHub Actions로 생성되며, 출력 경로는 `docs/live/weather.city.svg`와 `docs/live/weather.city.ko.svg`입니다.
 
-1. `ONEUL_WEATHER_2D_City_10.zip`의 PNG 10장을 파일명 그대로 `assets/city/backgrounds/`에 넣습니다.
-2. 맑은 낮 기준 이미지를 같은 폴더에 `00_clear-day.png`로 추가합니다.
-3. `npm run verify:assets`로 형식을 확인하고 병합합니다. 필요하면 Actions에서 **Update weather**를 수동 실행합니다.
+1. `ONEUL_WEATHER_2D_City_WebP_11.zip`의 WebP 11장을 파일명 그대로 `assets/city/backgrounds/`에 넣습니다. 맑은 낮 기준 이미지 `00_clear-day.webp`도 포함되어 있습니다.
+2. `npm run verify:assets`로 확인하고 병합합니다. 필요하면 Actions에서 **Update weather**를 수동 실행합니다.
 
-날씨에 맞는 배경 한 장을 최대 너비 880px의 WebP로 변환해 SVG에 포함합니다. 배경이 빠진 경우 같은 시간대의 흐림 또는 맑음 배경을 사용하며, 대체 배경도 없으면 날씨 카드만 표시합니다. 구름 조금 낀 밤은 흐린 밤 배경을 사용합니다. 안개는 낮과 밤에 같은 이미지를 표시하며 황사 배경은 `scene=dust`로 미리 볼 수 있습니다. 도시 배경은 정지 이미지입니다.
+선택한 880×495 WebP 한 장을 SVG에 바로 포함합니다. 배경이 빠진 경우 같은 시간대의 흐림 또는 맑음 배경을 사용하며, 대체 배경도 없으면 날씨 카드만 표시합니다. 구름 조금 낀 밤은 흐린 밤 배경을 사용합니다. 안개는 낮과 밤에 같은 이미지를 표시하며 황사 배경은 `scene=dust`로 미리 볼 수 있습니다. 도시 배경은 정지 이미지입니다.

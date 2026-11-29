@@ -48,16 +48,16 @@ test('City preview fetches only the matching background and reuses it',async()=>
  const artwork=[];
  const artworkFetcher=async url=>{
    artwork.push(url);
-   const png=new Uint8Array(33);
-   png.set([137,80,78,71,13,10,26,10]);
-   return new Response(png,{headers:{'content-type':'image/png'}});
+   const webp=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=','base64');
+   return new Response(webp,{headers:{'content-type':'image/webp'}});
  };
  const values={lat:47,lon:47,name:'Example',style:'city',eclipse:'lunar-total'};
  const first=await localPreview(values,{fetcher,artworkFetcher});
  const second=await localPreview({...values,theme:'dark'},{fetcher,artworkFetcher});
- assert.deepEqual(artwork.map(url=>url.split('/').pop()),['07_snow-night.png']);
+ assert.deepEqual(artwork.map(url=>url.split('/').pop()),['07_snow-night.webp']);
  for(const {svg} of [first,second]){
    assert.match(svg,/data-style="city" data-background="snow-night"/);
+   assert.match(svg,/data:image\/webp;base64,/);
    assert.doesNotMatch(svg,/data-eclipse|@keyframes/);
  }
 });

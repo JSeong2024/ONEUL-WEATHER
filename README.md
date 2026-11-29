@@ -123,7 +123,7 @@ Explicit options override layout defaults. Motion controls disable movement whil
 
 Choose **City (2D)** in the widget configurator, or set `style=city` on a deployed Worker. GitHub Actions also generates `docs/live/weather.city.svg` and `docs/live/weather.city.ko.svg` for the repository's configured location, with no Worker required.
 
-Extract the ten PNG files from `ONEUL_WEATHER_2D_City_10.zip` directly into `assets/city/backgrounds/`, keeping their filenames. Add the original clear-day reference as `00_clear-day.png` in the same directory. Run `npm run verify:assets` to validate the files before merging. The scheduled widget embeds only the selected background, converted to an 880 px-wide WebP for a 440 px scene. Missing files fall back to the available overcast or clear background for the same time of day, or to the weather card if none is available.
+Extract all eleven WebP files from `ONEUL_WEATHER_2D_City_WebP_11.zip` directly into `assets/city/backgrounds/`, keeping their filenames. The pack includes `00_clear-day.webp`. Run `npm run verify:assets` before merging. Each widget embeds only the selected 880 × 495 WebP directly into the SVG. Missing files fall back to the available overcast or clear background for the same time of day, or to the weather card if none is available.
 
 The City scene is static. Partly cloudy nights reuse the overcast-night artwork, and fog uses one image for both times of day. Use `scene=dust` to preview the dust background.
 

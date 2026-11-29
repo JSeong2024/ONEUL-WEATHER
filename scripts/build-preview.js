@@ -29,7 +29,7 @@ export function buildPreview(sources){
     if(/^export /m.test(source))throw Error('Unexpected export: '+name);
     chunks.push('const '+variable+'=(()=>{\n'+source+'\nreturn {'+exports.join(',')+'};\n})();');
   }
-  chunks.push('return {parseOptions:options.parseOptions,getWeather:weather.getWeather,renderWeather:render.renderWeather,cityFiles:city.cityFiles,cityBackgrounds:(w,scene)=>city.cityBackgrounds(w,render.condition(w.code),scene)};','}');
+  chunks.push('return {parseOptions:options.parseOptions,getWeather:weather.getWeather,renderWeather:render.renderWeather,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityBackgrounds:(w,scene)=>city.cityBackgrounds(w,render.condition(w.code),scene)};','}');
   return chunks.join('\n')+'\n';
 }
 

@@ -1,17 +1,23 @@
 // Filenames match the exported pack. Clear day is the original reference image.
 export const cityFiles = Object.freeze({
-  'clear-day': '00_clear-day.png',
-  'clear-night': '01_clear-night.png',
-  'overcast-day': '02_overcast-day.png',
-  'overcast-night': '03_overcast-night.png',
-  'rain-day': '04_rain-day.png',
-  'rain-night': '05_rain-night.png',
-  'snow-day': '06_snow-day.png',
-  'snow-night': '07_snow-night.png',
-  fog: '08_fog.png',
-  dust: '09_dust.png',
-  'partly-cloudy-day': '10_partly-cloudy-day.png'
+  'clear-day': '00_clear-day.webp',
+  'clear-night': '01_clear-night.webp',
+  'overcast-day': '02_overcast-day.webp',
+  'overcast-night': '03_overcast-night.webp',
+  'rain-day': '04_rain-day.webp',
+  'rain-night': '05_rain-night.webp',
+  'snow-day': '06_snow-day.webp',
+  'snow-night': '07_snow-night.webp',
+  fog: '08_fog.webp',
+  dust: '09_dust.webp',
+  'partly-cloudy-day': '10_partly-cloudy-day.webp'
 });
+
+export function isCityWebP(bytes) {
+  return bytes.length >= 20 && bytes.length <= 1_000_000 &&
+    String.fromCharCode(...bytes.subarray(0, 4)) === 'RIFF' &&
+    String.fromCharCode(...bytes.subarray(8, 12)) === 'WEBP';
+}
 
 export function cityBackgrounds(weather, kind, scene) {
   const time = weather.day === false ? 'night' : 'day';
