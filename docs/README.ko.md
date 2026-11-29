@@ -1,6 +1,6 @@
 # ONEUL WEATHER
 
-GitHub 프로필과 README에 현재 날씨와 예보를 표시하는 위젯입니다.
+**GitHub 프로필**과 **README**에 현재 날씨와 예보를 표시하는 위젯입니다.
 
 **[위젯 만들기](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)** · [English](../README.md)
 
