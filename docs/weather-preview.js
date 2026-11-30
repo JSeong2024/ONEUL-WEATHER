@@ -85,13 +85,17 @@ function weatherScene(code, day) {
 }
 
 const cityArtwork = "https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/city/";
-function renderEffects(condition, motion) {
+function renderEffects(condition, motion, weather) {
   const effects = [];
   const daytimeScene = sceneByDay(condition,true);
-  const night=nightScenes.has(condition);
+  const night=weather.day===false;
   if (motion.includes("celestial") && ["sunny","partly","mostly"].includes(daytimeScene)) {
-    const src=night?cityArtwork+"celestial/full.webp":"assets/weather/sunny.png";
-    effects.push(`<div class="scene-celestial"><img src="${src}" alt=""></div>`);
+    const cycle=29.530588*86400000;
+    const elapsed=Date.now()-Date.parse("2000-01-06T18:14:00Z");
+    const phase=Math.round(((elapsed%cycle+cycle)%cycle)/cycle*8)%8;
+    const moons=[null,"waxing-crescent","first-quarter","waxing-gibbous","full","waning-gibbous","last-quarter","waning-crescent"];
+    const src=night?(moons[phase]?cityArtwork+"celestial/"+moons[phase]+".webp":null):"assets/weather/sunny.png";
+    if(src)effects.push(`<div class="scene-celestial"><img src="${src}" alt=""></div>`);
   }
   if (motion.includes("clouds") && ["partly","mostly","cloudy"].includes(daytimeScene)) {
     const period=night?"night":"day";
@@ -177,7 +181,7 @@ export function renderWeatherPreview({weather, name, lang, style, settings}) {
   const current = `
     <section class="weather-current ${city ? "weather-city" : "weather-simple"} ${nightScenes.has(scene) ? "weather-night" : ""}">
       ${city && background ? `<img class="weather-backdrop" src="assets/city/${background}.webp" width="880" height="495" alt="">` : ""}
-      <div class="weather-effects" aria-hidden="true">${settings.images && settings.animated ? renderEffects(scene,settings.motion) : ""}</div>
+      <div class="weather-effects" aria-hidden="true">${settings.images && settings.animated ? renderEffects(scene,settings.motion,weather) : ""}</div>
       ${settings.name ? `<h3 class="weather-place" title="${xmlEscape(name)}">${xmlEscape(name)}</h3>` : ""}
       <div class="weather-card-info">
         <div class="weather-reading">${weatherIcon(scene)}

@@ -71,7 +71,7 @@ function parseOptions(params,lookup=null) {
   const defaults={compact:['0','0','details'],standard:['2','6','details,daily,metrics,hourly'],extended:['2','24','details,daily,metrics,hourly']}[layout];
   const list=(key,values,fallback)=>{const raw=params.get(key)??fallback;if(raw==='none')return [];const items=raw.split(',');if(items.some(v=>!values.includes(v))||new Set(items).size!==items.length)throw new InputError('Invalid '+key);return items;};
   const color=(key,fallback)=>{const v=params.get(key)??fallback;if(!/^#[0-9a-fA-F]{6}$/.test(v))throw new InputError('Invalid '+key);return v.toUpperCase();};
-  const days=Math.min(2,Number(choice('days',['0','2','3','5','7'],defaults[0]))),hours=Number(choice('hours',['0','6','12','24'],defaults[1]));
+  const days=Math.min(2,Number(choice('days',['0','2','3','5','7'],defaults[0]))),hours=Number(choice('hours',['0','4','5','6','12','24'],defaults[1]));
   const defaultSections=new Set(defaults[2].split(','));
   if(params.has('days')){if(days)defaultSections.add('daily');else defaultSections.delete('daily');}
   if(params.has('hours')){if(hours)defaultSections.add('hourly');else defaultSections.delete('hourly');}
@@ -791,8 +791,9 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   if(enabled('hourly')&&(o.hours??6)>0){
     body+=line()+'<text x="20" y="'+(y+18)+'" class="muted" font-size="12">'+extraLabels.hourly+'</text>';
     const showRain=hours.some(h=>h.rain>0||condition(h.code)>=4);
+    const columns=Math.min(6,Math.max(1,o.hours??6)),step=440/columns;
     body+=hours.map((h,i)=>{
-      const x=20+(i%6)*75,row=y+38+Math.floor(i/6)*74;
+      const x=20+(i%columns)*step+(step-60)/2,row=y+38+Math.floor(i/columns)*74;
       const date=h.time.slice(0,10),priorDate=i?hours[i-1].time.slice(0,10):forecastDate;
       const dateChanged=date!==priorDate;
       const timeClass=dateChanged?'hour-date-text':date>forecastDate?'hour-next':'muted';
@@ -801,11 +802,11 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
       const badgeWidth=startsTomorrow?(o.lang==='en'?62:30):44;
       const badge=dateChanged?'<rect class="hour-date" x="'+(30-badgeWidth/2)+'" y="-13" width="'+badgeWidth+'" height="18" rx="9"/>':'';
       const rainText=showRain?'<text x="30" y="61" text-anchor="middle" class="muted" font-size="10">'+percent(h.rain)+'</text>':'';
-      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(i%6?'<path class="hour-divider" d="M-7 -12V'+(showRain?65:51)+'"/>':'')+badge+
+      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(i%columns?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
         '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(timeLabel)+'</text>'+
         '<g transform="translate(17 6) scale(.42)">'+weatherIcon(h.code,h.day)+'</g><text x="30" y="46" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
     }).join('');
-    y+=(showRain?110:96)+Math.max(0,Math.ceil(hours.length/6)-1)*74;
+    y+=(showRain?110:96)+Math.max(0,Math.ceil(hours.length/columns)-1)*74;
   }
   if(showTomorrow){
     const icon=condition(tomorrow.code)>=0

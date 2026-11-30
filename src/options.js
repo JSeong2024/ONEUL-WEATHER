@@ -32,7 +32,7 @@ export function parseOptions(params,lookup=null) {
   const defaults={compact:['0','0','details'],standard:['2','6','details,daily,metrics,hourly'],extended:['2','24','details,daily,metrics,hourly']}[layout];
   const list=(key,values,fallback)=>{const raw=params.get(key)??fallback;if(raw==='none')return [];const items=raw.split(',');if(items.some(v=>!values.includes(v))||new Set(items).size!==items.length)throw new InputError('Invalid '+key);return items;};
   const color=(key,fallback)=>{const v=params.get(key)??fallback;if(!/^#[0-9a-fA-F]{6}$/.test(v))throw new InputError('Invalid '+key);return v.toUpperCase();};
-  const days=Math.min(2,Number(choice('days',['0','2','3','5','7'],defaults[0]))),hours=Number(choice('hours',['0','6','12','24'],defaults[1]));
+  const days=Math.min(2,Number(choice('days',['0','2','3','5','7'],defaults[0]))),hours=Number(choice('hours',['0','4','5','6','12','24'],defaults[1]));
   const defaultSections=new Set(defaults[2].split(','));
   if(params.has('days')){if(days)defaultSections.add('daily');else defaultSections.delete('daily');}
   if(params.has('hours')){if(hours)defaultSections.add('hourly');else defaultSections.delete('hourly');}

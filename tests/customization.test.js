@@ -118,3 +118,11 @@ test('City banner embeds original forecast PNGs and does not repeat the current 
   assert.doesNotMatch(svg,/오늘 최저 \/ 최고/);
   assert.match(svg,/fill-opacity="\.10"/);
 });
+
+test('compact builder forecast counts are accepted by the Worker',()=>{
+  for(const count of [4,5]){
+    assert.equal(options('hours='+count).hours,count);
+    const svg=render('style=city&hours='+count+'&eclipse=off');
+    assert.equal((svg.match(/data-forecast-time=/g)??[]).length,count);
+  }
+});

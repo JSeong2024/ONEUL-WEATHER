@@ -3,7 +3,7 @@ import {widgetURL} from "./location.js";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
 import {pageTranslations} from "./translations.js?v=5";
 import {previewWeather} from "./preview.js?v=15";
-import {renderWeatherPreview} from "./weather-preview.js?v=2";
+import {renderWeatherPreview} from "./weather-preview.js?v=3";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
