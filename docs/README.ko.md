@@ -30,14 +30,14 @@
 ### Markdown
 
 ```markdown
-[![날씨](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=ko&style=city)](https://github.com/JSeong2024/ONEUL-WEATHER)
+[![날씨](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=ko&style=city)](https://jseong2024.github.io/ONEUL-WEATHER/)
 ```
 
 ### 중앙 정렬 HTML
 
 ```html
 <p align="center">
-  <a href="https://github.com/JSeong2024/ONEUL-WEATHER">
+  <a href="https://jseong2024.github.io/ONEUL-WEATHER/">
     <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=ko&amp;style=city" alt="날씨" width="480">
   </a>
 </p>
