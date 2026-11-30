@@ -42,8 +42,17 @@ export function kmaWeatherCode(pty,sky,lightning=0){
   if(numeric(pty)!==0)return null;
   return ({1:0,3:2,4:3})[numeric(sky)]??null;
 }
+const inFlight=new WeakMap();
 const operations={observation:'getUltraSrtNcst',ultra:'getUltraSrtFcst',village:'getVilageFcst'};
-async function load(kind,grid,key,fetcher,slot,cache,origin){
+function load(kind,grid,key,fetcher,slot,cache,origin){
+  let pending=inFlight.get(fetcher);
+  if(!pending){pending=new Map();inFlight.set(fetcher,pending);}
+  const id=[origin,kind,grid.nx,grid.ny,slot.base_date,slot.base_time].join('|');
+  if(pending.has(id))return pending.get(id);
+  const task=loadIssue(kind,grid,key,fetcher,slot,cache,origin).finally(()=>{if(pending.get(id)===task)pending.delete(id);});
+  pending.set(id,task);return task;
+}
+async function loadIssue(kind,grid,key,fetcher,slot,cache,origin){
   // Separate cache key contains only the issue and grid, never the service key.
   const cacheKey=origin?new Request(new URL('/__cache/kma-v1/'+kind+'?'+new URLSearchParams({...grid,...slot}),origin)):null;
   if(cacheKey&&cache)try{const hit=await cache.match(cacheKey);if(hit){const rows=await hit.json();if(Array.isArray(rows)&&rows.length)return rows;}}catch{}
@@ -93,7 +102,7 @@ function apparentTemperature(temperature,humidity,wind){
 
 export async function enrichKma(options,weather,{serviceKey='',fetcher=fetch,now=new Date(),cache=null,origin=null}={}){
   // Asia/Seoul is a routing hint, not a jurisdictional boundary. Offshore/missing data falls back.
-  if(!serviceKey||(!options.kmaGrid&&(weather.timezone!=='Asia/Seoul'||options.lat<32.5||options.lat>39||options.lon<124||options.lon>132)))return weather;
+  if(!serviceKey||weather.timezone!=='Asia/Seoul'||options.lat<32.5||options.lat>39||options.lon<124||options.lon>132)return weather;
   const grid=options.kmaGrid??gridCoordinates(options.lat,options.lon);
   const villageSlot=baseSlot('village',now);
   const request=(kind,slot=baseSlot(kind,now))=>load(kind,grid,serviceKey,fetcher,slot,cache,origin);
@@ -104,8 +113,8 @@ export async function enrichKma(options,weather,{serviceKey='',fetcher=fetch,now
   let used=false;
   const temperature=range(observation.T1H,-80,65);
   const observedAt=obs.length?itemTime(obs[0].baseDate,String(obs[0].baseTime).padStart(4,'0')):null;
-  if(temperature!==null&&observedAt){
-    out.temperature=temperature;out.time=observedAt;out.currentSource='kma';used=true;
+  if(temperature!==null&&observedAt&&observedAt.slice(0,10)===weather.time.slice(0,10)){
+    out.temperature=temperature;out.time=observedAt;out.currentEpoch=Date.parse(observedAt+'+09:00')/1000;out.utcOffsetSeconds=32400;out.currentSource='kma';used=true;
     out.apparent=apparentTemperature(temperature,range(observation.REH,0,100),range(observation.WSD,0,150));
     out.apparentSource=out.apparent===null?null:{provider:'kma',observedAt,derived:true};
     for(const [field,category,min,max] of [['humidity','REH',0,100],['wind','WSD',0,150],['direction','VEC',0,360],['rainAmount','RN1',0,500]]){

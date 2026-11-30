@@ -1,3 +1,4 @@
+import {futureHour} from './weather.js';
 import {getAstronomy} from './astronomy.js';
 import {hasSprites,pixelIcon,spriteDefs} from './sprites.js';
 import {pixelCss,renderPixelScene} from './pixel.js';
@@ -60,7 +61,7 @@ export function forecastArtworkRequirements(o,w){
   const add=(code,day)=>{const key=weatherArtKey(code,day);if(o.images!==false&&key)keys.add(key);};
   add(w.code,w.day);
   if(sections.includes('hourly')&&(o.hours??6)>0){
-    const hours=(w.hours??[]).filter(h=>h.time>w.time).slice(0,o.hours??6);
+    const hours=(w.hours??[]).filter(h=>futureHour(h,w)).slice(0,o.hours??6);
     hours.forEach(h=>add(h.code,h.day));
     if(hours.length&&rainVisible(o,hours))keys.add('icon-umbrella');
   }
@@ -118,7 +119,7 @@ export function celestialMotion(weather, date, options) {
   const time = (offset,field) => {
     const key=new Date((day+offset)*86400000).toISOString().slice(0,10);
     const row=weather.days?.find(entry=>entry.date===key);
-    return clock(row?.[field] ?? weather[field])+offset*1440;
+    return clock(row?.[field] ?? (weather.currentEpoch==null||key===weather.time?.slice(0,10)?weather[field]:null))+offset*1440;
   };
   const sunrise=time(0,'sunrise'), sunset=time(0,'sunset');
   const night=weather.day===false;
@@ -173,7 +174,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
   const enabled=key=>sections.includes(key);
   const [today,tomorrow]=w.days;
   const forecastDate=today?.date??w.time.slice(0,10);
-  const hours=(w.hours??[]).filter(h=>h.time>w.time).slice(0,o.hours??6);
+  const hours=(w.hours??[]).filter(h=>futureHour(h,w)).slice(0,o.hours??6);
   const extraLabels={
     en:{wind:'Wind speed',direction:'Wind direction',uv:'UV index',pm10:'PM10',pm25:'PM2.5',sunrise:'Sunrise',sunset:'Sunset',hourly:'Hourly forecast'},
     ko:{wind:'풍속',direction:'풍향',uv:'자외선지수',pm10:'미세먼지',pm25:'초미세먼지',sunrise:'일출',sunset:'일몰',hourly:'시간별 예보'},

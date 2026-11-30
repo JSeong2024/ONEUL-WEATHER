@@ -1,3 +1,4 @@
+import {civilStamp} from './weather.js';
 // Filenames match the exported pack. Clear day is the original reference image.
 export const cityFiles = Object.freeze({
   'clear-day': '00_clear-day.webp',
@@ -61,15 +62,8 @@ export function cityEffectKeys(weather,kind,scene,options,eclipse=false){
 }
 
 export function localWeatherTime(weather, date) {
-  let local = new Date(date.getTime() + (weather.utcOffsetSeconds ?? 0)*1000);
-  if (weather.timezone) {
-    try {
-      const parts = new Intl.DateTimeFormat('en-GB',{timeZone:weather.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
-      const values = Object.fromEntries(parts.map(({type,value})=>[type,value]));
-      local = new Date(values.year+'-'+values.month+'-'+values.day+'T'+values.hour+':'+values.minute+':'+values.second+'Z');
-    } catch { /* Use the provider's UTC offset when its zone is unavailable. */ }
-  }
-  return local;
+  const stamp=civilStamp(Math.floor(date.getTime()/1000),weather.timezone,weather.utcOffsetSeconds);
+  return stamp?new Date(stamp+'Z'):new Date(NaN);
 }
 
 function twilightBackground(weather, date) {
@@ -80,8 +74,9 @@ function twilightBackground(weather, date) {
   const minute = local.getUTCHours() * 60 + local.getUTCMinutes();
   const clock = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
     ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3)) : NaN;
-  const sunrise = clock(day?.sunrise ?? weather.sunrise);
-  const sunset = clock(day?.sunset ?? weather.sunset);
+  const fallback=weather.currentEpoch==null||weather.time?.slice(0,10)===local.toISOString().slice(0,10);
+  const sunrise = clock(day?.sunrise ?? (fallback?weather.sunrise:null));
+  const sunset = clock(day?.sunset ?? (fallback?weather.sunset:null));
   if (minute >= sunrise - 30 && minute < sunrise) return 'clear-dawn';
   if (minute >= sunset && minute < sunset + 30) return 'clear-dusk';
   return null;
@@ -292,7 +287,7 @@ function cityStars(weather,kind,scene,key,options,event,track=null){
   return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r,polaris],i)=>{
     const values=motion?.samples.map(s=>fmt(starOpacity(s.sun.alt,r>=.7)));
     const wrap=values?'<g opacity="'+values[0]+'">'+motion.anim('opacity',values):'';
-    return wrap+'<circle class="city-star"'+(polaris?' data-city-polaris="" fill="#cce9ff"':'')+' cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>'+(values?'</g>':'');}).join('')+'</g>';
+    return wrap+'<circle class="city-star"'+(polaris&&(options.lat??0)>=0?' data-city-polaris="" fill="#cce9ff"':'')+' cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>'+(values?'</g>':'');}).join('')+'</g>';
 }
 
 // Selected IMO calendar maxima in UTC. The Perseids use the midpoint of the forecast interval.

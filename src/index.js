@@ -1,6 +1,6 @@
 import {InputError,parseOptions} from './options.js';
 import pkg from '../package.json' with {type:'json'};
-import {getWeather,validWeather} from './weather.js';
+import {getWeather,validWeather,sameForecastDay} from './weather.js';
 import {enrichKma} from './kma.js';
 import krData from '../docs/locations/kr.json' with {type:'json'};
 import {catalogRows,regionName,nearestKoreanRegion} from '../docs/regions.js';
@@ -15,13 +15,13 @@ const pendingByFetcher=new WeakMap();
 function pendingFor(fetcher){let m=pendingByFetcher.get(fetcher);if(!m){m=new Map();pendingByFetcher.set(fetcher,m);}return m;}
 const cors={'access-control-allow-origin':'*'};
 const forecastCount=o=>Math.max(2,o.days??2);
-const weatherKey=(origin,o,count)=>new Request(origin+'/__cache/weather-v11?days='+count+'&lat='+o.lat+'&lon='+o.lon+(o.kmaGrid?'&nx='+o.kmaGrid.nx+'&ny='+o.kmaGrid.ny:''));
-async function readWeather(cache,key,minimum){try{const hit=await cache?.match(key);if(hit){const value=await hit.json();if(validWeather(value)&&value.days.length>=minimum)return value;}}catch{}return null;}
+const weatherKey=(origin,o,count,kmaEnabled)=>new Request(origin+'/__cache/weather-v12?days='+count+'&kma='+Number(kmaEnabled)+'&lat='+o.lat+'&lon='+o.lon+(o.kmaGrid?'&nx='+o.kmaGrid.nx+'&ny='+o.kmaGrid.ny:''));
+async function readWeather(cache,key,minimum){try{const hit=await cache?.match(key);if(hit){const value=await hit.json();if(validWeather(value)&&value.days.length>=minimum&&sameForecastDay(value))return value;}}catch{}return null;}
 function writeWeather(cache,ctx,key,weather,ttl){if(cache&&ctx?.waitUntil)try{ctx.waitUntil(Promise.resolve(cache.put(key,new Response(JSON.stringify(weather),{headers:{'content-type':'application/json','cache-control':'public, max-age='+ttl}}))).catch(()=>{}));}catch{}}
 export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default,limiter=null,upstreamLimiter=null,kmaServiceKey=''}={}) {
   const url=new URL(request.url);
   if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{allow:'GET'}});
-  if(url.pathname==='/health') return json({status:'ok',version:pkg.version,rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true,skyTrackMinutes:20,tomorrowRow:true,advancedForecast:true,bannerPlacement:true,weatherJSON:true},200,{'access-control-allow-origin':'*'});
+  if(url.pathname==='/health') return json({status:'ok',version:pkg.version,rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true,skyTrackMinutes:20,tomorrowRow:true,advancedForecast:true,bannerPlacement:true,weatherJSON:true,weatherTimeEpoch:true},200,{'access-control-allow-origin':'*'});
   const dataRequest=url.pathname==='/weather.json';
   const error=(data,status,headers={})=>json(data,status,{...(dataRequest?cors:{}),...headers});
   if(!dataRequest&&url.pathname!=='/weather.svg') return json({error:'Not found',endpoint:'/weather.svg'},404);
@@ -41,9 +41,9 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
   let weather,stale=false;
   try{
     // Prefer exact data, then reuse a larger cached forecast for the same region.
-    for(let days=count;days<=5&&!weather;days++)weather=await readWeather(cache,weatherKey(url.origin,options,days),count);
+    for(let days=count;days<=5&&!weather;days++)weather=await readWeather(cache,weatherKey(url.origin,options,days,Boolean(kmaServiceKey)),count);
     if(!weather){
-      const prefix=weatherKey(url.origin,options,count).url.replace(/days=\d+&/,'days=*&')+'|'+Boolean(kmaServiceKey);
+      const prefix=weatherKey(url.origin,options,count,Boolean(kmaServiceKey)).url.replace(/days=\d+&/,'days=*&')+'|'+Boolean(kmaServiceKey);
       const existing=pending.get(prefix);
       const recover=async err=>{
         if(err?.status===429)throw err;
@@ -57,7 +57,7 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
             const raw=await enrichKma(options,await getWeather(options,fetcher),{serviceKey:kmaServiceKey,fetcher,cache,origin:url.origin});
             const {forecastHours,...normalized}=raw;
             if(!validWeather(normalized))throw Error('Invalid weather response');
-            const key=weatherKey(url.origin,options,count);
+            const key=weatherKey(url.origin,options,count,Boolean(kmaServiceKey));
             writeWeather(cache,ctx,new Request(key.url+'&fallback=1'),normalized,1800);
             writeWeather(cache,ctx,key,normalized,normalized.air?600:60);
             return normalized;

@@ -1,10 +1,8 @@
-import {validWeather} from '../src/weather.js';
+import {validWeather,weatherEpoch} from '../src/weather.js';
 
 export const staleAfterMinutes=45;
 export function modelEpoch(weather){
-  if(!Number.isFinite(weather?.utcOffsetSeconds)||typeof weather.time!=='string')return null;
-  const t=Date.parse(weather.time+'Z')-weather.utcOffsetSeconds*1000;
-  return Number.isFinite(t)?t:null;
+  return weatherEpoch(weather);
 }
 export function snapshotWeather(snapshot,point){
   if(snapshot?.version!==1||snapshot.lat!==point.lat||snapshot.lon!==point.lon||!validWeather(snapshot.weather))return null;

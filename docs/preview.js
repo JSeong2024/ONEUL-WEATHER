@@ -1,4 +1,4 @@
-import {createPreviewEngine} from './preview-engine.js?v=26';
+import {createPreviewEngine} from './preview-engine.js?v=27';
 import {widgetURL} from './location.js?v=9';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
@@ -72,16 +72,16 @@ async function loadWeather(o,fetcher,workerOrigin,region){
 }
 function weatherFor(o,fetcher,refresh,workerOrigin='',region=''){
  const cache=cacheFor(fetcher),key=workerOrigin+'|'+(region||o.lat+','+o.lon),count=Math.max(2,o.days??2),now=Date.now(),old=cache.get(key);
- if(old&&old.count>=count&&(old.pending||(!refresh&&now-old.time<old.ttl)))return old.promise;
+ if(old&&old.count>=count&&(old.pending||(!refresh&&now-old.time<old.ttl&&classic.sameForecastDay(old.data?.weather,now))))return old.promise;
  const entry={count,time:now,pending:true,ttl:600000};
  const promise=loadWeather(o,fetcher,workerOrigin,region).then(data=>{
-   entry.pending=false;entry.data=data;entry.time=Date.now();entry.count=Math.min(count,data.weather.days.length);
+   entry.pending=false;entry.data=data;entry.time=Date.now();entry.count=data.weather.days.length;
    entry.ttl=data.stale||!data.weather.air||workerOrigin&&data.source!=='worker'?60000:600000;
    return data;
  }).catch(error=>{
    entry.pending=false;
-   if(cache.get(key)===entry){if(old?.data&&!old.data.stale&&old.data.weather.days.length>=count&&now-old.time<1800000)cache.set(key,old);else cache.delete(key);}
-   if(!error.rateLimited&&old?.data&&!old.data.stale&&old.data.weather.days.length>=count&&now-old.time<1800000)return {...old.data,stale:true};
+   if(cache.get(key)===entry){if(old?.data&&!old.data.stale&&old.data.weather.days.length>=count&&now-old.time<1800000&&classic.sameForecastDay(old.data.weather,now))cache.set(key,old);else cache.delete(key);}
+   if(!error.rateLimited&&old?.data&&!old.data.stale&&old.data.weather.days.length>=count&&now-old.time<1800000&&classic.sameForecastDay(old.data.weather,now))return {...old.data,stale:true};
    throw error;
  });
  entry.promise=promise;cache.set(key,entry);

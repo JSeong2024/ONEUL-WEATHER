@@ -5,10 +5,10 @@ const specs=[
     ['weather','weather',{}],
     ['sprites','sprites',{astronomy:'astro','pixel-assets.generated':'assetModule'}],
     ['pixel','pixel',{sprites:'sprites','pixel-assets.generated':'assetModule'}],
-    ['city','city',{}],
+    ['city','city',{weather:'weather'}],
     ['render-format','format',{}],
     ['render-forecast','forecast',{'render-format':'format'}],
-    ['render','render',{astronomy:'astro',sprites:'sprites',pixel:'pixel',city:'city','pixel-assets.generated':'assetModule','render-format':'format','render-forecast':'forecast'}]
+    ['render','render',{weather:'weather',astronomy:'astro',sprites:'sprites',pixel:'pixel',city:'city','pixel-assets.generated':'assetModule','render-format':'format','render-forecast':'forecast'}]
 ];
 export function buildPreview(sources){
   // Keep each source in its own scope; rewrite only explicit module imports/exports.
@@ -31,7 +31,7 @@ export function buildPreview(sources){
     if(/^export /m.test(source))throw Error('Unexpected export: '+name);
     chunks.push('const '+variable+'=(()=>{\n'+source+'\nreturn {'+exports.join(',')+'};\n})();');
   }
-  chunks.push('return {parseOptions:options.parseOptions,getWeather:weather.getWeather,validWeather:weather.validWeather,renderWeather:render.renderWeather,forecastArtworkRequirements:render.forecastArtworkRequirements,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};','}');
+  chunks.push('return {parseOptions:options.parseOptions,getWeather:weather.getWeather,validWeather:weather.validWeather,sameForecastDay:weather.sameForecastDay,renderWeather:render.renderWeather,forecastArtworkRequirements:render.forecastArtworkRequirements,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};','}');
   return chunks.join('\n')+'\n';
 }
 

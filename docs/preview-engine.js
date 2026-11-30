@@ -223,7 +223,53 @@ const number=value=>Number.isFinite(value)?value:null;
 const probability=value=>Number.isFinite(value)&&value>=0&&value<=100?value:null;
 const localDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
 const localTime=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)&&localDate(value.slice(0,10))&&Number(value.slice(11,13))<24&&Number(value.slice(14,16))<60;
-const clock=value=>localTime(value)?value.slice(11):'—';
+const offset=value=>Number.isFinite(value)&&Math.abs(value)<=18*3600?value:null;
+const formatters=new Map();
+function formatter(zone){
+  if(!zone)return null;
+  if(formatters.has(zone))return formatters.get(zone);
+  let fmt=null;
+  try{fmt=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});}catch{}
+  formatters.set(zone,fmt);while(formatters.size>64)formatters.delete(formatters.keys().next().value);
+  return fmt;
+}
+const epoch=value=>Number.isSafeInteger(value)&&value>0&&value<4102444800?value:null;
+function fixedStamp(seconds,utcOffset=0){
+  return new Date((seconds+(offset(utcOffset)??0))*1000).toISOString().slice(0,19);
+}
+function civilStamp(seconds,zone,utcOffset=0){
+  if(epoch(seconds)===null)return '';
+  const fmt=formatter(zone);
+  if(fmt){
+    const p=Object.fromEntries(fmt.formatToParts(new Date(seconds*1000)).map(x=>[x.type,x.value]));
+    return p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':'+p.second;
+  }
+  return fixedStamp(seconds,utcOffset);
+}
+function weatherEpoch(w){
+  if(epoch(w?.currentEpoch)!==null)return w.currentEpoch*1000;
+  if(!localTime(w?.time)||offset(w.utcOffsetSeconds)===null)return null;
+  return Date.parse(w.time+'Z')-w.utcOffsetSeconds*1000;
+}
+function futureHour(h,w){
+  const now=weatherEpoch(w);
+  return epoch(h.epoch)!==null&&now!==null?h.epoch*1000>now:h.time>w.time;
+}
+// Only new epoch-aware records can be checked reliably against the local date.
+function sameForecastDay(w,now=Date.now()){
+  if(epoch(w?.currentEpoch)===null)return true;
+  return w.days?.[0]?.date===civilStamp(Math.floor(now/1000),w.timezone,w.utcOffsetSeconds).slice(0,10);
+}
+function stamp(value,zone,utcOffset){
+  return localTime(value)?value:civilStamp(value,zone,utcOffset).slice(0,16);
+}
+function dateStamp(value,utcOffset){
+  return localDate(value)?value:epoch(value)!==null?fixedStamp(value,utcOffset).slice(0,10):'';
+}
+function sunClock(value,date,zone,utcOffset){
+  const time=stamp(value,zone,utcOffset);
+  return localTime(time)&&time.slice(0,10)===date?time.slice(11):'—';
+}
 async function fetchJSON(url,fetcher,timeout){
   const response=await fetcher(url,{signal:AbortSignal.timeout(timeout),headers:{accept:'application/json'}});
   if(!response.ok){const error=new Error('Weather provider unavailable (HTTP '+response.status+')');error.status=response.status;throw error;}
@@ -233,8 +279,8 @@ async function getAir(params,fetcher){
   try{
     const url=new URL(airQuality);
     url.search=new URLSearchParams({...params,current:'pm10,pm2_5'}).toString();
-    const v=(await fetchJSON(url,fetcher,5000))?.current;
-    return v&&(Number.isFinite(v.pm10)||Number.isFinite(v.pm2_5))?{pm10:number(v.pm10),pm25:number(v.pm2_5),time:localTime(v.time)?v.time:''}:null;
+    const data=await fetchJSON(url,fetcher,5000),v=data?.current;
+    return v&&(Number.isFinite(v.pm10)&&v.pm10>=0||Number.isFinite(v.pm2_5)&&v.pm2_5>=0)?{pm10:Number.isFinite(v.pm10)&&v.pm10>=0?v.pm10:null,pm25:Number.isFinite(v.pm2_5)&&v.pm2_5>=0?v.pm2_5:null,time:stamp(v.time,data.timezone,data.utc_offset_seconds)}:null;
   }catch{return null;}
 }
 // Explicit significance groups: thunderstorms, freezing/mixed precipitation, snow,
@@ -256,28 +302,31 @@ function validWeather(w){
 }
 async function getWeather(options,fetcher=fetch){
   const count=Math.max(2,Math.min(5,options.days??2));
-  const params={latitude:String(options.lat),longitude:String(options.lon),timezone:'auto'};
+  const params={latitude:String(options.lat),longitude:String(options.lon),timezone:'auto',timeformat:'unixtime'};
   const url=new URL(forecast);
   url.search=new URLSearchParams({...params,forecast_days:String(count),temperature_unit:'celsius',wind_speed_unit:'ms',current:'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_direction_10m,rain,showers,snowfall,uv_index',hourly:'temperature_2m,weather_code,precipitation_probability,is_day',daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset'}).toString();
   // Both providers are independent. The optional air request always handles rejection.
   const forecastPromise=fetchJSON(url,fetcher,8000);
   const airPromise=getAir(params,fetcher);
   const data=await forecastPromise;
-  const c=data?.current,d=data?.daily;
-  if(!c||!d||!Number.isFinite(c.temperature_2m)||!localTime(c.time)||!Array.isArray(d.time)||d.time.length<2||!d.time.slice(0,count).every((date,i)=>localDate(date)&&(!i||date>d.time[i-1])))throw new Error('Invalid weather response');
+  const c=data?.current,d=data?.daily,zone=typeof data?.timezone==='string'?data.timezone:'',utcOffset=offset(data?.utc_offset_seconds);
+  const time=stamp(c?.time,zone,utcOffset),currentEpoch=epoch(c?.time);
+  const dates=Array.isArray(d?.time)?d.time.slice(0,count).map(t=>dateStamp(t,utcOffset)):[];
+  if(!c||!d||!Number.isFinite(c.temperature_2m)||!localTime(time)||dates.length<2||!dates.every((date,i)=>localDate(date)&&(!i||date>dates[i-1])))throw new Error('Invalid weather response');
   const h=data.hourly,forecastHours=[];
   if(Array.isArray(h?.time))for(let i=0;i<h.time.length&&forecastHours.length<count*25;i++){
-    const time=h.time[i];if(!localTime(time))continue;
-    forecastHours.push({time,temperature:number(h.temperature_2m?.[i]),code:number(h.weather_code?.[i]),rain:probability(h.precipitation_probability?.[i]),day:h.is_day?.[i]!==0});
+    const instant=epoch(h.time[i]),time=stamp(h.time[i],zone,utcOffset);if(!localTime(time))continue;
+    forecastHours.push({time,...(instant!==null?{epoch:instant}:{}),temperature:number(h.temperature_2m?.[i]),code:number(h.weather_code?.[i]),rain:probability(h.precipitation_probability?.[i]),day:h.is_day?.[i]!==0});
   }
-  const hours=forecastHours.filter(h=>h.time>c.time).slice(0,24);
+  if(currentEpoch!==null)forecastHours.sort((a,b)=>(a.epoch??0)-(b.epoch??0));
+  const hours=forecastHours.filter(h=>futureHour(h,{time,currentEpoch,utcOffsetSeconds:utcOffset})).slice(0,24);
   const half=(date,period)=>summarizeHalf(forecastHours,date,period);
   // Open-Meteo does not include an issue time for these normalized fields.
   const source=value=>Number.isFinite(value)?{provider:'open-meteo'}:null;
-  return {utcOffsetSeconds:number(data.utc_offset_seconds),air:await airPromise,hours,forecastHours,wind:number(c.wind_speed_10m),direction:number(c.wind_direction_10m),uv:number(c.uv_index),rainAmount:number(c.rain),showers:number(c.showers),snowAmount:number(c.snowfall),sunrise:clock(d.sunrise?.[0]),sunset:clock(d.sunset?.[0]),temperature:c.temperature_2m,apparent:number(c.apparent_temperature),apparentSource:source(c.apparent_temperature),humidity:number(c.relative_humidity_2m),code:number(c.weather_code),day:c.is_day!==0,time:c.time,timezone:typeof data.timezone==='string'?data.timezone:'',days:d.time.slice(0,count).filter(localDate).map((date,i)=>({date,am:half(date,'am'),pm:half(date,'pm'),sunrise:clock(d.sunrise?.[i]),sunset:clock(d.sunset?.[i]),code:number(d.weather_code?.[i]),high:number(d.temperature_2m_max?.[i]),low:number(d.temperature_2m_min?.[i]),highSource:source(d.temperature_2m_max?.[i]),lowSource:source(d.temperature_2m_min?.[i]),rain:probability(d.precipitation_probability_max?.[i])}))};
+  return {utcOffsetSeconds:utcOffset,...(currentEpoch!==null?{currentEpoch}:{}),air:await airPromise,hours,forecastHours,wind:number(c.wind_speed_10m),direction:number(c.wind_direction_10m),uv:number(c.uv_index),rainAmount:number(c.rain),showers:number(c.showers),snowAmount:number(c.snowfall),sunrise:sunClock(d.sunrise?.[0],dates[0],zone,utcOffset),sunset:sunClock(d.sunset?.[0],dates[0],zone,utcOffset),temperature:c.temperature_2m,apparent:number(c.apparent_temperature),apparentSource:source(c.apparent_temperature),humidity:number(c.relative_humidity_2m),code:number(c.weather_code),day:c.is_day!==0,time,timezone:zone,days:dates.map((date,i)=>({date,am:half(date,'am'),pm:half(date,'pm'),sunrise:sunClock(d.sunrise?.[i],date,zone,utcOffset),sunset:sunClock(d.sunset?.[i],date,zone,utcOffset),code:number(d.weather_code?.[i]),high:number(d.temperature_2m_max?.[i]),low:number(d.temperature_2m_min?.[i]),highSource:source(d.temperature_2m_max?.[i]),lowSource:source(d.temperature_2m_min?.[i]),rain:probability(d.precipitation_probability_max?.[i])}))};
 }
 
-return {summarizeHalf,validWeather,getWeather};
+return {civilStamp,weatherEpoch,futureHour,sameForecastDay,summarizeHalf,validWeather,getWeather};
 })();
 const sprites=(()=>{
 const {eclipseSprite}=astro;
@@ -469,6 +518,7 @@ function renderPixelScene(w,kind,animated,scene='auto',astro=null,orbit=body=>bo
 return {moonPhase,pixelCss,selectBackground,renderPixelScene};
 })();
 const city=(()=>{
+const {civilStamp}=weather;
 // Filenames match the exported pack. Clear day is the original reference image.
 const cityFiles = Object.freeze({
   'clear-day': '00_clear-day.webp',
@@ -532,15 +582,8 @@ function cityEffectKeys(weather,kind,scene,options,eclipse=false){
 }
 
 function localWeatherTime(weather, date) {
-  let local = new Date(date.getTime() + (weather.utcOffsetSeconds ?? 0)*1000);
-  if (weather.timezone) {
-    try {
-      const parts = new Intl.DateTimeFormat('en-GB',{timeZone:weather.timezone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(date);
-      const values = Object.fromEntries(parts.map(({type,value})=>[type,value]));
-      local = new Date(values.year+'-'+values.month+'-'+values.day+'T'+values.hour+':'+values.minute+':'+values.second+'Z');
-    } catch { /* Use the provider's UTC offset when its zone is unavailable. */ }
-  }
-  return local;
+  const stamp=civilStamp(Math.floor(date.getTime()/1000),weather.timezone,weather.utcOffsetSeconds);
+  return stamp?new Date(stamp+'Z'):new Date(NaN);
 }
 
 function twilightBackground(weather, date) {
@@ -551,8 +594,9 @@ function twilightBackground(weather, date) {
   const minute = local.getUTCHours() * 60 + local.getUTCMinutes();
   const clock = value => /^([01]\d|2[0-3]):[0-5]\d$/.test(value)
     ? Number(value.slice(0, 2)) * 60 + Number(value.slice(3)) : NaN;
-  const sunrise = clock(day?.sunrise ?? weather.sunrise);
-  const sunset = clock(day?.sunset ?? weather.sunset);
+  const fallback=weather.currentEpoch==null||weather.time?.slice(0,10)===local.toISOString().slice(0,10);
+  const sunrise = clock(day?.sunrise ?? (fallback?weather.sunrise:null));
+  const sunset = clock(day?.sunset ?? (fallback?weather.sunset:null));
   if (minute >= sunrise - 30 && minute < sunrise) return 'clear-dawn';
   if (minute >= sunset && minute < sunset + 30) return 'clear-dusk';
   return null;
@@ -763,7 +807,7 @@ function cityStars(weather,kind,scene,key,options,event,track=null){
   return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r,polaris],i)=>{
     const values=motion?.samples.map(s=>fmt(starOpacity(s.sun.alt,r>=.7)));
     const wrap=values?'<g opacity="'+values[0]+'">'+motion.anim('opacity',values):'';
-    return wrap+'<circle class="city-star"'+(polaris?' data-city-polaris="" fill="#cce9ff"':'')+' cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>'+(values?'</g>':'');}).join('')+'</g>';
+    return wrap+'<circle class="city-star"'+(polaris&&(options.lat??0)>=0?' data-city-polaris="" fill="#cce9ff"':'')+' cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>'+(values?'</g>':'');}).join('')+'</g>';
 }
 
 // Selected IMO calendar maxima in UTC. The Perseids use the midpoint of the forecast interval.
@@ -920,19 +964,22 @@ function hourlyForecast(o,hours,weatherIcon,label,t,y,forecastDate,tomorrow,l,ex
     const hourY=v=>Number.isFinite(v)?65-(v-lo)/Math.max(1,hi-lo)*18:65;
     const pitch=hourFlow?104:74;
     const columns=Math.min(6,Math.max(1,o.hours??6)),step=440/columns;
+    const repeated=new Map();for(const h of hours)repeated.set(h.time,(repeated.get(h.time)??0)+1);
+    const occurrences=new Map();
     body+=hours.map((h,i)=>{
       const x=20+(i%columns)*step+(step-60)/2,row=y+38+Math.floor(i/columns)*pitch;
       const date=h.time.slice(0,10),priorDate=i?hours[i-1].time.slice(0,10):forecastDate;
       const dateChanged=date!==priorDate;
       const timeClass=dateChanged?'hour-date-text':date>forecastDate?'hour-next':'muted';
       const startsTomorrow=dateChanged&&date===tomorrow?.date;
-      const timeLabel=startsTomorrow?l.tomorrow:forecastTime(h.time,o.lang,dateChanged);
+      const occurrence=(occurrences.get(h.time)??0)+1;occurrences.set(h.time,occurrence);
+      const timeLabel=(startsTomorrow?l.tomorrow:forecastTime(h.time,o.lang,dateChanged))+(repeated.get(h.time)>1?(occurrence===1?'¹':'²'):'');
       const badgeWidth=startsTomorrow?(o.lang==='en'?62:30):44;
       const badge=dateChanged?'<rect class="hour-date" x="'+(30-badgeWidth/2)+'" y="-13" width="'+badgeWidth+'" height="18" rx="9"/>':'';
       const rainText=showRain?rainMark(h.rain,30,hourFlow?86:61):'';
       const hy=hourFlow?hourY(h.temperature):46;
       const link=hourFlow&&i%columns&&Number.isFinite(h.temperature)&&Number.isFinite(hours[i-1].temperature)?'<path d="M'+(30-step)+' '+hourY(hours[i-1].temperature)+'L30 '+hy+'" class="forecast-line tomorrow-low"/>':'';
-      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(hourCards?'<rect x="-4" y="-13" width="68" height="'+(showRain?80:66)+'" rx="7" class="'+(date>forecastDate?'forecast-tomorrow':'forecast-card')+'"/>':'')+(i%columns&&!hourCards&&!hourFlow?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
+      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' ')+(Number.isSafeInteger(h.epoch)?' · '+new Date(h.epoch*1000).toISOString().slice(11,16)+' UTC':''))+'</title>'+(hourCards?'<rect x="-4" y="-13" width="68" height="'+(showRain?80:66)+'" rx="7" class="'+(date>forecastDate?'forecast-tomorrow':'forecast-card')+'"/>':'')+(i%columns&&!hourCards&&!hourFlow?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
         '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(timeLabel)+'</text>'+
         forecastIcon(weatherIcon,h.code,h.day,label,17,6,.42)+link+(hourFlow&&Number.isFinite(h.temperature)?'<circle cx="30" cy="'+hy+'" r="2.5" class="tomorrow-low"/>':'')+'<text x="30" y="'+(hourFlow?hy-5:hy)+'" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
     }).join('');
@@ -944,6 +991,7 @@ function hourlyForecast(o,hours,weatherIcon,label,t,y,forecastDate,tomorrow,l,ex
 return {forecastTime,rainVisible,rainMark,forecastIcon,dayForecast,hourlyForecast};
 })();
 const render=(()=>{
+const {futureHour}=weather;
 const {getAstronomy}=astro;
 const {hasSprites,pixelIcon,spriteDefs}=sprites;
 const {pixelCss,renderPixelScene}=pixel;
@@ -1006,7 +1054,7 @@ function forecastArtworkRequirements(o,w){
   const add=(code,day)=>{const key=weatherArtKey(code,day);if(o.images!==false&&key)keys.add(key);};
   add(w.code,w.day);
   if(sections.includes('hourly')&&(o.hours??6)>0){
-    const hours=(w.hours??[]).filter(h=>h.time>w.time).slice(0,o.hours??6);
+    const hours=(w.hours??[]).filter(h=>futureHour(h,w)).slice(0,o.hours??6);
     hours.forEach(h=>add(h.code,h.day));
     if(hours.length&&rainVisible(o,hours))keys.add('icon-umbrella');
   }
@@ -1064,7 +1112,7 @@ function celestialMotion(weather, date, options) {
   const time = (offset,field) => {
     const key=new Date((day+offset)*86400000).toISOString().slice(0,10);
     const row=weather.days?.find(entry=>entry.date===key);
-    return clock(row?.[field] ?? weather[field])+offset*1440;
+    return clock(row?.[field] ?? (weather.currentEpoch==null||key===weather.time?.slice(0,10)?weather[field]:null))+offset*1440;
   };
   const sunrise=time(0,'sunrise'), sunset=time(0,'sunset');
   const night=weather.day===false;
@@ -1119,7 +1167,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   const enabled=key=>sections.includes(key);
   const [today,tomorrow]=w.days;
   const forecastDate=today?.date??w.time.slice(0,10);
-  const hours=(w.hours??[]).filter(h=>h.time>w.time).slice(0,o.hours??6);
+  const hours=(w.hours??[]).filter(h=>futureHour(h,w)).slice(0,o.hours??6);
   const extraLabels={
     en:{wind:'Wind speed',direction:'Wind direction',uv:'UV index',pm10:'PM10',pm25:'PM2.5',sunrise:'Sunrise',sunset:'Sunset',hourly:'Hourly forecast'},
     ko:{wind:'풍속',direction:'풍향',uv:'자외선지수',pm10:'미세먼지',pm25:'초미세먼지',sunrise:'일출',sunset:'일몰',hourly:'시간별 예보'},
@@ -1249,5 +1297,5 @@ function renderError(o){const message=labels[o.lang].error;return frame({...o,an
 
 return {forecastArtworkRequirements,celestialMotion,renderWeather,renderError,escapeXml,condition};
 })();
-return {parseOptions:options.parseOptions,getWeather:weather.getWeather,validWeather:weather.validWeather,renderWeather:render.renderWeather,forecastArtworkRequirements:render.forecastArtworkRequirements,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};
+return {parseOptions:options.parseOptions,getWeather:weather.getWeather,validWeather:weather.validWeather,sameForecastDay:weather.sameForecastDay,renderWeather:render.renderWeather,forecastArtworkRequirements:render.forecastArtworkRequirements,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};
 }

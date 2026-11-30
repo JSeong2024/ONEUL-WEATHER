@@ -77,19 +77,22 @@ export function hourlyForecast(o,hours,weatherIcon,label,t,y,forecastDate,tomorr
     const hourY=v=>Number.isFinite(v)?65-(v-lo)/Math.max(1,hi-lo)*18:65;
     const pitch=hourFlow?104:74;
     const columns=Math.min(6,Math.max(1,o.hours??6)),step=440/columns;
+    const repeated=new Map();for(const h of hours)repeated.set(h.time,(repeated.get(h.time)??0)+1);
+    const occurrences=new Map();
     body+=hours.map((h,i)=>{
       const x=20+(i%columns)*step+(step-60)/2,row=y+38+Math.floor(i/columns)*pitch;
       const date=h.time.slice(0,10),priorDate=i?hours[i-1].time.slice(0,10):forecastDate;
       const dateChanged=date!==priorDate;
       const timeClass=dateChanged?'hour-date-text':date>forecastDate?'hour-next':'muted';
       const startsTomorrow=dateChanged&&date===tomorrow?.date;
-      const timeLabel=startsTomorrow?l.tomorrow:forecastTime(h.time,o.lang,dateChanged);
+      const occurrence=(occurrences.get(h.time)??0)+1;occurrences.set(h.time,occurrence);
+      const timeLabel=(startsTomorrow?l.tomorrow:forecastTime(h.time,o.lang,dateChanged))+(repeated.get(h.time)>1?(occurrence===1?'¹':'²'):'');
       const badgeWidth=startsTomorrow?(o.lang==='en'?62:30):44;
       const badge=dateChanged?'<rect class="hour-date" x="'+(30-badgeWidth/2)+'" y="-13" width="'+badgeWidth+'" height="18" rx="9"/>':'';
       const rainText=showRain?rainMark(h.rain,30,hourFlow?86:61):'';
       const hy=hourFlow?hourY(h.temperature):46;
       const link=hourFlow&&i%columns&&Number.isFinite(h.temperature)&&Number.isFinite(hours[i-1].temperature)?'<path d="M'+(30-step)+' '+hourY(hours[i-1].temperature)+'L30 '+hy+'" class="forecast-line tomorrow-low"/>':'';
-      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(hourCards?'<rect x="-4" y="-13" width="68" height="'+(showRain?80:66)+'" rx="7" class="'+(date>forecastDate?'forecast-tomorrow':'forecast-card')+'"/>':'')+(i%columns&&!hourCards&&!hourFlow?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
+      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' ')+(Number.isSafeInteger(h.epoch)?' · '+new Date(h.epoch*1000).toISOString().slice(11,16)+' UTC':''))+'</title>'+(hourCards?'<rect x="-4" y="-13" width="68" height="'+(showRain?80:66)+'" rx="7" class="'+(date>forecastDate?'forecast-tomorrow':'forecast-card')+'"/>':'')+(i%columns&&!hourCards&&!hourFlow?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
         '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(timeLabel)+'</text>'+
         forecastIcon(weatherIcon,h.code,h.day,label,17,6,.42)+link+(hourFlow&&Number.isFinite(h.temperature)?'<circle cx="30" cy="'+hy+'" r="2.5" class="tomorrow-low"/>':'')+'<text x="30" y="'+(hourFlow?hy-5:hy)+'" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
     }).join('');
