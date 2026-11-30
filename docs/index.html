@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://unpkg.com https://tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://oneul-weather.oneul.workers.dev; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' blob: https://oneul-weather.oneul.workers.dev https://unpkg.com https://tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://raw.githubusercontent.com https://oneul-weather.oneul.workers.dev; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f7f9fc">
   <title>위젯 만들기 | ONEUL WEATHER</title>
   <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
-  <link rel="stylesheet" href="style.css?v=6">
-  <script type="module" src="builder.js?v=1"></script>
+  <link rel="stylesheet" href="style.css?v=7">
+  <script type="module" src="builder.js?v=2"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -45,7 +45,6 @@
 </symbol>
 <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/></symbol>
 <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 8a8 8 0 0 0-13.7-2L4 8m0-5v5h5m-5 8a8 8 0 0 0 13.7 2l2.3-2m0 5v-5h-5"/></symbol>
-<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 19a5 5 0 1 1 .2-10 6 6 0 0 1 11.2 1.3A4.4 4.4 0 0 1 18 19Z"/></symbol>
 </svg>
 <header class="site-header">
   <div class="wrap header-inner">
@@ -133,7 +132,7 @@
             <span id="styles-label" class="field-label"><svg aria-hidden="true"><use href="#i-widget-style"/></svg><span data-i18n="style">스타일</span></span>
             <div class="cards" role="group" aria-labelledby="styles-label">
               <button type="button" data-style="city" aria-pressed="true"><svg aria-hidden="true"><use href="#i-city"/></svg><span>City</span></button>
-              <button type="button" data-style="simple" aria-pressed="false"><svg aria-hidden="true"><use href="#i-simple"/></svg><span>Simple</span></button>
+              <button type="button" data-style="classic" aria-pressed="false"><svg aria-hidden="true"><use href="#i-simple"/></svg><span>Classic</span></button>
             </div>
           </div>
         </section>
@@ -153,8 +152,7 @@
               <label for="hours"><span data-i18n="hourly">시간별 예보</span>
                 <select id="hours">
                   <option value="0" data-i18n="off">끄기</option>
-                  <option value="compact" data-i18n="compactHours" selected>간단히 (4~5시간)</option>
-                  <option value="6" data-i18n="sixHours">6시간</option>
+                  <option value="6" data-i18n="sixHours" selected>6시간</option>
                   <option value="12" data-i18n="twelveHours">12시간</option>
                   <option value="24" data-i18n="dayHours">24시간</option>
                 </select>
@@ -179,7 +177,6 @@
         <section id="embed" role="tabpanel" aria-labelledby="tab-embed" hidden>
           <h2><span data-i18n="embed">임베드 코드</span></h2>
           <p class="muted"><span data-i18n="embedHelp">설정한 위젯의 HTML 코드를 복사합니다.</span></p>
-          <p class="muted" data-i18n="embedLegacy">임베드는 운영 Worker의 City·Classic 디자인으로 실제 날씨를 표시합니다. 새 카드 디자인과 테스트 날씨는 이 미리보기에서만 볼 수 있습니다.</p>
           <textarea readonly id="embed-code" data-i18n-label="embedLabel" aria-label="HTML 임베드 코드" spellcheck="false"></textarea>
         </section>
       </div>
@@ -188,35 +185,12 @@
           <svg aria-hidden="true" class="line-icon"><use href="#i-monitor"/></svg>
           <div><h2 id="preview-heading"><span data-i18n="preview">미리보기</span></h2><p class="muted" id="preview-status" role="status"></p></div>
         </div>
-        <div class="scenario">
-          <label for="scenario" data-i18n="scenario">테스트 날씨</label>
-          <select id="scenario">
-            <option value="sunny" data-i18n="sunny">맑음 · 낮</option>
-            <option value="partly" data-i18n="partly" selected>구름 조금 · 낮</option>
-            <option value="mostly" data-i18n="mostly">구름 많음 · 낮</option>
-            <option value="cloudy" data-i18n="cloudy">흐림</option>
-            <option value="night" data-i18n="night">맑음 · 밤</option>
-            <option value="partly-night" data-i18n="partlyNight">구름 조금 · 밤</option>
-            <option value="mostly-night" data-i18n="mostlyNight">구름 많음 · 밤</option>
-            <option value="showers" data-i18n="showersDay">흐리고 한때 비 · 낮</option>
-            <option value="rain" data-i18n="rain">비</option>
-            <option value="showers-night" data-i18n="showersNight">흐리고 한때 비 · 밤</option>
-            <option value="thunder" data-i18n="thunder">번개</option>
-            <option value="snow" data-i18n="snow">눈 · 낮</option>
-            <option value="snow-night" data-i18n="snowNight">눈 · 밤</option>
-            <option value="sleet" data-i18n="sleet">눈비</option>
-            <option value="fog" data-i18n="fogDay">안개 · 낮</option>
-            <option value="fog-night" data-i18n="fogNight">안개 · 밤</option>
-            <option value="dust" data-i18n="dust">황사</option>
-            <option value="live" data-i18n="liveWeather" disabled>실제 날씨</option>
-          </select>
-        </div>
         <div class="actions preview-actions">
           <button type="button" id="refresh"><svg class="line-icon" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="refresh">새로고침</span></button>
           <button type="button" id="copy" class="primary"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="copy">임베드 코드 복사</span></button>
         </div>
         <p id="feedback" role="status" class="feedback"></p>
-        <div class="preview" id="widget-preview"></div>
+        <div class="preview" id="widget-preview" hidden></div>
       </section>
     </section>
   </div>
@@ -234,7 +208,8 @@
         <h2><span data-i18n="providers">데이터 제공처</span></h2>
         <div class="providers-inner">
           <a href="https://www.weather.go.kr/"><img src="assets/kma-symbol.png" alt="" width="40" height="40"><span><strong><span data-i18n="kma">기상청</span></strong><small>Korea Meteorological Administration</small></span></a>
-          <a href="https://open-meteo.com/"><svg class="line-icon" aria-hidden="true"><use href="#i-cloud"/></svg><span><strong>Open-Meteo</strong><small>Weather Data &amp; Forecast</small></span></a>
+          <a href="https://open-meteo.com/"><img src="assets/icon_open_meteo_negative.png" alt="" width="40" height="40"><span><strong>Open-Meteo</strong><small>Weather Data &amp; Forecast</small></span></a>
+          <a href="https://atmosphere.copernicus.eu/"><img src="assets/icon_CAMS_negative.png" alt="" width="40" height="40"><span><strong>CAMS</strong><small data-i18n="camsData">대기질 데이터</small></span></a>
         </div>
       </div>
     </div>

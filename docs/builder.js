@@ -1,17 +1,14 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
 import {widgetURL} from "./location.js";
-import {publicEndpoint} from "./service.js";
+import {checkService, publicEndpoint, supportsForecastLayout} from "./service.js";
 import {pageTranslations} from "./translations.js";
-import {xmlEscape, sampleWeather, renderWeatherWidget, readLiveWeather} from "./widget.js";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 let selectedPlace = defaultPlace;
-const locationKey = ({lat, lon}) => `${lat},${lon}`;
 const locationPicker = mountLocationPicker({
   t,
   onSelect(place) {
-    if (locationKey(place) !== locationKey(selectedPlace)) previewError = false;
     selectedPlace = place;
     updateSelectedPlace();
     updateSettings();
@@ -101,18 +98,16 @@ motionPreference.addEventListener("change", scheduleBanner);
 
 const weatherLabels = { ko: "날씨", en: "Weather", ja: "天気" };
 const preview = select("#widget-preview");
-const scenario = select("#scenario");
-const liveOption = scenario.querySelector('option[value="live"]');
 const previewStatus = select("#preview-status");
 const refresh = select("#refresh");
-const cooldownMs = 15_000;
-const cooldownKey = "oneul-weather.preview.last-request";
-let pending = false;
-let lastRequest = 0;
-let liveReport;
-let manualScenario = scenario.value;
-let previewError = false;
-let retryTime = 0;
+const canUseWorker = checkService(publicEndpoint)
+  .then(({version}) => supportsForecastLayout(version))
+  .catch(() => false);
+let previewMessage = "";
+let currentWidget;
+let previewTimer;
+let previewRevision = 0;
+let previewObjectURL;
 const embedCode = select("#embed-code");
 const feedback = select("#feedback");
 const styleButtons = [...document.querySelectorAll(".cards button")];
@@ -136,7 +131,7 @@ function displaySettings() {
   motionControls.disabled = !images.checked || !animated.checked;
   for (const button of styleButtons) button.disabled = !images.checked;
   return {
-    name:name.checked, days:Number(days.value), hours:hours.value === "compact" ? "compact" : Number(hours.value),
+    name:name.checked, days:Number(days.value), hours:Number(hours.value),
     details:details.checked, metrics:metrics.checked, images:images.checked, animated:animated.checked,
     motion:motionInputs.filter(input => input.checked).map(input => input.value)
   };
@@ -149,94 +144,105 @@ function getWidget(settings, lang, name) {
   if (settings.days) sections.push("daily");
   if (settings.metrics) sections.push("metrics");
   if (settings.hours) sections.push("hourly");
-  const url = widgetURL(publicEndpoint, {
+  const values = {
     lat, lon, region, name, lang,
-    style:widgetStyle === "simple" ? "classic" : "city",
+    style:widgetStyle,
     showName:settings.name, images:settings.images, animated:settings.animated,
-    days:settings.days, hours:settings.hours === "compact" ? 6 : settings.hours,
+    days:settings.days, hours:settings.hours,
     sections:sections.join(",") || "none", motion:settings.motion.join(",") || "none"
-  }, {regionCodes: true});
-  return {source:url.href, alt:`${settings.name ? name + " " : ""}${weatherLabels[lang]}`};
+  };
+  const url = widgetURL(publicEndpoint, values, {regionCodes: true});
+  return {values, source:url.href, alt:`${settings.name ? name + " " : ""}${weatherLabels[lang]}`};
 }
 
-function updatePreviewStatus() {
-  let key = "testData";
-  if (pending) key = "previewLoading";
-  else if (previewError) key = "previewFailed";
-  else if (retryTime > Date.now()) key = "previewWait";
-  else if (scenario.value === "live") key = "liveWeather";
-  const message = t(key).replace("{seconds}", String(Math.ceil((retryTime - Date.now()) / 1000)));
-  if (previewStatus.textContent !== message) previewStatus.textContent = message;
+function updatePreviewStatus(message = previewMessage) {
+  previewMessage = message;
+  previewStatus.textContent = message ? t(message) : "";
+}
+
+function clearPreview() {
+  preview.hidden = true;
+  preview.replaceChildren();
+  if (previewObjectURL) URL.revokeObjectURL(previewObjectURL);
+  previewObjectURL = undefined;
+}
+
+function loadImage(source) {
+  const image = new Image();
+  return new Promise((resolve, reject) => {
+    const finish = (loaded) => {
+      clearTimeout(timeout);
+      image.onload = image.onerror = null;
+      if (loaded) return resolve(image);
+      image.removeAttribute("src");
+      reject(new Error("Unable to load the weather SVG."));
+    };
+    const timeout = setTimeout(() => finish(false), 8000);
+    image.onload = () => finish(true);
+    image.onerror = () => finish(false);
+    image.src = source;
+  });
+}
+
+async function showPreview(widget, revision, reload) {
+  let objectURL;
+  try {
+    const useWorker = await canUseWorker;
+    if (revision !== previewRevision) return;
+    let image;
+    if (useWorker) {
+      const url = new URL(widget.source);
+      // The Worker ignores tracking parameters when calculating forecast options.
+      if (reload) url.searchParams.set("utm_content", "preview-" + Date.now());
+      image = await loadImage(url.href);
+    } else {
+      const {localPreview} = await import("./preview.js?v=13");
+      if (revision !== previewRevision) return;
+      const {svg} = await localPreview(widget.values, {refresh: reload});
+      if (revision !== previewRevision) return;
+      objectURL = URL.createObjectURL(new Blob([svg], {type: "image/svg+xml"}));
+      image = await loadImage(objectURL);
+    }
+    if (revision !== previewRevision) return;
+    image.alt = widget.alt;
+    image.lang = widget.values.lang;
+    image.width = 480;
+    preview.replaceChildren(image);
+    preview.hidden = false;
+    previewObjectURL = objectURL;
+    objectURL = undefined;
+    updatePreviewStatus("");
+  } catch {
+    if (revision === previewRevision) updatePreviewStatus("previewFailed");
+  } finally {
+    if (objectURL) URL.revokeObjectURL(objectURL);
+    if (revision === previewRevision) {
+      refresh.disabled = false;
+      preview.removeAttribute("aria-busy");
+    }
+  }
+}
+
+function queuePreview(reload = false) {
+  clearTimeout(previewTimer);
+  const revision = ++previewRevision;
+  clearPreview();
+  refresh.disabled = true;
+  preview.setAttribute("aria-busy", "true");
+  updatePreviewStatus("previewLoading");
+  previewTimer = setTimeout(showPreview, reload ? 0 : 200, currentWidget, revision, reload);
 }
 
 function updateSettings() {
   const lang = languageControl.value;
-  const name = placeName(selectedPlace, lang);
-  const settings = displaySettings();
-  const currentWidget = getWidget(settings,lang,name);
-  embedCode.value = `<img src="${xmlEscape(currentWidget.source)}" width="480" alt="${xmlEscape(currentWidget.alt)}">`;
-  const available = liveReport?.key === locationKey(selectedPlace);
-  liveOption.disabled = !available;
-  if (!available && scenario.value === "live") scenario.value = manualScenario;
-  const live = scenario.value === "live";
-  const data = live ? liveReport.data : sampleWeather(scenario.value);
-  preview.lang = lang;
-  preview.innerHTML = renderWeatherWidget({data, live, name, lang, style:widgetStyle, settings});
-  updatePreviewStatus();
-}
-
-function lastPreviewRequest() {
-  // Keep the cooldown across reloads when local storage is available.
-  try {
-    const stored = Number(localStorage.getItem(cooldownKey));
-    if (Number.isFinite(stored)) return Math.max(stored, lastRequest);
-  } catch {
-    // A file URL may have no persistent storage.
-  }
-  return lastRequest;
-}
-
-async function loadLivePreview() {
-  if (pending) return;
-  const now = Date.now();
-  const allowedAt = lastPreviewRequest() + cooldownMs;
-  previewError = false;
-  if (now < allowedAt) {
-    if (retryTime !== allowedAt) {
-      retryTime = allowedAt;
-      setTimeout(updatePreviewStatus, allowedAt - now);
-    }
+  const nextWidget = getWidget(displaySettings(), lang, placeName(selectedPlace, lang));
+  const escapeAttribute = value => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+  embedCode.value = `<img src="${escapeAttribute(nextWidget.source)}" width="480" alt="${escapeAttribute(nextWidget.alt)}">`;
+  if (currentWidget?.source !== nextWidget.source) {
+    currentWidget = nextWidget;
+    queuePreview();
+  } else {
     updatePreviewStatus();
-    return;
-  }
-
-  retryTime = 0;
-  lastRequest = now;
-  try {
-    localStorage.setItem(cooldownKey, String(now));
-  } catch {
-    // The in-memory timestamp still protects this page session.
-  }
-
-  const place = selectedPlace;
-  pending = true;
-  refresh.disabled = true;
-  preview.setAttribute("aria-busy", "true");
-  updatePreviewStatus();
-  try {
-    const data = await readLiveWeather(place.lat, place.lon);
-    liveReport = {key:locationKey(place),data};
-    if (liveReport.key === locationKey(selectedPlace)) {
-      liveOption.disabled = false;
-      scenario.value = "live";
-    }
-  } catch {
-    previewError = locationKey(place) === locationKey(selectedPlace);
-  } finally {
-    pending = false;
-    refresh.disabled = false;
-    preview.removeAttribute("aria-busy");
-    updateSettings();
   }
 }
 
@@ -245,26 +251,16 @@ for (const button of styleButtons) {
     widgetStyle = button.dataset.style;
     for (const item of styleButtons) item.setAttribute("aria-pressed", String(item === button));
     feedback.textContent = "";
-    previewError = false;
-    retryTime = 0;
     updateSettings();
   });
 }
 for (const input of [languageControl, ...Object.values(displayControls), ...motionInputs]) {
   input.addEventListener("change", () => {
     feedback.textContent = "";
-    previewError = false;
-    retryTime = 0;
     updateSettings();
   });
 }
-refresh.addEventListener("click", loadLivePreview);
-scenario.addEventListener("change", () => {
-  if (scenario.value !== "live") manualScenario = scenario.value;
-  previewError = false;
-  retryTime = 0;
-  updateSettings();
-});
+refresh.addEventListener("click", () => queuePreview(true));
 select("#copy").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(embedCode.value);
@@ -277,7 +273,7 @@ select("#copy").addEventListener("click", async () => {
       return;
     }
   }
-  feedback.textContent = `${t("copied")} ${t("embedLegacy")}`;
+  feedback.textContent = t("copied");
 });
 const supportedLanguages = ["ko", "en", "ja"];
 const pageLanguageControl = select("#page-language");
