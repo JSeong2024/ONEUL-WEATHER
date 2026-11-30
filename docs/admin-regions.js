@@ -16,7 +16,7 @@ export const adminCountries=Object.freeze({
 });
 export const availableAdminCountries=()=>Object.values(adminCountries).filter(c=>c.available);
 const validCountry=code=>typeof code==='string'&&/^[A-Z]{2}$/.test(code);
-const validId=(country,id)=>typeof id==='string'&&id.startsWith(country+':')&&/^[A-Za-z0-9_-]{1,96}$/.test(id.slice(3));
+const validId=(country,id)=>typeof id==='string'&&id.startsWith(country+':')&&id.slice(3)!=='index'&&/^[A-Za-z0-9_-]{1,96}$/.test(id.slice(3));
 const validText=value=>typeof value==='string'&&value.trim().length>0;
 const validPoint=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
 const sourceValid=s=>s&&['id','version','url','license'].every(k=>validText(s[k]))&&/^https:\/\//.test(s.url);
@@ -66,7 +66,7 @@ export function createAdminStore(adapters){
   const pending=new Map(),known=new Map();
   function children(country,parentId=null){
     if(!validCountry(country)||!Object.hasOwn(adapters,country)||
-       (parentId!==null&&!validId(country,parentId)))return Promise.reject(Error('Unsupported administrative region'));
+       (parentId!==null&&(!validId(country,parentId)||!known.get(parentId)?.hasChildren)))return Promise.reject(Error('Unsupported administrative region'));
     const key=country+'|'+(parentId??'');
     if(!pending.has(key)){
       const request=Promise.resolve().then(()=>adapters[country](parentId)).then(nodes=>{
@@ -75,10 +75,10 @@ export function createAdminStore(adapters){
         for(const node of nodes){
           if(!validId(country,node.id)||node.countryCode!==country||node.parentId!==parentId||
              node.id===parentId||seen.has(node.id)||
-             (known.has(node.id)&&known.get(node.id)!==parentId))throw Error('Invalid administrative hierarchy');
+             (known.has(node.id)&&known.get(node.id).parentId!==parentId))throw Error('Invalid administrative hierarchy');
           seen.add(node.id);
         }
-        for(const node of nodes)known.set(node.id,parentId);
+        for(const node of nodes)known.set(node.id,node);
         return Object.freeze([...nodes]);
       }).catch(error=>{pending.delete(key);throw error;});
       pending.set(key,request);

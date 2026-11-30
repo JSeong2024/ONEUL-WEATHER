@@ -1,4 +1,4 @@
-import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=5";
+import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=6";
 import {widgetURL} from "./location.js?v=9";
 import {embedCode, publicEndpoint} from "./service.js?v=4";
 import {pageTranslations} from "./translations.js?v=14";

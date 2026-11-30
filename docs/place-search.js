@@ -4,12 +4,14 @@ import {loadKoreanRegions, searchKoreanRegions} from './regions.js';
 import {mountSearchableSelect} from './searchable-select.js?v=1';
 
 function merge(local,global,limit=10){
- const seen=new Set(),out=[];
+ const seen=new Set(),fingerprints=new Map(),out=[];
  // Reserve space for overseas matches even when a Korean district has many subareas.
  const ordered=global.length?[...local.slice(0,6),...global,...local.slice(6)]:local;
  for(const p of ordered){
-  const key=p.placeId||[p.countryCode,p.name,p.lat,p.lon].join('|');
-  if(seen.has(key))continue;seen.add(key);out.push(p);
+  const fingerprint=[p.countryCode,p.name,Number(p.lat).toFixed(3),Number(p.lon).toFixed(3)].join('|');
+  const key=p.placeId||fingerprint,prior=fingerprints.get(fingerprint),local=Boolean(p.region);
+  if(seen.has(key)||(prior&&(!p.placeId||prior.anonymous||prior.local!==local)))continue;
+  seen.add(key);fingerprints.set(fingerprint,{local,anonymous:!p.placeId});out.push(p);
   if(out.length===limit)break;
  }
  return out;

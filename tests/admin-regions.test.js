@@ -54,6 +54,7 @@ test('chunk validation retains localized names and rejects invalid or cross-coun
  assert.equal(n.source.license,'test fixture');
  assert.equal(n.parentId,null);
  assert.throws(()=>readAdminChunk(chunk('JP',null,[node('KR:13')]),'JP'));
+ assert.throws(()=>readAdminChunk(chunk('JP',null,[node('JP:index')]),'JP'));
  assert.throws(()=>readAdminChunk(chunk('JP',null,[node('JP:13'),node('JP:13')]),'JP'));
  assert.throws(()=>readAdminChunk(chunk('JP',null,[node('JP:13',{point:{lat:91,lon:0}})]),'JP'));
  assert.throws(()=>readAdminChunk(chunk('JP','JP:13',[node('JP:13')]),'JP','JP:13'));
@@ -72,6 +73,7 @@ test('country chunks load lazily, share concurrent reads and retry failed chunks
  }});
  const store=createAdminStore({JP:jp,KR:async()=>{throw Error('unexpected KR request');}});
  assert.equal(calls.length,0);
+ await assert.rejects(store.children('JP','JP:13'));assert.equal(calls.length,0);
  const [a,b]=await Promise.all([store.children('JP'),store.children('JP')]);
  assert.equal(a,b);assert.equal(calls.length,1);
  assert.match(calls[0],/\/locations\/jp\/index\.json$/);
@@ -80,6 +82,7 @@ test('country chunks load lazily, share concurrent reads and retry failed chunks
  assert.equal(children[0].parentId,'JP:13');assert.equal(calls.length,3);
  assert.match(calls[2],/\/locations\/jp\/13\.json$/);
  await store.children('JP','JP:13');assert.equal(calls.length,3);
+ await assert.rejects(store.children('JP','JP:13104'));assert.equal(calls.length,3);
  await assert.rejects(store.children('US'));await assert.rejects(store.children('JP','KR:13'));
  await assert.rejects(store.children('JP','JP:../evil'));assert.equal(calls.length,3);
 });

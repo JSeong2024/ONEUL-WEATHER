@@ -1,10 +1,10 @@
 import {coordinates} from "./location.js?v=9";
 import {placeName} from "./place-name.js?v=2";
 export {placeName};
-import {mountPlaceSearch} from "./place-search.js?v=4";
+import {mountPlaceSearch} from "./place-search.js?v=5";
 import {mountSearchableSelect} from "./searchable-select.js?v=1";
 import {loadKoreanRegions} from "./regions.js";
-import {koreanAdminIndex,adminPlace,resolveCoordinatePlace,isKoreanCoordinateCandidate} from "./admin-regions.js?v=1";
+import {koreanAdminIndex,adminPlace,resolveCoordinatePlace,isKoreanCoordinateCandidate} from "./admin-regions.js?v=2";
 
 export const defaultPlace = {
   lat: 37.506,
