@@ -1,7 +1,7 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
 import {widgetURL} from "./location.js";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
-import {pageTranslations} from "./translations.js?v=6";
+import {pageTranslations} from "./translations.js?v=7";
 import {localPreview} from "./preview.js?v=20";
 
 const select = (selector) => document.querySelector(selector);
@@ -164,8 +164,8 @@ function updatePreviewStatus(message = previewMessage) {
   previewStatus.textContent = message ? t(message) : "";
 }
 
-// Page-only weather legend and pointer tooltips; the embed remains a static SVG image.
-const tip=select('#weather-tooltip'),legend=select('#weather-legend'),legendContent=select('#weather-legend-content'),legendToggle=select('#weather-legend-toggle');
+// Page-only pointer tooltips; the embed remains a static SVG image.
+const tip=select('#weather-tooltip');
 let hovered=null;
 function hideTooltip(){hovered=null;tip.classList.remove('visible');}
 previewRoot.addEventListener('pointermove',event=>{
@@ -176,20 +176,6 @@ previewRoot.addEventListener('pointermove',event=>{
   tip.style.top=Math.min(event.clientY+14,innerHeight-tip.offsetHeight-6)+'px';
 });
 preview.addEventListener('pointerleave',hideTooltip);
-legendToggle.addEventListener('click',()=>{legendContent.hidden=!legendContent.hidden;legendToggle.setAttribute('aria-expanded',String(!legendContent.hidden));});
-function showLegend(svg){
-  const items=new Map();
-  for(const node of svg.querySelectorAll('[data-weather-tooltip]')){
-    const name=node.dataset.weatherTooltip;if(items.has(name))continue;
-    const artwork=node.querySelector('[data-weather-art]');items.set(name,artwork?.getAttribute('data-weather-art')??null);
-    node.querySelectorAll('title').forEach(title=>title.remove());
-  }
-  legendContent.replaceChildren();
-  for(const [name,art] of items){
-    const row=document.createElement('div');if(art&&/^[a-z-]+$/.test(art)){const img=document.createElement('img');img.src='assets/weather/'+art+'.png';img.alt='';row.append(img);}const span=document.createElement('span');span.textContent=name;row.append(span);legendContent.append(row);
-  }
-  legend.hidden=!items.size;
-}
 async function showPreview(widget,revision,reload){
   try{
     const {values}=widget;
@@ -198,7 +184,8 @@ async function showPreview(widget,revision,reload){
     const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
     if(doc.querySelector('parsererror'))throw Error('Invalid preview SVG');
     const node=document.importNode(doc.documentElement,true);
-    node.classList.add('deployed-weather');node.style.cssText='display:block;width:100%;height:auto;max-width:480px;margin:auto';showLegend(node);
+    node.classList.add('deployed-weather');node.style.cssText='display:block;width:100%;height:auto;max-width:480px;margin:auto';
+    node.querySelectorAll('[data-weather-tooltip] title').forEach(title=>title.remove());
     preview.lang=values.lang;previewRoot.replaceChildren(node);preview.hidden=false;updatePreviewStatus('');
   }catch{if(revision===previewRevision)updatePreviewStatus('previewFailed');}
   finally{if(revision===previewRevision){refresh.disabled=false;preview.removeAttribute('aria-busy');}}
@@ -207,7 +194,7 @@ async function showPreview(widget,revision,reload){
 function queuePreview(reload = false) {
   clearTimeout(previewTimer);
   const revision = ++previewRevision;
-  preview.hidden = true;hideTooltip();legend.hidden=true;
+  preview.hidden = true;hideTooltip();
   previewRoot.replaceChildren();
   refresh.disabled = true;
   preview.setAttribute("aria-busy", "true");

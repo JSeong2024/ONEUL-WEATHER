@@ -21,7 +21,6 @@ export const pageTranslations = {
   pmOnly: ["오후만","PM only","午後のみ"],
   rainAuto: ["자동","Automatic","自動"],
   rainAlways: ["항상 표시","Always","常に表示"],
-  weatherLegend: ["ⓘ 날씨 아이콘","ⓘ Weather icons","ⓘ 天気アイコン"],
   summaryHelp: ["기존 내일 요약을 유지합니다.","Keep the existing tomorrow summary.","従来の明日予報を表示します。"],
   cardsHelp: ["날짜별 독립 카드로 표시합니다.","Show each date in its own card.","日ごとにカードで表示します。"],
   horizonHelp: ["테두리를 최소화한 가로 배열입니다.","A minimal horizontal arrangement.","シンプルな横並び表示です。"],

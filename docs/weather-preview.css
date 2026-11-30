@@ -1,5 +1,50 @@
+/* Configurator only: the exported widget keeps its original SVG frame. */
 .preview-weather {
-  margin-top: 11px; border: 1px solid var(--line); border-radius: 13px;
-  background: #fff; overflow: hidden; container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 480px);
+  margin: 11px auto 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+  border-radius: 12px;
 }
-.preview-weather > .deployed-weather { display:block; width:100%; height:auto; }
+.preview-weather > .deployed-weather { display: block; width: 100%; height: auto; }
+/* A narrow gradient hugs the SVG edge; no additional preview box. */
+.preview-weather::before,
+.preview-weather::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 14px;
+  background: linear-gradient(115deg, #91dcd1, #8ebbf1, #bea4eb, #a2dce9, #91dcd1);
+  background-size: 250% 250%;
+  animation: preview-aurora 16s ease-in-out infinite alternate;
+}
+.preview-weather::before { opacity: .65; }
+.preview-weather::after {
+  opacity: .22;
+  filter: blur(5px);
+}
+@supports (mask-composite: exclude) {
+  .preview-weather::before,
+  .preview-weather::after {
+    padding: 2px;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+  }
+}
+@keyframes preview-aurora {
+  0% { background-position: 0% 30%; }
+  50% { background-position: 90% 70%; }
+  100% { background-position: 35% 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-weather::before, .preview-weather::after {
+    animation: none;
+    background-position: 50% 50%;
+  }
+}
