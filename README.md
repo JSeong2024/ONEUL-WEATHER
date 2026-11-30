@@ -9,10 +9,16 @@
   <strong>GitHub profile</strong> or <strong>README</strong>.
 </p>
 
-# ONEUL WEATHER
-Live weather and forecasts for your **GitHub profile** or **README**.
+<p align="center">
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/releases/latest">
+    <img src="https://img.shields.io/github/v/release/JSeong2024/ONEUL-WEATHER?label=release&color=007ec6&style=flat" alt="Release">
+  </a>
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/LICENSE">
+    <img src="https://img.shields.io/github/license/JSeong2024/ONEUL-WEATHER?color=97ca00&style=flat" alt="License">
+  </a>
+</p>
 
-**[Create a widget](https://jseong2024.github.io/ONEUL-WEATHER/)** · [한국어](docs/README.ko.md) · [v1.1.0 release notes](https://github.com/JSeong2024/ONEUL-WEATHER/releases/tag/v1.1.0)
+**[Create a widget](https://jseong2024.github.io/ONEUL-WEATHER/)** · [한국어](docs/README.ko.md) 
 
 <p align="center"><a href="https://github.com/JSeong2024/ONEUL-WEATHER"><img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city" width="480" alt="Live City weather widget for Seocho-gu, Seoul"></a></p>
 
