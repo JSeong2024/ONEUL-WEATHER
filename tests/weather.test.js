@@ -37,7 +37,7 @@ test('extended forecast and optional air quality',async()=>{
   };
   const r=await handle(req('lat=0&lon=0&lang=ko'),null,{fetcher,cache:null});const s=await r.text();
   assert.equal(r.status,200);
-  for(const v of ['4.2°C','1.6 m/s','270°','15.0 µg/m³','8.0 µg/m³','07:21 / 17:15','10 PM','20%','CAMS ENSEMBLE'])assert.ok(s.includes(v),v);
+  for(const v of ['4.2°C','1.6 m/s','270°','15.0 µg/m³','8.0 µg/m³','07:21 / 17:15','22시','20%','CAMS ENSEMBLE'])assert.ok(s.includes(v),v);
 });
 test('air quality failure preserves weather',async()=>{const r=await handle(req('lat=0&lon=0'),null,{fetcher:async u=>u.hostname==='air-quality-api.open-meteo.com'?new Response('',{status:503}):stub(u),cache:null});assert.equal(r.status,200);assert.match(await r.text(),/8\.0°C/);});
 test('invalid animation option',async()=>assert.equal((await handle(req('lat=0&lon=0&animated=yes'),null,opts)).status,400));
