@@ -51,8 +51,9 @@ test('today is in the current summary and tomorrow follows the hourly forecast',
   const svg=renderWeather(options('style=classic&sections=details,daily,hourly,metrics'),weather);
   assert.equal((svg.match(/오늘 최저 \/ 최고/g)??[]).length,1);
   assert.match(svg,/내일<\/text><g[^>]*><title>비<\/title>/);
-  assert.match(svg,/최저 1° · 최고 12°/);
-  assert.match(svg,/강수 60%/);
+  assert.match(svg,/최저 <tspan class="tomorrow-low"[^>]*>1°<\/tspan>/);
+  assert.match(svg,/최고 <tspan class="tomorrow-high"[^>]*>12°<\/tspan>/);
+  assert.match(svg,/강수확률 <tspan class="tomorrow-rain"[^>]*>60%<\/tspan>/);
   assert.ok(svg.indexOf('시간별 예보')<svg.indexOf('내일'));
   assert.ok(svg.indexOf('내일')<svg.indexOf('초미세먼지'));
 });
@@ -124,5 +125,21 @@ test('compact builder forecast counts are accepted by the Worker',()=>{
     assert.equal(options('hours='+count).hours,count);
     const svg=render('style=city&hours='+count);
     assert.equal((svg.match(/data-forecast-time=/g)??[]).length,count);
+  }
+});
+
+test('tomorrow summary has independent label and value colors and stays on one row in every language',()=>{
+  for(const [lang,labels] of Object.entries({ko:['내일','최저','최고','강수확률'],en:['Tomorrow','Low','High','Rain chance'],ja:['明日','最低','最高','降水確率']})){
+    const svg=renderWeather({...options('style=classic&theme=auto&sections=daily'),lang},w);
+    const row=svg.match(/<g data-section="tomorrow">([\s\S]*?)<\/tspan><\/text><\/g>/)?.[1];
+    assert.ok(row);
+    for(const label of labels)assert.ok(row.includes(label),label);
+    for(const key of ['day','condition','low','high','rain'])assert.ok(row.includes('class="tomorrow-'+key+'"'));
+    const ys=[...row.matchAll(/<text x="[^"]+" y="([^"]+)"/g)].map(m=>m[1]);
+    assert.equal(new Set(ys).size,1);
+    assert.match(svg,/\.tomorrow-low\{fill:#07549C\}/);
+    assert.match(svg,/\.tomorrow-high\{fill:#C04444\}/);
+    assert.match(svg,/\.tomorrow-rain\{fill:#233B68\}/);
+    assert.match(svg,/\.tomorrow-low\{fill:#83C8FF\}/);
   }
 });

@@ -890,9 +890,9 @@ function forecastTime(time,lang,dateChanged){
 }
 const motionCss='.sun-spin{transform-origin:32px 30px;animation:spin 24s linear infinite}.cloud-drift{animation:drift 4s ease-in-out infinite alternate}.fog-drift{animation:drift 3s ease-in-out infinite alternate}.rain-fall{animation:rain 1s linear infinite}.snow-fall{animation:snow 2.4s linear infinite}.star{animation:twinkle 3s ease-in-out infinite}.bolt{animation:bolt 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@keyframes drift{from{transform:translateX(-2px)}to{transform:translateX(3px)}}@keyframes rain{0%{transform:translate(0,-4px);opacity:0}20%{opacity:1}85%{opacity:1}100%{transform:translate(-4px,18px);opacity:0}}@keyframes snow{0%{transform:translate(0,-3px);opacity:0}20%{opacity:1}50%{transform:translate(4px,8px)}90%{opacity:1}100%{transform:translate(-2px,18px);opacity:0}}@keyframes twinkle{50%{opacity:.35}}@keyframes bolt{0%,82%,100%{opacity:.35}85%,92%{opacity:1}}@media(prefers-reduced-motion:reduce){.sun-spin,.cloud-drift,.fog-drift,.rain-fall,.snow-fall,.star,.bolt{animation:none!important}}';
 function frame(o,body,title,height=248){
-  const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED',violet:'#7755F1'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254',violet:'#CCB9FF'};
-  const p=o.theme==='custom'?{bg:o.bg,fg:o.fg,muted:o.fg,line:o.accent,violet:'#E8DFFF'}:o.theme==='dark'?dark:light;
-  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-divider{stroke:${p.line};stroke-opacity:.65}.banner-text{fill:#fff}.banner-high{fill:#ffb9ac}.banner-low{fill:#aadeff}.hour-date-text{fill:#FFF}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
+  const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED',violet:'#7755F1',tomorrowDay:'#182435',tomorrowMuted:'#64748B',tomorrowLow:'#07549C',tomorrowHigh:'#C04444',tomorrowRain:'#233B68'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254',violet:'#CCB9FF',tomorrowDay:'#E9F0FA',tomorrowMuted:'#A9B8CA',tomorrowLow:'#83C8FF',tomorrowHigh:'#FF9A91',tomorrowRain:'#DCE8FF'};
+  const p=o.theme==='custom'?{bg:o.bg,fg:o.fg,muted:o.fg,line:o.accent,violet:'#E8DFFF',tomorrowDay:o.fg,tomorrowMuted:o.fg,tomorrowLow:o.accent,tomorrowHigh:o.fg,tomorrowRain:o.fg}:o.theme==='dark'?dark:light;
+  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-divider{stroke:${p.line};stroke-opacity:.65}.banner-text{fill:#fff}.banner-high{fill:#ffb9ac}.banner-low{fill:#aadeff}.hour-date-text{fill:#FFF}.tomorrow-day{fill:${p.tomorrowDay}}.tomorrow-condition,.tomorrow-label{fill:${p.tomorrowMuted}}.tomorrow-low{fill:${p.tomorrowLow}}.tomorrow-high{fill:${p.tomorrowHigh}}.tomorrow-rain{fill:${p.tomorrowRain}}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
   const motionGroups={celestial:'.px-star,.star,.sun-spin',clouds:'.px-cloud,.cloud-drift',precipitation:'.px-rain,.px-snow,.px-hail,.px-bolt,.rain-fall,.snow-fall,.bolt',atmosphere:'.px-fog,.px-dust,.fog-drift'};
   const disabled=Object.entries(motionGroups).filter(([key])=>o.motion&&!o.motion.includes(key)).map(([,selectors])=>selectors).join(',');
   const motion=o.animated&&o.style!=='city'?(o.style==='pixel'?pixelCss:motionCss)+(disabled?disabled+'{animation:none!important}':''):'';
@@ -1015,13 +1015,15 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
     y+=(showRain?110:96)+Math.max(0,Math.ceil(hours.length/columns)-1)*74;
   }
   if(showTomorrow){
+    const row=y+29;
+    const iconX=o.lang==='en'?88:52;
     const icon=condition(tomorrow.code)>=0
-      ? '<g transform="translate(103 '+(y+10)+') scale(.42)"><title>'+escapeXml(label(tomorrow.code))+'</title>'+weatherIcon(tomorrow.code)+'</g>':'';
-    const row=y+30;
-    body+=line()+'<text x="20" y="'+row+'" class="hour-next" font-size="13" font-weight="700">'+l.tomorrow+'</text>'+icon+
-      '<text x="135" y="'+row+'" class="muted" font-size="11">'+escapeXml(label(tomorrow.code))+'</text>'+
-      '<text x="252" y="'+row+'" font-size="12">'+l.low+' '+t(tomorrow.low)+' · '+l.high+' '+t(tomorrow.high)+'</text>'+
-      '<text x="460" y="'+row+'" text-anchor="end" font-size="12"><title>'+l.rain+'</title>'+l.shortRain+' '+percent(tomorrow.rain)+'</text>';
+      ? '<g transform="translate('+iconX+' '+(row-14)+') scale(.28)"><title>'+escapeXml(label(tomorrow.code))+'</title>'+weatherIcon(tomorrow.code,true)+'</g>':'';
+    const rainLabel={ko:'강수확률',en:'Rain chance',ja:'降水確率'}[o.lang];
+    const field=(x,key,name,value)=>'<text x="'+x+'" y="'+row+'" text-anchor="end" font-size="10.5" class="tomorrow-label">'+escapeXml(name)+' <tspan class="tomorrow-'+key+'" font-size="12" font-weight="750">'+escapeXml(value)+'</tspan></text>';
+    body+=line()+'<g data-section="tomorrow"><text x="20" y="'+row+'" class="tomorrow-day" font-size="12" font-weight="750">'+l.tomorrow+'</text>'+icon+
+      '<text x="'+(iconX+22)+'" y="'+row+'" class="tomorrow-condition" font-size="11">'+escapeXml(label(tomorrow.code))+'</text>'+
+      field(310,'low',l.low,t(tomorrow.low))+field(368,'high',l.high,t(tomorrow.high))+field(460,'rain',rainLabel,percent(tomorrow.rain))+'</g>';
     y+=48;
   }
   if(enabled('metrics')){
