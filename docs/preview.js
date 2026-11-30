@@ -61,10 +61,13 @@ function weatherFor(o,fetcher,refresh){
  while(cache.size>8)cache.delete(cache.keys().next().value);
  return promise;
 }
+export function previewWeather(values,{fetcher=fetch,refresh=false}={}){
+  return weatherFor(values,fetcher,refresh);
+}
 export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,date=new Date(),refresh=false}={}){
  const url=widgetURL('https://preview.invalid',values);
  const o=classic.parseOptions(url.searchParams);
- const weather=await weatherFor(o,fetcher,refresh);
+ const weather=await previewWeather(o,{fetcher,refresh});
  const astro=o.images!==false&&o.style==='city'?classic.getAstronomy(o,date):null;
  const engine=astro?await cityEngine(weather,o,astro,artworkFetcher,date):classic;
  return {svg:engine.renderWeather(o,weather,date,astro)};

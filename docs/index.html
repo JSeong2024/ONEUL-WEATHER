@@ -8,7 +8,8 @@
   <title>위젯 만들기 | ONEUL WEATHER</title>
   <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
   <link rel="stylesheet" href="style.css?v=9">
-  <script type="module" src="builder.js?v=6"></script>
+  <link rel="stylesheet" href="weather-preview.css?v=1">
+  <script type="module" src="builder.js?v=7"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -152,7 +153,8 @@
               <label for="hours"><span data-i18n="hourly">시간별 예보</span>
                 <select id="hours">
                   <option value="0" data-i18n="off">끄기</option>
-                  <option value="6" data-i18n="sixHours" selected>6시간</option>
+                  <option value="compact" data-i18n="compactHours" selected>간단히 (4~5시간)</option>
+                  <option value="6" data-i18n="sixHours">6시간</option>
                   <option value="12" data-i18n="twelveHours">12시간</option>
                   <option value="24" data-i18n="dayHours">24시간</option>
                 </select>
@@ -204,7 +206,7 @@
           <button type="button" id="copy" class="primary" data-copy-format="html"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="copy">복사</span></button>
         </div>
         <p id="feedback" role="status" class="feedback"></p>
-        <div class="preview" id="widget-preview" hidden></div>
+        <div class="preview-weather" id="widget-preview" hidden></div>
       </section>
     </section>
   </div>

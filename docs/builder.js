@@ -1,7 +1,9 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
 import {widgetURL} from "./location.js";
-import {checkService, embedCode, publicEndpoint, supportsForecastLayout} from "./service.js?v=3";
-import {pageTranslations} from "./translations.js?v=4";
+import {embedCode, publicEndpoint} from "./service.js?v=3";
+import {pageTranslations} from "./translations.js?v=5";
+import {previewWeather} from "./preview.js?v=15";
+import {renderWeatherPreview} from "./weather-preview.js?v=1";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -96,16 +98,13 @@ async function nextBanner() {
 document.addEventListener("visibilitychange", scheduleBanner);
 motionPreference.addEventListener("change", scheduleBanner);
 
-const weatherLabels = { ko: "날씨", en: "Weather", ja: "天気" };
 const preview = select("#widget-preview");
 const previewStatus = select("#preview-status");
 const refresh = select("#refresh");
-const workerStatus = checkService(publicEndpoint).catch(() => null);
 let previewMessage = "";
 let currentWidget;
 let previewTimer;
 let previewRevision = 0;
-let previewObjectURL;
 const embedFields = {markdown: select("#embed-markdown"), html: select("#embed-code")};
 const embedFeedback = select("#embed-feedback");
 const feedback = select("#feedback");
@@ -130,7 +129,7 @@ function displaySettings() {
   motionControls.disabled = !images.checked || !animated.checked;
   for (const button of styleButtons) button.disabled = !images.checked;
   return {
-    name:name.checked, days:Number(days.value), hours:Number(hours.value),
+    name:name.checked, days:Number(days.value), hours:hours.value === "compact" ? "compact" : Number(hours.value),
     details:details.checked, metrics:metrics.checked, images:images.checked, animated:animated.checked,
     motion:motionInputs.filter(input => input.checked).map(input => input.value)
   };
@@ -147,11 +146,11 @@ function getWidget(settings, lang, name) {
     lat, lon, region, name, lang,
     style:widgetStyle,
     showName:settings.name, images:settings.images, animated:settings.animated,
-    days:settings.days, hours:settings.hours,
+    days:settings.days, hours:settings.hours === "compact" ? 6 : settings.hours,
     sections:sections.join(",") || "none", motion:settings.motion.join(",") || "none"
   };
   const url = widgetURL(publicEndpoint, values, {regionCodes: true});
-  return {values, metrics:settings.metrics, source:url.href, alt:`${settings.name ? name + " " : ""}${weatherLabels[lang]}`};
+  return {values, settings, source:url.href};
 }
 
 function updatePreviewStatus(message = previewMessage) {
@@ -159,62 +158,18 @@ function updatePreviewStatus(message = previewMessage) {
   previewStatus.textContent = message ? t(message) : "";
 }
 
-function clearPreview() {
-  preview.hidden = true;
-  preview.replaceChildren();
-  if (previewObjectURL) URL.revokeObjectURL(previewObjectURL);
-  previewObjectURL = undefined;
-}
-
-function loadImage(source) {
-  const image = new Image();
-  return new Promise((resolve, reject) => {
-    const finish = (loaded) => {
-      clearTimeout(timeout);
-      image.onload = image.onerror = null;
-      if (loaded) return resolve(image);
-      image.removeAttribute("src");
-      reject(new Error("Unable to load the weather SVG."));
-    };
-    const timeout = setTimeout(() => finish(false), 8000);
-    image.onload = () => finish(true);
-    image.onerror = () => finish(false);
-    image.src = source;
-  });
-}
-
 async function showPreview(widget, revision, reload) {
-  let objectURL;
   try {
-    const service = await workerStatus;
+    const {values, settings} = widget;
+    const weather = await previewWeather(values, {refresh: reload});
     if (revision !== previewRevision) return;
-    let image;
-    if (supportsForecastLayout(service?.version) && (!widget.metrics || service.metricsTiles)) {
-      const url = new URL(widget.source);
-      // The Worker ignores tracking parameters when calculating forecast options.
-      if (reload) url.searchParams.set("utm_content", "preview-" + Date.now());
-      image = await loadImage(url.href);
-    } else {
-      const {localPreview} = await import("./preview.js?v=14");
-      if (revision !== previewRevision) return;
-      const {svg} = await localPreview(widget.values, {refresh: reload});
-      if (revision !== previewRevision) return;
-      objectURL = URL.createObjectURL(new Blob([svg], {type: "image/svg+xml"}));
-      image = await loadImage(objectURL);
-    }
-    if (revision !== previewRevision) return;
-    image.alt = widget.alt;
-    image.lang = widget.values.lang;
-    image.width = 480;
-    preview.replaceChildren(image);
+    preview.lang = values.lang;
+    preview.innerHTML = renderWeatherPreview({weather, settings, name:values.name, lang:values.lang, style:values.style});
     preview.hidden = false;
-    previewObjectURL = objectURL;
-    objectURL = undefined;
     updatePreviewStatus("");
   } catch {
     if (revision === previewRevision) updatePreviewStatus("previewFailed");
   } finally {
-    if (objectURL) URL.revokeObjectURL(objectURL);
     if (revision === previewRevision) {
       refresh.disabled = false;
       preview.removeAttribute("aria-busy");
@@ -225,7 +180,8 @@ async function showPreview(widget, revision, reload) {
 function queuePreview(reload = false) {
   clearTimeout(previewTimer);
   const revision = ++previewRevision;
-  clearPreview();
+  preview.hidden = true;
+  preview.replaceChildren();
   refresh.disabled = true;
   preview.setAttribute("aria-busy", "true");
   updatePreviewStatus("previewLoading");
@@ -235,7 +191,7 @@ function queuePreview(reload = false) {
 function updateSettings() {
   const lang = languageControl.value;
   const nextWidget = getWidget(displaySettings(), lang, placeName(selectedPlace, lang));
-  if (currentWidget?.source !== nextWidget.source) {
+  if (currentWidget?.source !== nextWidget.source || currentWidget.settings.hours !== nextWidget.settings.hours) {
     for (const [format, field] of Object.entries(embedFields)) {
       field.value = embedCode(nextWidget.source, format);
     }
