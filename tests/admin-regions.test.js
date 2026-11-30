@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {catalogRows} from '../docs/regions.js';
 import {adminCountries,availableAdminCountries,readAdminChunk,adminName,createChunkAdapter,
- createAdminStore,koreanAdminIndex,adminPlace,isKoreanCoordinateCandidate,resolveCoordinatePlace} from '../docs/admin-regions.js';
+ createAdminStore,koreanAdminIndex,adminPlace,isKoreanCoordinateCandidate,resolveCoordinatePlace,adminStore} from '../docs/admin-regions.js';
 import {normalizeResults,widgetURL,searchPlaces} from '../docs/location.js';
 import {parseOptions} from '../src/options.js';
 
@@ -14,7 +14,7 @@ const source={id:'fixture',version:'1',url:'https://example.test/source',license
 const node=(id,overrides={})=>({id,level:'prefecture',code:id.slice(3),names:{local:'東京',en:'Tokyo'},point:{lat:35.6,lon:139.7},hasChildren:true,...overrides});
 const chunk=(country,parentId,nodes)=>({version:1,country,parentId,source,nodes});
 
-test('only verified detailed countries are enabled',()=>{
+test('detailed administrative selection is limited to South Korea and Japan',()=>{
  assert.deepEqual(availableAdminCountries().map(c=>c.code),['KR','JP']);
  assert.equal(adminCountries.JP.available,true);
  assert.equal(adminCountries.JP.levels[0].key,'prefecture');
@@ -111,4 +111,11 @@ test('geocoding preserves stable IDs without inventing translations',async()=>{
  const url=widgetURL('https://example.test',{...p,region:'4311200000'},{regionCodes:true});
  assert.equal(url.searchParams.has('region'),false);assert.equal(url.searchParams.get('lat'),'35.69');
  assert.equal(url.searchParams.has('placeId'),false);
+});
+
+test('unsupported detailed countries reject catalog requests without network access',async()=>{
+ for(const code of ['CN','US','CA','GB','IN','AU']){
+  assert.equal(Object.hasOwn(adminCountries,code),false);
+  await assert.rejects(adminStore.children(code),/Unsupported administrative region/);
+ }
 });

@@ -68,7 +68,7 @@ To use the default example for Seocho-gu, Seoul, copy one of the snippets below.
   </tbody>
 </table>
 
-The page language and widget language can be changed independently. Search for places worldwide using the optional country filter (type in the dropdown to narrow the list), or select a Korean administrative area, a map point, or manually enter coordinates. The preview shows real weather for the selected location; style illustrations do not request weather data.
+The page language and widget language can be set independently. Search for a place worldwide, narrow the search with the country filter, or choose a point on the map or enter coordinates directly. The **Find by administrative area** menu offers detailed lists for South Korea and Japan only. Other countries use the same global search and map tools. The preview shows real weather for the selected location; style illustrations do not request weather data.
 
 ### Forecast customization
 
@@ -131,7 +131,7 @@ Copy a widget snippet from Quick start or the widget configurator, then follow t
   <tbody>
     <tr><td><a href="docs/guide/parameters.md">Widget URL options</a></td><td>All supported options, defaults, combinations and compatibility.</td></tr>
     <tr><td><a href="docs/guide/deployment.md">Deployment and maintenance</a></td><td>Cloudflare Worker, KMA, GitHub Actions and verification.</td></tr>
-    <tr><td><a href="docs/locations/README.md">Korean region catalog</a></td><td>Administrative codes and KMA grid data.</td></tr>
+    <tr><td><a href="docs/locations/README.md">Administrative area catalogs</a></td><td>South Korean and Japanese region data and sources.</td></tr>
   </tbody>
 </table>
 
@@ -161,6 +161,7 @@ See the [deployment guide](docs/guide/deployment.md) for Worker deployment, API 
 - [Open-Meteo](https://open-meteo.com/) — Global weather and forecasts.
 - [CAMS](https://atmosphere.copernicus.eu/) — Air quality via Open-Meteo.
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) — Map data and tiles.
+- [Japan Digital Agency ABR](https://www.digital.go.jp/policies/base_registry_address) — Japanese administrative codes and representative points; see the [catalog notes](docs/locations/README.md) for attribution and terms.
 
 ## License
 

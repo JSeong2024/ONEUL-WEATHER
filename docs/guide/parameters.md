@@ -16,7 +16,7 @@ https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&st
 https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=en&style=city&showName=false
 ```
 
-Hiding the name does not remove the location from the URL.
+Use `region` only for supported South Korean KMA codes. The Japanese administrative picker and other overseas locations use `lat` and `lon`; the picker itself is part of the configurator, not the Worker API. Hiding the name does not remove the location from the URL.
 
 ## Location and appearance
 

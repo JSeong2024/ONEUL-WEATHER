@@ -67,7 +67,7 @@
   </tbody>
 </table>
 
-페이지 언어와 위젯 언어는 각각 설정할 수 있습니다. 지역명을 직접 검색하고 필요에 따라 국가 필터를 적용할 수 있습니다. 국가 및 국내 행정구역 선택 목록에서 이름을 입력하면 해당 항목만 표시됩니다. 국내 행정구역 선택, 지도 선택 및 좌표 입력도 지원합니다. 미리보기에는 선택한 지역의 실제 날씨가 표시되며 스타일 선택 카드에는 별도의 기상 데이터 요청이 발생하지 않습니다.
+페이지 언어와 위젯 언어는 각각 설정할 수 있습니다. 전 세계 지역명을 검색하고 필요에 따라 국가 필터로 검색 범위를 좁힐 수 있습니다. **행정구역으로 찾기**에서는 대한민국과 일본의 행정구역을 선택할 수 있습니다. 다른 국가는 지역명 검색, 지도 선택, 좌표 입력을 이용하면 됩니다. 미리보기에는 선택한 지역의 실제 날씨가 표시되며 스타일 선택 카드에는 별도의 기상 데이터 요청이 발생하지 않습니다.
 
 ### 예보 스타일
 
@@ -130,7 +130,7 @@
   <tbody>
     <tr><td><a href="guide/parameters.ko.md">URL 매개변수</a></td><td>전체 옵션, 기본값, 조합 조건 및 기존 URL 호환성.</td></tr>
     <tr><td><a href="guide/deployment.ko.md">배포 및 관리</a></td><td>Cloudflare Worker, 기상청 연동, GitHub Actions 및 검증.</td></tr>
-    <tr><td><a href="locations/README.md">국내 지역 자료</a></td><td>행정구역 코드 및 기상청 격자 정보.</td></tr>
+    <tr><td><a href="locations/README.md">행정구역 자료</a></td><td>대한민국·일본 행정구역 데이터 및 출처.</td></tr>
   </tbody>
 </table>
 
@@ -160,6 +160,7 @@ Worker 배포, API 인증키 등록, SVG 자동 갱신 및 개발 검증은 [직
 - [Open-Meteo](https://open-meteo.com/) — 전 세계 기상 데이터와 예보.
 - [CAMS](https://atmosphere.copernicus.eu/) — Open-Meteo를 통해 제공되는 대기질 정보.
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) — 지도 데이터 및 타일.
+- [일본 디지털청 ABR](https://www.digital.go.jp/policies/base_registry_address) — 일본 행정구역 코드 및 대표 좌표. 출처와 이용 조건은 [행정구역 자료](locations/README.md)를 참고하세요.
 
 ## 라이선스
 

@@ -16,7 +16,7 @@ https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=ko&st
 https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false
 ```
 
-지역명을 숨겨도 URL의 위치 정보는 제거되지 않습니다.
+`region`은 지원되는 대한민국 기상청 행정구역 코드에만 사용합니다. 일본 행정구역을 선택하거나 다른 해외 지역을 지정하면 `lat`와 `lon`을 사용합니다. 행정구역 선택 목록은 설정 페이지의 기능이며 Worker API와는 별개입니다. 지역명을 숨겨도 URL의 위치 정보는 제거되지 않습니다.
 
 ## 지역 및 기본 디자인
 

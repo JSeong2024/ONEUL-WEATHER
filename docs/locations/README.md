@@ -1,6 +1,6 @@
 # Administrative catalogs
 
-Detailed selection is available for South Korea and Japan. Other countries remain available through place search and coordinates.
+Detailed administrative selection is limited to South Korea and Japan. Worldwide place search, the country search filter, map selection and coordinate entry are independent of these catalogs. No additional country catalogs are planned for v1.3.0.
 
 ## South Korea
 
@@ -18,6 +18,6 @@ Snapshot: 2026-12-01. 47 prefectures, 1,747 municipality-level records (includin
 
 The root file, 47 prefecture files and 20 designated-city ward files are fetched only when selected. Raw ZIP/CSV files are not stored. The importer uses Python's standard library: `python scripts/import-jp-locations.py --date 2026-12-01` (or `--input` with the four original ZIP archives). Review any change in counts and checksums before publishing.
 
-## Additional countries
+## Catalog maintenance
 
-See [catalog format and development notes](../../.github/development/v1.3.0-step02.md). Country chunks contain only immediate children and are loaded on demand. Official codes, original names, verified translations and source/license information are retained separately. No original country dump is required at runtime.
+See [catalog format and development notes](../../.github/development/v1.3.0-step02.md). The common catalog format is retained for maintenance. Country chunks contain only immediate children and are loaded on demand. Official codes, original names, verified translations and source/license information are retained separately. No original country dump is required at runtime.
