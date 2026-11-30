@@ -69,3 +69,12 @@ test('README coordinate examples use only the public Seoul terminal location',as
   assert.match(content,/region=4311200000/);
  }
 });
+
+test('detailed documentation also uses only public coordinate examples',async()=>{
+ for(const lang of ['en','ko']){
+  const content=await readFile(new URL('../docs/guide/parameters'+(lang==='ko'?'.ko':'')+'.md',import.meta.url),'utf8');
+  const example='https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang='+lang+'&style=city&showName=false';
+  assert.ok(content.includes(example));
+  assert.doesNotMatch(content.replaceAll(example,''),/lat=-?\d|lon=-?\d|36\.625|127\.461/);
+ }
+});

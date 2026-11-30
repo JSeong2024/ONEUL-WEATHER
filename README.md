@@ -135,6 +135,8 @@ Copy a widget snippet from Quick start or the widget configurator, then follow t
   </tbody>
 </table>
 
+Other location examples: [Seoul Express Bus Terminal (coordinates, hidden name)](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=en&style=city&showName=false) · [Seowon-gu, Cheongju (administrative code)](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=en&style=city).
+
 <details>
 <summary>City artwork and astronomical events</summary>
 

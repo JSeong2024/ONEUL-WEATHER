@@ -134,6 +134,8 @@
   </tbody>
 </table>
 
+다른 위치 지정 예시: [서울고속버스터미널 (좌표·지역명 숨김)](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false) · [청주시 서원구 (행정구역 코드)](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=ko&style=city).
+
 <details>
 <summary>City 배경과 천문 현상</summary>
 
