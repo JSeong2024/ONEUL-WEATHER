@@ -92,3 +92,11 @@ test('missing KMA extreme retains Open-Meteo and incomplete observations hide th
  assert.deepEqual(result.days[0].highSource,{provider:'open-meteo'});
  assert.equal(result.days[0].low,-1);
 });
+
+test('KMA merges full-day hourly fields before recomputing the AM and PM forecast',async()=>{
+ const hours=[{time:'2026-11-29T09:00',code:0,rain:0,temperature:5,day:true},{time:'2026-11-29T12:00',code:0,rain:0,temperature:6,day:true},{time:'2026-11-29T13:00',code:61,rain:60,temperature:7,day:true}];
+ const input={...weather,forecastHours:hours,days:weather.days.map(d=>({...d,am:{code:0,rain:0},pm:{code:0,rain:0}}))};
+ const result=await enrichKma(point,input,{now,serviceKey:'key',fetcher:async url=>url.pathname.endsWith('getUltraSrtFcst')?responseFor(url,{T1H:'4',PTY:'3',SKY:'4',POP:'30'}):responseFor(url)});
+ assert.deepEqual(result.days[0].am,{code:0,rain:0});assert.deepEqual(result.days[0].pm,{code:73,rain:60});
+ assert.equal(result.hours[0].code,73);assert.equal(input.forecastHours[1].code,0);
+});

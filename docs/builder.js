@@ -1,8 +1,8 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
 import {widgetURL} from "./location.js?v=6";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
-import {pageTranslations} from "./translations.js?v=9";
-import {localPreview} from "./preview.js?v=22";
+import {pageTranslations} from "./translations.js?v=10";
+import {localPreview} from "./preview.js?v=23";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -186,14 +186,14 @@ preview.addEventListener('pointerleave',hideTooltip);
 async function showPreview(widget,revision,reload){
   try{
     const {values}=widget;
-    const {svg}=await localPreview(values,{refresh:reload,forecastArtworkFetcher:fetch});
+    const {svg,source,stale}=await localPreview(values,{refresh:reload,forecastArtworkFetcher:fetch,workerOrigin:publicEndpoint});
     if(revision!==previewRevision)return;
     const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
     if(doc.querySelector('parsererror'))throw Error('Invalid preview SVG');
     const node=document.importNode(doc.documentElement,true);
     node.classList.add('deployed-weather');node.style.cssText='display:block;width:100%;height:auto;max-width:480px;margin:auto';
     node.querySelectorAll('[data-weather-tooltip] title').forEach(title=>title.remove());
-    preview.lang=values.lang;previewRoot.replaceChildren(node);preview.hidden=false;updatePreviewStatus('');
+    preview.lang=values.lang;previewRoot.replaceChildren(node);preview.hidden=false;updatePreviewStatus(stale?'previewStale':source==='open-meteo'?'previewFallback':'');
   }catch{if(revision===previewRevision)updatePreviewStatus('previewFailed');}
   finally{if(revision===previewRevision){refresh.disabled=false;preview.removeAttribute('aria-busy');}}
 }

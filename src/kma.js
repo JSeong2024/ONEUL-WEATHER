@@ -1,4 +1,5 @@
 // Server-only KMA adapter for the public data portal. Never expose credentials to clients.
+import {summarizeHalf} from './weather.js';
 const endpoint='https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/';
 const KST=9*3600000;
 const hour=3600000;
@@ -119,15 +120,26 @@ export async function enrichKma(options,weather,{serviceKey='',fetcher=fetch,now
       const code=kmaWeatherCode(pty,null);if(code!==null){out.code=code;out.showers=0;if([1,4,5].includes(pty))out.snowAmount=0;if([3,7].includes(pty))out.rainAmount=0;}
     }
   }
-  for(const h of out.hours){
+  const mergeHour=h=>{
     const s=short.get(h.time),n=near.get(h.time);
-    if(!s&&!n)continue;
+    if(!s&&!n)return;
     const v=range(n?.T1H,-80,65)??range(s?.TMP,-80,65);
     const code=kmaWeatherCode(n?.PTY??s?.PTY,n?.SKY??s?.SKY,n?.LGT);
     const rain=range(n?.POP,0,100)??range(s?.POP,0,100);
     if(v!==null){h.temperature=v;used=true;}
     if(code!==null){h.code=code;used=true;}
     if(rain!==null){h.rain=rain;used=true;}
+  };
+  for(const h of out.hours)mergeHour(h);
+  if(Array.isArray(weather.forecastHours)&&weather.forecastHours.length){
+    out.forecastHours=weather.forecastHours.map(h=>({...h}));
+    for(const h of out.forecastHours)mergeHour(h);
+    for(const d of out.days){
+      for(const period of ['am','pm']){
+        const half=summarizeHalf(out.forecastHours,d.date,period);
+        if(half.code!==null||half.rain!==null)d[period]=half;
+      }
+    }
   }
   for(const d of out.days){
     const slots=dailySlots(short,d.date);

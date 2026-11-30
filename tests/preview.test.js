@@ -314,3 +314,14 @@ test('preview advanced daily styles render tooltip labels and preserve old two-d
  const o=engine.parseOptions(new URLSearchParams('lat=0&lon=0&dailyStyle=cards&dailyMode=split&hourStyle=flow&days=5&rainDisplay=always'));
  assert.equal(o.days,5);const svg=engine.renderWeather(o,w);assert.match(svg,/data-section="daily-forecast"/);assert.match(svg,/data-weather-tooltip=/);assert.doesNotMatch(svg,/data-section="tomorrow"/);
 });
+
+test('preview prefers shared Worker weather, reuses longer forecasts and handles older Workers',async()=>{
+ const w=sampleWeather(),days=Array.from({length:5},(_,i)=>({...w.days[0],date:'2026-12-0'+(i+1)})),workerWeather={...w,days,kmaUsed:true,currentSource:'kma'};
+ let calls=0;const fetcher=async url=>{calls++;assert.equal(url.pathname,'/weather.json');return Response.json({weather:workerWeather,stale:false});};
+ const values={lat:12,lon:13,region:'1165000000',style:'classic',days:5,dailyStyle:'cards'};
+ const first=await localPreview(values,{fetcher,workerOrigin:'https://worker.test'});assert.equal(first.source,'worker');assert.match(first.svg,/KMA/);
+ const second=await localPreview({...values,days:3,theme:'dark'},{fetcher,workerOrigin:'https://worker.test'});assert.equal(second.source,'worker');assert.equal(calls,1);
+ const oldWorker=async url=>url.hostname==='worker.test'?new Response('',{status:404}):Response.json(url.hostname.startsWith('air-quality')?{current:{pm10:10}}:{timezone:'UTC',current:{time:'2026-12-01T12:00',temperature_2m:8,weather_code:0,is_day:1},daily:{time:['2026-12-01','2026-12-02']}});
+ assert.equal((await localPreview({...values,days:2},{fetcher:oldWorker,workerOrigin:'https://worker.test'})).source,'open-meteo');
+ await assert.rejects(localPreview(values,{fetcher:async()=>new Response('',{status:429}),workerOrigin:'https://worker.test'}),/limit/);
+});

@@ -181,3 +181,30 @@ test('showName=false hides the location from the SVG and title',async()=>{
   assert.doesNotMatch(svg,/HiddenLocation/);
   assert.match(svg,/8\.0°/);
 });
+
+test('normalized weather endpoint shares cache with SVG and larger forecasts',async()=>{
+ const dates=Array.from({length:5},(_,i)=>'2026-12-0'+(i+1));
+ const store=new Map(),cache={match:async k=>store.get(k.url)?.clone(),put:async(k,r)=>{store.set(k.url,r.clone());}};
+ let calls=0;const fetcher=async u=>{calls++;return u.hostname.startsWith('air-quality')?Response.json({current:{pm10:10}}):Response.json({...fixture,current:{...fixture.current,time:dates[0]+'T12:00'},daily:{time:dates.slice(0,Number(u.searchParams.get('forecast_days')))}});};
+ const deps={cache,fetcher},ctx={waitUntil:()=>{}};
+ const big=await handle(req('lat=1&lon=2&days=5&dailyStyle=cards','/weather.json'),ctx,deps);
+ assert.equal(big.status,200);assert.equal(big.headers.get('access-control-allow-origin'),'*');
+ const data=await big.json();assert.equal(data.weather.days.length,5);assert.equal(data.weather.forecastHours,undefined);
+ assert.equal((await handle(req('lat=1&lon=2&style=classic'),ctx,deps)).status,200);assert.equal(calls,2);
+ assert.equal((await handle(req('lat=1&lon=2&days=3&dailyStyle=cards','/weather.json'),ctx,deps)).status,200);assert.equal(calls,2);
+ assert.equal((await handle(req('lat=99&lon=2','/weather.json'),ctx,deps)).status,400);
+ const denied=await handle(req('lat=1&lon=2','/weather.json'),ctx,{...deps,limiter:{limit:async()=>({success:false})}});assert.equal(denied.status,429);assert.equal(denied.headers.get('access-control-allow-origin'),'*');
+});
+test('concurrent cache misses share provider work and fallback is explicitly marked',async()=>{
+ const store=new Map(),cache={match:async k=>store.get(k.url)?.clone(),put:async(k,r)=>{store.set(k.url,r.clone());}};
+ let calls=0,fail=false;
+ const fetcher=async u=>{calls++;await Promise.resolve();if(fail)return new Response('',{status:503});return stub(u);};
+ const deps={cache,fetcher},ctx={waitUntil:()=>{}};
+ const requests=await Promise.all([handle(req('lat=4&lon=5','/weather.json'),ctx,deps),handle(req('lat=4&lon=5&style=classic'),ctx,deps)]);
+ assert.ok(requests.every(r=>r.status===200));assert.equal(calls,2);
+ for(const key of store.keys())if(!key.includes('fallback=1'))store.delete(key);
+ fail=true;
+ const r=await handle(req('lat=4&lon=5','/weather.json'),ctx,deps);
+ assert.equal(r.status,200);assert.equal((await r.json()).stale,true);
+ const svg=await handle(req('lat=4&lon=5&lang=en'),ctx,deps);assert.equal(svg.headers.get('cache-control'),'no-store');assert.match(await svg.text(),/Last known weather/);
+});

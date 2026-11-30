@@ -2,6 +2,8 @@
 
 // Each row contains Korean, English, and Japanese page copy, in that order.
 export const pageTranslations = {
+  previewStale:["이전 날씨 정보를 표시하고 있습니다.","Showing previously fetched weather.","前回取得した天気情報を表示しています。"],
+  previewFallback:["Open-Meteo 데이터로 미리보기를 표시합니다.","Preview uses Open-Meteo data.","Open-Meteo のデータでプレビューを表示しています。"],
   bannerOutside:["배너 밖에 표시","Show outside banner","バナーの外に表示"],
   bannerOutsideHelp:["City 스타일에서 선택한 정보를 배너 밖으로 이동합니다.","Move selected information outside the City banner.","City スタイルで選択した情報をバナーの外に移動します。"],
   threeDays: ["3일","3 days","3日"],

@@ -1,4 +1,4 @@
-import {createPreviewEngine} from './preview-engine.js?v=20';
+import {createPreviewEngine} from './preview-engine.js?v=21';
 import {widgetURL} from './location.js?v=6';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
@@ -52,17 +52,44 @@ async function cityEngine(currentWeather,options,astro,fetcher,date,forecastAsse
  }
  return createPreviewEngine({},forecastAssets);
 }
-const cache=new Map();
-function weatherFor(o,fetcher,refresh){
- const key=o.lat+','+o.lon+','+Math.max(2,o.days??2),now=Date.now(),old=cache.get(key);
- if(!refresh&&old&&now-old.time<600000)return old.promise;
- const promise=classic.getWeather(o,fetcher).catch(error=>{if(cache.get(key)?.promise===promise)cache.delete(key);throw error;});
- cache.set(key,{time:now,promise});
+const caches=new WeakMap();
+function cacheFor(fetcher){let c=caches.get(fetcher);if(!c){c=new Map();caches.set(fetcher,c);}return c;}
+async function loadWeather(o,fetcher,workerOrigin,region){
+  if(workerOrigin){
+    try{
+      const url=widgetURL(workerOrigin,{lat:o.lat,lon:o.lon,region,days:o.days,dailyStyle:o.days>2?'cards':'summary'},{regionCodes:true});
+      url.pathname='/weather.json';
+      const response=await fetcher(url,{signal:AbortSignal.timeout(18000),headers:{accept:'application/json'}});
+      if(response.status===429)throw Object.assign(Error('Weather request limit reached'),{rateLimited:true});
+      if(response.ok){
+        const data=await response.json();
+        if(classic.validWeather(data?.weather))return {weather:data.weather,source:'worker',stale:data.stale===true};
+      }
+    }catch(error){if(error.rateLimited)throw error;}
+  }
+  const weather=await classic.getWeather(o,fetcher);
+  return {weather,source:'open-meteo',stale:false};
+}
+function weatherFor(o,fetcher,refresh,workerOrigin='',region=''){
+ const cache=cacheFor(fetcher),key=workerOrigin+'|'+(region||o.lat+','+o.lon),count=Math.max(2,o.days??2),now=Date.now(),old=cache.get(key);
+ if(old&&old.count>=count&&(old.pending||(!refresh&&now-old.time<old.ttl)))return old.promise;
+ const entry={count,time:now,pending:true,ttl:600000};
+ const promise=loadWeather(o,fetcher,workerOrigin,region).then(data=>{
+   entry.pending=false;entry.data=data;entry.time=Date.now();
+   entry.ttl=data.stale||!data.weather.air||workerOrigin&&data.source!=='worker'?60000:600000;
+   return data;
+ }).catch(error=>{
+   entry.pending=false;
+   if(cache.get(key)===entry){if(old?.data&&!old.data.stale&&old.data.weather.days.length>=count&&now-old.time<1800000)cache.set(key,old);else cache.delete(key);}
+   if(!error.rateLimited&&old?.data&&!old.data.stale&&old.data.weather.days.length>=count&&now-old.time<1800000)return {...old.data,stale:true};
+   throw error;
+ });
+ entry.promise=promise;cache.set(key,entry);
  while(cache.size>8)cache.delete(cache.keys().next().value);
  return promise;
 }
-export function previewWeather(values,{fetcher=fetch,refresh=false}={}){
-  return weatherFor(values,fetcher,refresh);
+export async function previewWeather(values,{fetcher=fetch,refresh=false,workerOrigin='',region=''}={}){
+  return (await weatherFor(values,fetcher,refresh,workerOrigin,region)).weather;
 }
 const iconCache=new WeakMap();
 async function forecastArtwork(fetcher,images=true){
@@ -86,12 +113,13 @@ async function forecastArtwork(fetcher,images=true){
  }));
  return Object.fromEntries(entries.filter(([,value])=>value));
 }
-export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,forecastArtworkFetcher=null,date=new Date(),refresh=false}={}){
+export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,forecastArtworkFetcher=null,date=new Date(),refresh=false,workerOrigin=''}={}){
  const url=widgetURL('https://preview.invalid',values);
  const o=classic.parseOptions(url.searchParams);
- const weather=await previewWeather(o,{fetcher,refresh});
+ const {weather,source,stale}=await weatherFor(o,fetcher,refresh,workerOrigin,values.region);
  const astro=o.images!==false&&o.style==='city'?classic.getAstronomy(o,date,true):null;
  const assets=await forecastArtwork(forecastArtworkFetcher,o.images!==false);
  const engine=astro?await cityEngine(weather,o,astro,artworkFetcher,date,assets):createPreviewEngine({},assets);
- return {svg:engine.renderWeather(o,weather,date,astro)};
+ const metadata=stale?{generatedAt:date.toISOString().slice(0,16).replace('T',' ')+' UTC',stale:true,fallback:true}:null;
+ return {svg:engine.renderWeather(o,weather,date,astro,metadata),source,stale};
 }
