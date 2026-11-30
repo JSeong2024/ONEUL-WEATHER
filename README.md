@@ -4,18 +4,18 @@ Live weather and forecasts for your **GitHub profile** or **README**.
 
 **[Create a widget](https://jseong2024.github.io/ONEUL-WEATHER/)** · [한국어](docs/README.ko.md)
 
-<p align="center"><a href="https://github.com/JSeong2024/ONEUL-WEATHER"><img src="docs/live/weather.city.svg" width="480" alt="Live City weather widget for Seocho-gu, Seoul"></a></p>
+<p align="center"><a href="https://github.com/JSeong2024/ONEUL-WEATHER"><img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city" width="480" alt="Live City weather widget for Seocho-gu, Seoul"></a></p>
 
 ## Quick start
 
-To show the weather for **Seocho-gu, Seoul**, copy either snippet below into your README. Clicking the widget opens the ONEUL WEATHER repository.
+To show the weather for **Seocho-gu, Seoul**, copy either snippet below into your README. This example uses Seocho-gu’s administrative code, so the URL does not include latitude or longitude.
 
 **For another location**, pick a place and customize the widget in the [configurator](https://jseong2024.github.io/ONEUL-WEATHER/) and copy the Markdown or HTML.
 
 ### Markdown
 
 ```markdown
-[![Weather](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg)](https://github.com/JSeong2024/ONEUL-WEATHER)
+[![Weather](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&style=city)](https://github.com/JSeong2024/ONEUL-WEATHER)
 ```
 
 ### Centered HTML
@@ -23,10 +23,38 @@ To show the weather for **Seocho-gu, Seoul**, copy either snippet below into you
 ```html
 <p align="center">
   <a href="https://github.com/JSeong2024/ONEUL-WEATHER">
-    <img src="https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg" alt="Weather" width="480">
+    <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city" alt="Weather" width="480">
   </a>
 </p>
 ```
+
+## Styles and settings
+
+<table align="center">
+  <thead>
+    <tr>
+      <th>Style</th>
+      <th>Display</th>
+      <th>Live examples</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>City (2D)</strong></td>
+      <td>Illustrated riverside scenes that change with the weather and time of day</td>
+      <td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city">English</a> · <a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=ko&amp;style=city">한국어</a></td>
+    </tr>
+    <tr>
+      <td><strong>Classic</strong></td>
+      <td>Weather data with compact illustrated icons</td>
+      <td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=classic">English</a> · <a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=ko&amp;style=classic">한국어</a></td>
+    </tr>
+  </tbody>
+</table>
+
+- **Location** — Search by name, select a Korean administrative area, pick a point on the map or enter coordinates.
+- **Layout** — Compact shows current conditions. Standard adds forecasts for today and tomorrow and an hourly forecast for the next six hours. Extended shows up to 24 hours of hourly forecasts.
+- **Appearance** — Choose English, Korean or Japanese, Celsius or Fahrenheit, and a theme. You can also turn off decorative images or animation.
 
 ## Add the widget to a GitHub profile
 
@@ -56,34 +84,6 @@ Copy a widget snippet from Quick start or the widget configurator, then follow t
 
 </details>
 
-## Styles and settings
-
-<table align="center">
-  <thead>
-    <tr>
-      <th>Style</th>
-      <th>Display</th>
-      <th>Live examples</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>City (2D)</strong></td>
-      <td>Illustrated riverside scenes that change with the weather and time of day</td>
-      <td><a href="docs/live/weather.city.svg">English</a> · <a href="docs/live/weather.city.ko.svg">한국어</a></td>
-    </tr>
-    <tr>
-      <td><strong>Classic</strong></td>
-      <td>Weather data with compact illustrated icons</td>
-      <td><a href="docs/live/weather.classic.svg">English</a> · <a href="docs/live/weather.classic.ko.svg">한국어</a></td>
-    </tr>
-  </tbody>
-</table>
-
-- **Location** — Search by name, select a Korean administrative area, pick a point on the map or enter coordinates.
-- **Layout** — Compact shows current conditions. Standard adds forecasts for today and tomorrow and an hourly forecast for the next six hours. Extended shows up to 24 hours of hourly forecasts.
-- **Appearance** — Choose English, Korean or Japanese, Celsius or Fahrenheit, and a theme. You can also turn off decorative images or animation.
-
 ## Reference
 
 <details>
@@ -91,9 +91,9 @@ Copy a widget snippet from Quick start or the widget configurator, then follow t
 
 ### Open a widget in your browser
 
-[Open the widget for the Seoul Express Bus Terminal area](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=en&style=city&showName=false)
+[Open the weather widget (Seoul Express Bus Terminal)](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=en&style=city&showName=false)
 
-Change both `lat` (latitude) and `lon` (longitude) in the address to view another location. This example opens the City widget in English. `showName=false` hides the location label from the image. The coordinates remain in the URL.
+To view another location, change both `lat` (latitude) and `lon` (longitude) in the URL. `showName=false` hides the location label on the widget. The coordinates remain in the URL.
 
 ```text
 https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=en&style=city&showName=false
@@ -256,7 +256,7 @@ Supported preview modes include `solar-partial`, `solar-total`, `solar-annular`,
 
 - **KMA** — For supported Korean locations with KMA enabled, the widget uses available KMA observations and forecasts. If today's forecast high or low is missing, the widget checks KMA forecasts issued within the past 24 hours before falling back to Open-Meteo. Apparent temperature uses KMA temperature, humidity and wind from the same observation when available.
 - **Open-Meteo and CAMS** — Open-Meteo fills gaps in the weather data and supplies tomorrow’s weather icon, the UV index, and sunrise and sunset times. Air quality data comes from CAMS via Open-Meteo.
-- **Updates** — The widget identifies the observation or model time. GitHub's image cache and scheduled runs can delay what you see. Scheduled SVGs also show when the image was generated and flag older data.
+- **Updates** — The Worker serves an SVG on request and uses caching. The widget shows the observation or model data timestamp. GitHub’s image cache can delay when newer data appears.
 - **Location privacy** — The configurator uses the location you select. It sends search terms and coordinates to the relevant providers and loads map tiles when you open the map. A public widget URL exposes its location code or coordinates.
 
 </details>
@@ -292,6 +292,10 @@ npx wrangler secret put KMA_SERVICE_KEY
 For scheduled SVGs, add `KMA_SERVICE_KEY` as a repository secret under **Settings → Secrets and variables → Actions**. Check the rendered widget for KMA attribution and observation time.
 
 ### Refresh the repository widgets
+
+The preview and quick-start examples use the Worker. Repository widgets refresh when GitHub Actions generates new SVGs and commits them to `main`. These SVGs also show when the image was generated.
+
+Scheduled SVG examples · [English City](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg) · [Korean City](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg)
 
 GitHub Actions schedules updates every 15 minutes for the English and Korean SVGs in both City and Classic styles. Scheduled runs may start late. The workflow needs write access to commit updated SVGs to `main`.
 
