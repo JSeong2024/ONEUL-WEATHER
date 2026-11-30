@@ -90,7 +90,7 @@ export const pageTranslations = {
   camsSubtitle: ["대기 모니터링 서비스", "Atmosphere Monitoring Service", "大気監視サービス"],
   kmaSubtitle: ["대한민국 기상청", "Korea Meteorological Administration", "韓国気象庁"],
   refresh: ["새로고침","Refresh","更新"],
-  findByRegion: ["행정구역으로 찾기","Find by administrative area","行政区画から探す"],
+  findByRegion: ["국내 행정구역으로 찾기","Find by Korean administrative area","韓国の行政区域から探す"],
   province: ["시·도","Province or metropolitan city","広域自治体"],
   district: ["시·군·구","City, county or district","市・郡・区"],
   town: ["읍·면·동","Town or neighborhood","邑・面・洞"],

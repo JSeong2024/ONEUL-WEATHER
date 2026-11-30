@@ -1,7 +1,7 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
 import {widgetURL} from "./location.js?v=6";
 import {embedCode, publicEndpoint} from "./service.js?v=4";
-import {pageTranslations} from "./translations.js?v=11";
+import {pageTranslations} from "./translations.js?v=12";
 import {localPreview} from "./preview.js?v=27";
 
 const select = (selector) => document.querySelector(selector);
