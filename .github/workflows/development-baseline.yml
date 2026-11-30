@@ -23,7 +23,9 @@ jobs:
           node scripts/benchmark.mjs .
       - name: Check deployed Worker
         if: ${{ !cancelled() }}
-        run: npm run smoke:worker
+        run: |
+          node --input-type=module -e "const r=await fetch('https://oneul-weather.oneul.workers.dev/health',{signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error('Health HTTP '+r.status);const h=await r.json();console.log('WORKER_HEALTH '+JSON.stringify({version:h.version,status:h.status,weatherJSON:h.weatherJSON,advancedForecast:h.advancedForecast,bannerPlacement:h.bannerPlacement}));"
+          npm run smoke:worker
       - name: Measure first preview on GitHub Pages
         if: ${{ !cancelled() }}
         run: |
@@ -42,6 +44,7 @@ jobs:
             const requests=new Map();
             let started=0,finished=0,failed=0,encodedBytes=0;
             session.on('Network.requestWillBeSent',e=>{
+              if(!/^https?:\/\//.test(e.request.url))return;
               started++;
               requests.set(e.requestId,{url:e.request.url});
             });
@@ -49,8 +52,8 @@ jobs:
               const item=requests.get(e.requestId);
               if(item)item.status=e.response.status;
             });
-            session.on('Network.loadingFinished',e=>{finished++;encodedBytes+=e.encodedDataLength;});
-            session.on('Network.loadingFailed',()=>{failed++;});
+            session.on('Network.loadingFinished',e=>{if(requests.has(e.requestId)){finished++;encodedBytes+=e.encodedDataLength;}});
+            session.on('Network.loadingFailed',e=>{const item=requests.get(e.requestId);if(item){failed++;item.error=e.errorText;}});
             const start=performance.now();
             let previewReady=false;
             try {
@@ -61,7 +64,7 @@ jobs:
               previewReady=true;
             } finally {
               const elapsedMs=Math.round(performance.now()-start);
-              const urls=[...requests.values()].map(x=>({url:x.url,status:x.status}));
+              const urls=[...requests.values()].map(x=>({url:x.url,status:x.status,error:x.error}));
               const regionRequests=urls.filter(x=>/\/locations\/.*\.json(?:\?|$)/.test(x.url));
               const workerRequests=urls.filter(x=>x.url.includes('oneul-weather.oneul.workers.dev/'));
               const upstream=urls.filter(x=>/open-meteo\.com\//.test(x.url));
