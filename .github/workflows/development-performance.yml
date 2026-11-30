@@ -1,0 +1,39 @@
+name: Development performance
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/development-performance.yml'
+      - 'scripts/measure-pages.mjs'
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify deployed Worker before measuring
+        continue-on-error: true
+        run: |
+          node --input-type=module -e "const r=await fetch('https://oneul-weather.oneul.workers.dev/health',{signal:AbortSignal.timeout(25000)}); console.log('WORKER_HEALTH '+JSON.stringify(await r.json())); if(!r.ok)process.exit(1)"
+          npm run smoke:worker
+          node scripts/smoke-global.mjs --worker
+      - run: npm install --omit=dev --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Compare original and current source on same runner
+        run: |
+          git fetch --depth=1 origin 2fc0a8961251c615f666ac24f5b501684724ce61
+          git worktree add --detach "$RUNNER_TEMP/baseline" FETCH_HEAD
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/baseline/node_modules"
+          (cd "$RUNNER_TEMP/baseline" && node scripts/prepare-assets.js --strict)
+          node scripts/prepare-assets.js --strict
+          node scripts/benchmark.mjs "$RUNNER_TEMP/baseline"
+      - name: Measure live Pages cold preview
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          "$CHROME_PATH" --version
+          node scripts/measure-pages.mjs
