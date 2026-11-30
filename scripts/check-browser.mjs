@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
-import {chromium} from 'playwright';
+import {chromium} from 'playwright-core';
 
 const root=resolve('docs'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 const server=createServer(async(req,res)=>{
@@ -18,7 +18,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 const origin='http://127.0.0.1:'+server.address().port;
 const days=Array.from({length:5},(_,i)=>({date:'2026-12-0'+(i+1),code:i%2?73:0,high:10-i,low:-3-i,rain:60,am:{code:0,rain:0},pm:{code:73,rain:100},sunrise:'07:30',sunset:'17:20'}));
 const weather={temperature:8,apparent:6,humidity:50,wind:2,direction:90,uv:1,air:{pm10:20,pm25:10},sunrise:'07:30',sunset:'17:20',code:0,day:true,time:'2026-12-01T10:00',timezone:'Asia/Seoul',utcOffsetSeconds:32400,days,hours:Array.from({length:24},(_,i)=>({time:new Date(Date.UTC(2026,11,1,11+i)).toISOString().slice(0,16),code:i%2?73:0,day:i<6,temperature:8-i%5,rain:i%2?60:0})),kmaUsed:true};
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'/usr/bin/google-chrome'});
 const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce',locale:'ko-KR',permissions:['clipboard-read','clipboard-write']});
 const page=await context.newPage(),errors=[];
 page.on('pageerror',err=>errors.push(String(err)));
@@ -75,7 +75,7 @@ try{
  fail=false;delay=0;
  await page.locator('#refresh').click();await visible();
  await tab('embed');await page.locator('[data-copy-format="markdown"]').click();
- assert.equal(await page.locator('#embed-feedback').innerText(),'복사 완료');
+ await page.waitForFunction(()=>document.querySelector('#embed-feedback').textContent==='복사 완료');
  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),await page.locator('#embed-markdown').inputValue());
  for(const lang of ['ko','en','ja']){
    await page.locator('#page-language').selectOption(lang);

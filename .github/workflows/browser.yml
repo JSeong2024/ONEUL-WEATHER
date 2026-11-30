@@ -13,13 +13,16 @@ permissions:
   contents: read
 jobs:
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save --package-lock=false --ignore-scripts playwright@1.51.1
-      - run: npx playwright install --with-deps chromium
-      - run: node scripts/check-browser.mjs
+      - run: npm install --omit=dev --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1
+      - name: Run browser checks with the runner's installed Chrome
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          "$CHROME_PATH" --version
+          node scripts/check-browser.mjs
