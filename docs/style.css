@@ -102,8 +102,10 @@ svg { width: 22px; height: 22px; flex: none; }
 .footer-nav a { display: block; color: #edf0f7; font-size: 14px; margin-top: 6px; }
 .site-footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .providers { padding-left: 23px; }
-.providers-inner { display: grid; justify-items: start; gap: 12px; }
-.providers a { display: flex; align-items: center; gap: 8px; }
+.providers-inner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.providers a { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.providers a > span { min-width: 0; overflow-wrap: anywhere; }
+.providers strong { font-size: 13px; }
 .providers a img { flex: none; object-fit: contain; width: 37px; height: 37px; }
 .providers small { display: block; color: #d6deee; font-size: 9px; margin-top: 3px; }
 .footer-bottom { border-top: 1px solid #ffffff29; min-height: 54px; display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: 13px; }
@@ -147,6 +149,7 @@ svg { width: 22px; height: 22px; flex: none; }
   .preview-actions button { flex-basis: 125px; padding-inline: 5px; font-size: 12px; }
   .footer-grid { grid-template-columns: 1fr; }
   .footer-nav { border: 0; padding: 0; }
+  .providers a img { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-copy.intro h1, .hero-copy.intro p { animation: none; }
