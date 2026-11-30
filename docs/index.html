@@ -1,154 +1,245 @@
 <!doctype html>
-<html lang="en">
+<html lang="ko">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="strict-origin-when-cross-origin">
-<title>ONEUL WEATHER · Widget configurator</title>
-<link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
-<link rel="stylesheet" href="style.css?v=5">
-<script type="module" src="app.js?v=15"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' data: https://unpkg.com https://tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://oneul-weather.oneul.workers.dev; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#f7f9fc">
+  <title>위젯 만들기 | ONEUL WEATHER</title>
+  <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
+  <link rel="stylesheet" href="style.css?v=6">
+  <script type="module" src="builder.js?v=1"></script>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
+<symbol id="i-basic-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M10 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-5"/>
+  <path d="m17 4 3 3M8 16l.8-4 9.4-9.4a2.1 2.1 0 0 1 3 3l-9.4 9.4L8 16Z"/>
+</symbol>
+<symbol id="i-display-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="3" y="3" width="7" height="10" rx="1"/>
+  <rect x="14" y="3" width="7" height="6" rx="1"/>
+  <rect x="3" y="17" width="18" height="4" rx="1"/>
+  <path d="M14 13h7"/>
+</symbol>
+<symbol id="i-embed-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/>
+</symbol>
+<symbol id="i-language" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <circle cx="12" cy="12" r="9"/>
+  <ellipse cx="12" cy="12" rx="4" ry="9"/>
+  <path d="M3.5 12h17"/>
+</symbol>
+<symbol id="i-location" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M19 9.5c0 4.2-7 11.5-7 11.5S5 13.7 5 9.5a7 7 0 1 1 14 0Z"/>
+  <circle cx="12" cy="9.5" r="2" fill="currentColor" stroke="none"/>
+</symbol>
+<symbol id="i-widget-style" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <path d="m12 3 9 5.2-9 5.2-9-5.2L12 3Zm-9 9 9 5.2 9-5.2m-18 4.2 9 5.2 9-5.2"/>
+</symbol>
+<symbol id="i-city" viewBox="0 0 32 32" fill="currentColor">
+  <path fill-rule="evenodd" d="M3 27v-9a2 2 0 0 1 2-2h2v-3a2 2 0 0 1 2-2h2v-1a2 2 0 0 1 2-2h2V5a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v8h2a2 2 0 0 1 2 2v12h2a1 1 0 0 1 0 2H2a1 1 0 0 1 0-2h1Zm3-7v2h2v-2H6Zm0 4v3h2v-3H6Zm3-10v2h2v-2H9Zm1 6v2h2v-2h-2Zm0 4v3h2v-3h-2Zm4-13v2h2v-2h-2Zm0 4v2h2v-2h-2Zm0 4v2h2v-2h-2Zm0 4v4h2v-4h-2Zm4-17v2h3V6h-3Zm0 4v2h3v-2h-3Zm0 4v2h3v-2h-3Zm0 4v2h3v-2h-3Zm0 4v5h3v-5h-3Zm6-6v2h2v-2h-2Zm0 4v2h2v-2h-2Zm0 4v3h2v-3h-2Z"/>
+</symbol>
+<symbol id="i-simple" viewBox="0 0 32 32" fill="currentColor">
+  <path d="M4 4h24a3 3 0 0 1 3 3v1.1L1 20.2v-3.5l16.2-8.1L1 13.2V7a3 3 0 0 1 3-3Zm27 7v4L1 26.8v-3.6L31 11Zm0 6.9V26a3 3 0 0 1-3 3H4c-.8 0-1.5-.3-2-.8l24.1-7.1L31 17.9Z"/>
+</symbol>
+<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-4 0h8"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 8a8 8 0 0 0-13.7-2L4 8m0-5v5h5m-5 8a8 8 0 0 0 13.7 2l2.3-2m0 5v-5h-5"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 19a5 5 0 1 1 .2-10 6 6 0 0 1 11.2 1.3A4.4 4.4 0 0 1 18 19Z"/></symbol>
+</svg>
 <header class="site-header">
-  <div class="page-width header-inner">
-    <a class="page-brand" href="https://github.com/JSeong2024/ONEUL-WEATHER">
-      <img src="brand/logo.webp" width="50" height="36" alt=""><span>ONEUL WEATHER</span>
+  <div class="wrap header-inner">
+    <a class="brand" href="https://github.com/JSeong2024/ONEUL-WEATHER">
+      <img src="assets/oneul-logo-color.webp" alt="" width="62" height="42">
+      <span>ONEUL WEATHER</span>
     </a>
-    <div class="header-tools">
-      <nav aria-label="ONEUL WEATHER"><a href="https://github.com/JSeong2024/ONEUL-WEATHER">GitHub</a> · <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/docs/README.ko.md">한국어 문서</a></nav>
-      <a class="version" href="https://github.com/JSeong2024/ONEUL-WEATHER/releases/tag/v1.1.0">v1.1.0</a>
-      <label class="locale-picker">Page language<select id="ui-lang"><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option></select></label>
+    <div class="header-meta">
+      <a class="github" href="https://github.com/JSeong2024/ONEUL-WEATHER" aria-label="ONEUL WEATHER GitHub"><img src="assets/github.svg" alt="" width="26" height="26"></a>
+      <span class="version">v1.0.0</span>
+      <label class="page-language" for="page-language" lang="en">
+        <svg aria-hidden="true"><use href="#i-language"/></svg><span>Page language</span>
+      </label>
+      <select id="page-language">
+        <option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option>
+      </select>
     </div>
   </div>
 </header>
 <main>
   <section class="hero" aria-labelledby="page-title">
-    <img class="hero-art" src="clock/assets/00_clear-day.webp" width="880" height="495" alt="" fetchpriority="high">
-    <div class="page-width hero-copy">
-      <h1 id="page-title">Widget configurator</h1>
-      <p>Choose a location and customize your GitHub weather widget.</p>
+    <div class="hero-images" aria-hidden="true">
+      <img class="hero-bg front" src="assets/banner-sunny.webp" alt="" fetchpriority="high">
+      <img class="hero-bg back" src="assets/banner-cloudy.webp" alt="">
+    </div>
+    <div class="wrap hero-copy">
+      <h1 id="page-title"><span data-i18n="pageTitle">위젯 만들기</span></h1>
+      <p><span data-i18n="heroCaption">나만의 날씨 위젯을 쉽고 빠르게 생성해 보세요.</span></p>
     </div>
   </section>
-  <div class="page-width workspace">
-    <div class="settings-tabs" id="settings-tabs" role="tablist" aria-label="Widget settings" aria-orientation="vertical">
-      <button type="button" id="tab-basic" role="tab" aria-controls="panel-basic" aria-selected="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-6M9 15l1-4L19 2l3 3-9 9-4 1Z"/></svg><span>Basic settings</span></button>
-      <button type="button" id="tab-display" role="tab" aria-controls="panel-display" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="15" width="7" height="5" rx="1"/><path d="M14 16h7m-7 4h7"/></svg><span>Display options</span></button>
-      <button type="button" id="tab-code" role="tab" aria-controls="panel-code" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg><span>Embed code</span></button>
-    </div>
-    <div class="settings-editor">
-      <section class="settings-panel" id="panel-basic" role="tabpanel" aria-labelledby="tab-basic" tabindex="0">
-        <h2>Basic settings</h2>
-  <section class="location-panel" aria-labelledby="location-title">
-    <div class="location-heading">
-      <h3 id="location-title">Location</h3>
-      <button type="button" class="secondary reset-button" id="reset-location">Reset location</button>
-    </div>
-    <form id="location-search" class="search-form">
-      <label class="search-label">Place name<input id="query" type="search" maxlength="100" placeholder="Seoul, 부산, Tokyo…" required></label>
-      <button type="submit" id="search-button">Search</button>
-    </form>
-    <p id="search-status" role="status" aria-live="polite"></p>
-<div id="results" hidden>
-<label>Filter administrative area<input id="area" type="search" placeholder="Province, city, district…"></label>
-<div id="places" class="places" aria-label="Matching locations"></div>
-</div>
-    <details class="disclosure">
-      <summary>Search filters</summary>
-      <div class="detail-body"><label>Country or territory<select id="country"><option value="">All countries and territories</option></select></label></div>
-    </details>
-    <details class="disclosure" id="regional-options">
-      <summary>Korean administrative regions</summary>
-      <div class="detail-body"><fieldset id="kr-picker">
-  <legend class="visually-hidden">Korean administrative regions</legend>
-  <label>Province or metropolitan city<select id="kr-province" disabled></select></label>
-  <label>City, county or district<select id="kr-district" disabled></select></label>
-  <label>Town or neighborhood<select id="kr-town" disabled></select></label>
-  <p class="hint" id="kr-status" role="status"></p>
-</fieldset></div>
-    </details>
-    <details class="disclosure">
-      <summary>Map and coordinates</summary>
-      <div class="detail-body">
-        <button type="button" class="secondary" id="open-map" aria-expanded="false" aria-controls="map-panel">Choose on map</button>
-<p class="hint">Opening the map sends tile requests to OpenStreetMap.</p>
-<div id="map-panel" hidden><p class="hint">Click the map to select coordinates. Use the coordinate fields for keyboard input.</p><div id="map" aria-label="Location selection map"></div><p id="map-status" role="status"></p></div>
-        <section aria-labelledby="coordinate-title"><h2 id="coordinate-title">Coordinates &amp; label</h2>
-<div class="pair"><label>Latitude<input id="lat" aria-describedby="coordinate-privacy-notice" type="number" form="settings" min="-90" max="90" step="any" value="37.506" required></label><label>Longitude<input id="lon" aria-describedby="coordinate-privacy-notice" type="number" form="settings" min="-180" max="180" step="any" value="127.006" required></label></div>
-<p class="hint" id="coordinate-privacy-notice">Coordinates specify the region for weather queries. Generated widget URLs may be public. Avoid entering your home address or other locations that could identify you.</p>
-<label>Region name format<select id="kr-name-mode" form="settings" disabled><option value="standard">Standard (city · district · town)</option><option value="short">Short (district · town)</option><option value="full">Full administrative name</option></select></label>
-<label>Display name<input id="name" form="settings" maxlength="48" value="Seoul · Seocho-gu"></label>
-<p class="hint">The label is editable. Map selections can suggest the nearest Korean representative region; confirm or edit the name.</p></section>
+  <div class="wrap builder-area">
+    <section class="builder" data-i18n-label="settingsArea" aria-label="위젯 만들기 설정">
+      <div class="menu" role="tablist" data-i18n-label="widgetSettings" aria-label="위젯 설정" aria-orientation="vertical">
+        <button type="button" id="tab-basic" role="tab" aria-selected="true" aria-controls="basic"><svg aria-hidden="true"><use href="#i-basic-settings"/></svg><span data-i18n="basic">기본 설정</span></button>
+        <button type="button" id="tab-info" role="tab" aria-selected="false" aria-controls="info" tabindex="-1"><svg aria-hidden="true"><use href="#i-display-info"/></svg><span data-i18n="display">표시 정보 선택</span></button>
+        <button type="button" id="tab-embed" role="tab" aria-selected="false" aria-controls="embed" tabindex="-1"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="embed">임베드 코드</span></button>
       </div>
-    </details>
-  </section>
-    <form id="settings" class="design-form" aria-labelledby="design-title">
-      <h3 id="design-title">Widget settings</h3>
-      <label>Language<select id="lang"><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option></select></label>
-      <fieldset id="style" class="style-control">
-        <legend>Style</legend>
-        <div class="style-cards">
-          <label class="style-card"><input type="radio" id="style-city" name="widget-style" value="city" checked><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21V10h6v11m0 0V3h7v18m0 0V12h5v9M1 21h22M6 13v1m0 3v1m6-12v1m0 3v1m0 3v1m0 3v1m6-4v1m0 2v1"/></svg><span>City (2D)</span></label>
-          <label class="style-card"><input type="radio" id="style-classic" name="widget-style" value="classic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M6 14h12M6 16h7"/><circle cx="8" cy="10" r="1"/></svg><span>Classic</span></label>
+      <div class="editor">
+        <section id="basic" role="tabpanel" aria-labelledby="tab-basic">
+          <h2><span data-i18n="basic">기본 설정</span></h2>
+          <p class="muted"><span data-i18n="basicHelp">위젯의 지역, 언어, 스타일을 설정합니다.</span></p>
+          <div class="field">
+            <span id="region-label" class="field-label"><svg aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="location">지역</span></span>
+            <div class="location-controls" role="group" aria-labelledby="region-label">
+              <div class="location-tools"><span id="selected-place" aria-live="polite">서울시 서초구</span></div>
+              <details id="regional-options" class="location-disclosure">
+                <summary data-i18n="findByRegion">행정구역으로 찾기</summary>
+                <div class="location-fields">
+                  <label><span data-i18n="province">시·도</span><select id="kr-province" disabled></select></label>
+                  <label><span data-i18n="district">시·군·구</span><select id="kr-district" disabled></select></label>
+                  <label><span data-i18n="town">읍·면·동</span><select id="kr-town" disabled></select></label>
+                  <p id="kr-status" class="muted" role="status"></p>
+                </div>
+              </details>
+              <details class="location-disclosure">
+                <summary data-i18n="mapAndCoordinates">지도에서 선택 / 좌표 입력</summary>
+                <div class="location-fields">
+                  <button type="button" id="open-map" aria-expanded="false" aria-controls="map-panel" data-i18n="openMap">지도 열기</button>
+                  <div id="map-panel" hidden>
+                    <p class="muted" data-i18n="mapHint">지도에서 원하는 위치를 선택하세요.</p>
+                    <div id="map" role="region" data-i18n-label="mapLabel" aria-label="지역 선택 지도"></div>
+                  </div>
+                  <p id="map-status" class="muted" role="status"></p>
+                  <section aria-labelledby="coordinate-title">
+                    <h3 id="coordinate-title" data-i18n="coordinateTitle">좌표 입력</h3>
+                    <form id="coordinate-form" class="location-fields">
+                      <div class="coordinate-fields">
+                        <label><span data-i18n="latitude">위도</span><input id="lat" aria-describedby="coordinate-privacy-notice" type="number" min="-90" max="90" step="any" value="37.506" required></label>
+                        <label><span data-i18n="longitude">경도</span><input id="lon" aria-describedby="coordinate-privacy-notice" type="number" min="-180" max="180" step="any" value="127.006" required></label>
+                      </div>
+                      <p class="hint" id="coordinate-privacy-notice" data-i18n="coordinatePrivacy">Coordinates specify the region for weather queries. Generated widget URLs may be public. Avoid entering your home address or other locations that could identify you.</p>
+                      <button type="submit" data-i18n="applyCoordinates">좌표 적용</button>
+                      <p id="coordinate-status" class="muted" role="status"></p>
+                    </form>
+                  </section>
+                </div>
+              </details>
+            </div>
+          </div>
+          <div class="field">
+            <label for="language"><svg aria-hidden="true"><use href="#i-language"/></svg><span data-i18n="language">언어</span></label>
+            <select id="language"><option value="ko">한국어 (ko)</option><option value="en">English (en)</option><option value="ja">日本語 (ja)</option></select>
+          </div>
+          <div class="field style-field">
+            <span id="styles-label" class="field-label"><svg aria-hidden="true"><use href="#i-widget-style"/></svg><span data-i18n="style">스타일</span></span>
+            <div class="cards" role="group" aria-labelledby="styles-label">
+              <button type="button" data-style="city" aria-pressed="true"><svg aria-hidden="true"><use href="#i-city"/></svg><span>City</span></button>
+              <button type="button" data-style="simple" aria-pressed="false"><svg aria-hidden="true"><use href="#i-simple"/></svg><span>Simple</span></button>
+            </div>
+          </div>
+        </section>
+        <section id="info" role="tabpanel" aria-labelledby="tab-info" hidden>
+          <h2><span data-i18n="display">표시 정보 선택</span></h2>
+          <p class="muted"><span data-i18n="displayHelp">미리보기에 표시할 항목을 선택합니다.</span></p>
+          <fieldset class="options checklist">
+            <legend data-i18n="weatherData">날씨 정보</legend>
+            <label><input type="checkbox" id="show-name" checked><span data-i18n="showName">지역명</span></label>
+            <div class="forecast-controls">
+              <label for="days"><span data-i18n="daily">일별 예보</span>
+                <select id="days">
+                  <option value="0" data-i18n="off">끄기</option>
+                  <option value="2" data-i18n="tomorrowOnly" selected>내일</option>
+                </select>
+              </label>
+              <label for="hours"><span data-i18n="hourly">시간별 예보</span>
+                <select id="hours">
+                  <option value="0" data-i18n="off">끄기</option>
+                  <option value="compact" data-i18n="compactHours" selected>간단히 (4~5시간)</option>
+                  <option value="6" data-i18n="sixHours">6시간</option>
+                  <option value="12" data-i18n="twelveHours">12시간</option>
+                  <option value="24" data-i18n="dayHours">24시간</option>
+                </select>
+              </label>
+            </div>
+            <label><input type="checkbox" id="show-details" checked><span data-i18n="details">체감온도·습도</span></label>
+            <label><input type="checkbox" id="show-metrics" checked><span data-i18n="metrics">바람·자외선·대기질·일출/일몰</span></label>
+          </fieldset>
+          <fieldset class="options checklist">
+            <legend data-i18n="widgetEffects">배경 및 시각 효과</legend>
+            <label><input type="checkbox" id="images" checked><span data-i18n="useImages">배경 이미지</span></label>
+            <label><input type="checkbox" id="animated" checked><span data-i18n="animation">애니메이션</span></label>
+            <fieldset id="motion-controls">
+              <legend data-i18n="motionEffects">애니메이션 효과</legend>
+              <label><input type="checkbox" name="motion" value="celestial" checked><span data-i18n="celestial">천체</span></label>
+              <label><input type="checkbox" name="motion" value="clouds" checked><span data-i18n="clouds">구름</span></label>
+              <label><input type="checkbox" name="motion" value="precipitation" checked><span data-i18n="precipitation">강수·번개</span></label>
+              <label><input type="checkbox" name="motion" value="atmosphere" checked><span data-i18n="atmosphere">안개·먼지</span></label>
+            </fieldset>
+          </fieldset>
+        </section>
+        <section id="embed" role="tabpanel" aria-labelledby="tab-embed" hidden>
+          <h2><span data-i18n="embed">임베드 코드</span></h2>
+          <p class="muted"><span data-i18n="embedHelp">설정한 위젯의 HTML 코드를 복사합니다.</span></p>
+          <p class="muted" data-i18n="embedLegacy">임베드는 운영 Worker의 City·Classic 디자인으로 실제 날씨를 표시합니다. 새 카드 디자인과 테스트 날씨는 이 미리보기에서만 볼 수 있습니다.</p>
+          <textarea readonly id="embed-code" data-i18n-label="embedLabel" aria-label="HTML 임베드 코드" spellcheck="false"></textarea>
+        </section>
+      </div>
+      <section class="preview-col" aria-labelledby="preview-heading">
+        <div class="preview-title">
+          <svg aria-hidden="true" class="line-icon"><use href="#i-monitor"/></svg>
+          <div><h2 id="preview-heading"><span data-i18n="preview">미리보기</span></h2><p class="muted" id="preview-status" role="status"></p></div>
         </div>
-      </fieldset>
-      <label>Theme<select id="theme"><option value="auto">Automatic</option><option value="light">Light</option><option value="dark">Dark</option><option value="custom">Custom</option></select></label>
-      <div id="custom-colors" hidden class="colors"><label>Background<input type="color" id="bg" value="#ffffff"></label><label>Text<input type="color" id="fg" value="#182435"></label><label>Accent<input type="color" id="accent" value="#2763b8"></label></div>
-      <button type="button" class="secondary reset-button" id="reset-design">Reset widget settings</button>
-    </form>
-      </section>
-      <section class="settings-panel" id="panel-display" role="tabpanel" aria-labelledby="tab-display" tabindex="0" hidden>
-        <h2>Display options</h2>
-          <label>Show location name<select id="showName"><option value="true">On</option><option value="false">Off</option></select></label>
-          <div class="pair"><label>Temperature<select id="unit"><option value="c">°C</option><option value="f">°F</option></select></label><label>Layout<select id="layout"><option value="standard">Standard</option><option value="compact">Compact</option><option value="extended">Extended</option></select></label></div>
-          <div class="pair"><label>Daily forecast<select id="days"><option value="0">Off</option><option value="2" selected>Tomorrow only</option></select></label><label>Hourly forecast<select id="hours"><option value="0">Off</option><option value="6" selected>6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option></select></label></div>
-          <fieldset><legend>Visible sections</legend><label class="check"><input type="checkbox" name="sections" value="details" checked> Feels like, humidity, rain chance</label><label class="check"><input type="checkbox" name="sections" value="daily" checked> Daily forecast</label><label class="check"><input type="checkbox" name="sections" value="metrics" checked> Wind, UV, air quality, sunrise / sunset</label><label class="check"><input type="checkbox" name="sections" value="hourly" checked> Hourly forecast</label></fieldset>
-      <details class="disclosure">
-        <summary>Images and effects</summary>
-        <div class="detail-body">
-          <div class="pair"><label>Use images<select id="images"><option value="true">On</option><option value="false">Off</option></select></label><label>Animation<select id="animated"><option value="true">On</option><option value="false">Off</option></select></label></div>
-          <label>Eclipse (City)<select id="eclipse"><option value="auto">Automatic</option><option value="off">Off</option></select></label>
-          <fieldset id="motion-controls"><legend>Animated effects</legend><label class="check"><input type="checkbox" name="motion" value="celestial" checked> Celestial</label><label class="check"><input type="checkbox" name="motion" value="clouds" checked> Clouds</label><label class="check"><input type="checkbox" name="motion" value="precipitation" checked> Precipitation / lightning</label><label class="check"><input type="checkbox" name="motion" value="atmosphere" checked> Fog / dust</label></fieldset>
+        <div class="scenario">
+          <label for="scenario" data-i18n="scenario">테스트 날씨</label>
+          <select id="scenario">
+            <option value="sunny" data-i18n="sunny">맑음 · 낮</option>
+            <option value="partly" data-i18n="partly" selected>구름 조금 · 낮</option>
+            <option value="mostly" data-i18n="mostly">구름 많음 · 낮</option>
+            <option value="cloudy" data-i18n="cloudy">흐림</option>
+            <option value="night" data-i18n="night">맑음 · 밤</option>
+            <option value="partly-night" data-i18n="partlyNight">구름 조금 · 밤</option>
+            <option value="mostly-night" data-i18n="mostlyNight">구름 많음 · 밤</option>
+            <option value="showers" data-i18n="showersDay">흐리고 한때 비 · 낮</option>
+            <option value="rain" data-i18n="rain">비</option>
+            <option value="showers-night" data-i18n="showersNight">흐리고 한때 비 · 밤</option>
+            <option value="thunder" data-i18n="thunder">번개</option>
+            <option value="snow" data-i18n="snow">눈 · 낮</option>
+            <option value="snow-night" data-i18n="snowNight">눈 · 밤</option>
+            <option value="sleet" data-i18n="sleet">눈비</option>
+            <option value="fog" data-i18n="fogDay">안개 · 낮</option>
+            <option value="fog-night" data-i18n="fogNight">안개 · 밤</option>
+            <option value="dust" data-i18n="dust">황사</option>
+            <option value="live" data-i18n="liveWeather" disabled>실제 날씨</option>
+          </select>
         </div>
-      </details>
-      <details class="disclosure" id="worker-options" hidden>
-        <summary>Worker endpoint</summary>
-        <div class="detail-body"><p id="service-mode" class="hint"></p><label id="endpoint-field">Worker URL<input id="endpoint" type="url" placeholder="https://your-worker.workers.dev"></label><button type="button" class="secondary" id="check-service">Check service</button><p id="service-status" role="status"></p>
-<p class="hint" id="self-host-hint">Set a Worker URL to copy the widget code.</p></div>
-      </details>
+        <div class="actions preview-actions">
+          <button type="button" id="refresh"><svg class="line-icon" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="refresh">새로고침</span></button>
+          <button type="button" id="copy" class="primary"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="copy">임베드 코드 복사</span></button>
+        </div>
+        <p id="feedback" role="status" class="feedback"></p>
+        <div class="preview" id="widget-preview"></div>
       </section>
-      <section class="settings-panel" id="panel-code" role="tabpanel" aria-labelledby="tab-code" tabindex="0" hidden>
-        <h2>Embed code</h2>
-        <div class="embed-controls"><label>Embed format<select id="format"><option value="markdown">Markdown</option><option value="html">HTML</option></select></label><button id="copy-format" type="button" class="secondary" disabled>Copy code</button></div>
-        <label>Embed code<textarea id="output" rows="3" readonly></textarea></label>
-        <p class="hint">Widget URLs contain the selected region code or coordinates. Avoid publishing a location that could identify you.</p>
-      </section>
-    </div>
-  <section class="preview-panel" aria-labelledby="preview-title">
-    <h2 id="preview-title">Live weather</h2>
-    <div class="preview-selection">
-      <p id="selected-location" class="selection" role="status"><span id="location-kind">Default example</span><strong id="location-name">Seoul · Seocho-gu</strong><small id="location-context" hidden></small></p>
-      <button id="copy" type="button" disabled>Copy code</button>
-    </div>
-    <p id="status" role="status"></p>
-    <div class="preview-stage" id="preview-stage" hidden>
-      <img id="preview" width="480" alt="Weather for the selected location">
-    </div>
-    <p id="preview-note" role="status">Loading weather data…</p>
-    <button id="retry-weather" type="button" class="secondary" hidden>Retry weather request</button>
-  </section>
+    </section>
   </div>
 </main>
 <footer class="site-footer">
- <div class="page-width footer-inner">
-  <p class="footer-links">
-    <span class="source-group"><span>Weather data</span> <a href="https://www.data.go.kr/data/15084084/openapi.do">KMA</a> · <a href="https://open-meteo.com/">Open-Meteo</a></span>
-    <span class="source-group"><span>Location data</span> <a href="https://www.geonames.org/">GeoNames</a></span>
-  </p>
-  <p class="footer-links">
-    <span>© 2026 Jae Seong · <a href="https://github.com/JSeong2024/ONEUL-WEATHER">ONEUL</a></span>
-    <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/LICENSE">MIT License</a>
-  </p>
- </div>
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand"><img src="assets/oneul-logo-white.svg" alt="" width="84" height="56"><div><strong>ONEUL WEATHER</strong><span>Weather for your everyday.</span></div></div>
+      <nav class="footer-nav" data-i18n-label="footerMenu" aria-label="하단 메뉴">
+        <div><h2><span data-i18n="service">서비스</span></h2><a href="https://github.com/JSeong2024/ONEUL-WEATHER#readme"><span data-i18n="features">기능 소개</span></a></div>
+        <div><h2><span data-i18n="guide">가이드</span></h2><a id="guide-link" href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/docs/README.ko.md"><span data-i18n="userGuide">사용 가이드</span></a></div>
+        <div><h2><span data-i18n="project">프로젝트</span></h2><a href="https://github.com/JSeong2024/ONEUL-WEATHER/releases"><span data-i18n="releases">릴리즈 노트</span></a><a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/LICENSE"><span data-i18n="license">라이선스</span></a></div>
+      </nav>
+      <div class="providers">
+        <h2><span data-i18n="providers">데이터 제공처</span></h2>
+        <div class="providers-inner">
+          <a href="https://www.weather.go.kr/"><img src="assets/kma-symbol.png" alt="" width="40" height="40"><span><strong><span data-i18n="kma">기상청</span></strong><small>Korea Meteorological Administration</small></span></a>
+          <a href="https://open-meteo.com/"><svg class="line-icon" aria-hidden="true"><use href="#i-cloud"/></svg><span><strong>Open-Meteo</strong><small>Weather Data &amp; Forecast</small></span></a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom"><span>© 2026 ONEUL WEATHER. All rights reserved.</span><a class="github" href="https://github.com/JSeong2024/ONEUL-WEATHER" aria-label="ONEUL WEATHER GitHub"><img src="assets/github.svg" alt="" width="23" height="23"></a></div>
+  </div>
 </footer>
-</body></html>
+</body>
+</html>
