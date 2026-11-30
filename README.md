@@ -31,14 +31,14 @@ To use the default example for Seocho-gu, Seoul, copy one of the snippets below.
 ### Markdown
 
 ```markdown
-[![Weather](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&name=Seocho-gu&style=city)](https://github.com/JSeong2024/ONEUL-WEATHER)
+[![Weather](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&name=Seocho-gu&style=city)](https://jseong2024.github.io/ONEUL-WEATHER/?ui=en)
 ```
 
 ### Centered HTML
 
 ```html
 <p align="center">
-  <a href="https://github.com/JSeong2024/ONEUL-WEATHER">
+  <a href="https://jseong2024.github.io/ONEUL-WEATHER/?ui=en">
     <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;name=Seocho-gu&amp;style=city" alt="Weather" width="480">
   </a>
 </p>
