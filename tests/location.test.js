@@ -22,7 +22,7 @@ test('normalization filters invalid locations and duplicates',()=>{
   const row={name:'청주',latitude:36.62547,longitude:127.46108,admin1:'충청북도',country:'대한민국',country_code:'KR',timezone:'Asia/Seoul'};
   const items=normalizeResults({results:[row,row,{...row,latitude:100},{...row,latitude:null},null,{...row,name:'다른 청주',latitude:35}]});
   assert.equal(items.length,2);
-  assert.deepEqual(items[0],{lat:36.625,lon:127.461,name:'청주',context:'충청북도 · 대한민국',countryCode:'KR',timezone:'Asia/Seoul'});
+  assert.deepEqual(items[0],{lat:36.625,lon:127.461,name:'청주',context:'충청북도 · 대한민국',countryCode:'KR',countryName:'대한민국',adminAreas:['충청북도'],timezone:'Asia/Seoul'});
   assert.deepEqual(normalizeResults({}),[]);
   assert.equal([...displayName('가'.repeat(60))].length,48);
 });

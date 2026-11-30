@@ -37,7 +37,7 @@ Hiding the name does not remove the location from the URL.
   </tbody>
 </table>
 
-The configurator supports location, name visibility, widget language and City/Classic selection. `name`, `unit`, `theme`, `bg`, `fg`, `accent`, and layout presets are direct URL options, not separate controls on the current settings page. Custom colors apply when `theme=custom`.
+The configurator supports location, location name display (Short, Default, Detailed, Hidden), widget language and City/Classic selection. An explicit `name`, `unit`, `theme`, `bg`, `fg`, `accent`, and layout presets are direct URL options, not separate controls on the current settings page. Custom colors apply when `theme=custom`.
 
 ## Forecasts and information
 

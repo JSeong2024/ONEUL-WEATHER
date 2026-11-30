@@ -1,5 +1,5 @@
 // Search is explicitly user initiated. No geolocation, persistent history or weather calls.
-import {countryCodes, searchPlaces} from './location.js?v=7';
+import {countryCodes, searchPlaces} from './location.js?v=8';
 import {loadKoreanRegions, searchKoreanRegions} from './regions.js';
 import {mountSearchableSelect} from './searchable-select.js?v=1';
 

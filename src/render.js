@@ -142,6 +142,11 @@ export function celestialMotion(weather, date, options) {
     return css+'<g data-celestial-position="'+progress.toFixed(3)+'" transform="translate('+x+' '+y+')"'+(css?' class="celestial-arc"':'')+'>'+body+'</g>';
   };
 }
+function placeFontSize(name,base,width){
+  let units=0;
+  for(const c of name)units+=/\p{Script=Han}|\p{Script=Hangul}|\p{Script=Hiragana}|\p{Script=Katakana}/u.test(c)?1.05:/\s/u.test(c)?.36:/[A-ZMW@]/u.test(c)?.85:/[a-z0-9.,·]/u.test(c)?.65:1.05;
+  return Math.max(8,Math.min(base,Math.floor(width/Math.max(1,units))));
+}
 export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   // Hide decorative scenes, not the forecast's compact weather icons or data.
   if(o.images===false)o={...o,style:'classic',animated:false};
@@ -175,7 +180,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     ja:{wind:'風速',direction:'風向',uv:'UV指数',pm10:'PM10',pm25:'PM2.5',sunrise:'日の出',sunset:'日の入り',hourly:'時間別予報'}
   }[o.lang];
   const num=(v,suffix='',digits=1)=>Number.isFinite(v)?v.toFixed(digits)+suffix:'—';
-  const header='<a href="https://github.com/JSeong2024/ONEUL-WEATHER" aria-label="ONEUL WEATHER on GitHub"><text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted" text-decoration="underline">ONEUL WEATHER</text></a>'+(o.showName===false?'':'<text x="20" y="49" font-size="18" font-weight="600">'+escapeXml(short(o.name,24))+'</text>');
+  const header='<a href="https://github.com/JSeong2024/ONEUL-WEATHER" aria-label="ONEUL WEATHER on GitHub"><text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted" text-decoration="underline">ONEUL WEATHER</text></a>'+(o.showName===false?'':'<text data-location-name="true" x="20" y="49" font-size="'+placeFontSize(o.name,18,430)+'" font-weight="600">'+escapeXml(o.name)+'</text>');
   const current='<g data-weather-tooltip="'+escapeXml(label(w.code))+'" transform="translate(17 59) scale(1.15)">'+weatherIcon(w.code,w.day,o.animated&&o.style==='classic',Math.max(w.rainAmount??0,w.showers??0,w.snowAmount??0))+'</g><text x="100" y="100" font-size="31" font-weight="700" class="accent">'+temp(w.temperature,o.unit,true)+'</text><text x="102" y="122" font-size="14" class="muted">'+escapeXml(label(w.code))+'</text>';
   const dailyAdvanced=enabled('daily')&&o.days!==0&&o.dailyStyle&&o.dailyStyle!=='summary';
   const showTomorrow=enabled('daily')&&o.days!==0&&tomorrow&&!dailyAdvanced;
@@ -250,7 +255,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
       const outside=new Set(o.bannerOutside??[]);
       const showPlace=o.showName!==false,placeOutside=showPlace&&outside.has('name');
       const weatherOutside=outside.has('weather'),metricsOutside=outside.has('metrics');
-      const place=showPlace?'<text data-banner-group="name" data-placement="'+(placeOutside?'outside':'inside')+'" '+(placeOutside?'x="20" y="49"':'class="banner-text" x="37" y="87"')+' font-size="19" font-weight="800">'+escapeXml(short(o.name,24))+'</text>':'';
+      const place=showPlace?'<text data-banner-group="name" data-placement="'+(placeOutside?'outside':'inside')+'" '+(placeOutside?'x="20" y="49"':'class="banner-text" x="37" y="87"')+' font-size="'+placeFontSize(o.name,19,placeOutside?430:400)+'" font-weight="800" data-location-name="true">'+escapeXml(o.name)+'</text>':'';
       const readingY=showPlace&&!placeOutside?99:80;
       const readWeather=(top,external)=>{
         const cls=external?'':' class="banner-text"',detailCls=external?' class="muted"':cls;
@@ -294,4 +299,4 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
   }
   return frame(o,header+body,title,height);
 }
-export function renderError(o){const message=labels[o.lang].error;return frame({...o,animated:false},`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text>${o.showName===false?'':`<text x="20" y="58" font-size="17">${escapeXml(short(o.name,24))}</text>`}<text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
+export function renderError(o){const message=labels[o.lang].error;return frame({...o,animated:false},`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text>${o.showName===false?'':`<text data-location-name="true" x="20" y="58" font-size="${placeFontSize(o.name,17,430)}">${escapeXml(o.name)}</text>`}<text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}

@@ -1,8 +1,8 @@
-import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=3";
-import {widgetURL} from "./location.js?v=7";
+import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=4";
+import {widgetURL} from "./location.js?v=8";
 import {embedCode, publicEndpoint} from "./service.js?v=4";
-import {pageTranslations} from "./translations.js?v=13";
-import {localPreview} from "./preview.js?v=27";
+import {pageTranslations} from "./translations.js?v=14";
+import {localPreview} from "./preview.js?v=28";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -137,7 +137,7 @@ function displaySettings() {
   motionControls.disabled = !images.checked || !animated.checked;
   for (const button of styleButtons) button.disabled = !images.checked;
   bannerControls.disabled=widgetStyle!=='city'||!images.checked;
-  bannerInputs.find(input=>input.value==='name').disabled=!name.checked;
+  bannerInputs.find(input=>input.value==='name').disabled=name.value==='none';
   bannerInputs.find(input=>input.value==='metrics').disabled=!metrics.checked;
   const bannerOutside=bannerControls.disabled?[]:bannerInputs.filter(input=>input.checked&&!input.disabled).map(input=>input.value);
   const {dailyStyle,dailyMode,hourStyle,rainDisplay}=displayControls;
@@ -155,7 +155,7 @@ function displaySettings() {
   select('#banner-outside').querySelector('p').textContent=t(bannerControls.disabled?'bannerDisabled':'bannerOutsideHelp');
   return {
     bannerOutside,dailyStyle:dailyOff?"summary":dailyStyle.value,dailyMode:dailyMode.disabled?"daily":dailyMode.value,hourStyle:hourlyOff?"default":hourStyle.value,rainDisplay:rainDisplay.disabled?"auto":rainDisplay.value,
-    name:name.checked, days:Number(days.value), hours:hours.value === "compact" ? "compact" : Number(hours.value),
+    name:name.value!=='none',nameMode:name.value, days:Number(days.value), hours:hours.value === "compact" ? "compact" : Number(hours.value),
     details:details.checked, metrics:metrics.checked, images:images.checked, animated:images.checked&&animated.checked,
     motion:motionInputs.filter(input => input.checked).map(input => input.value)
   };
@@ -239,7 +239,8 @@ function queuePreview(reload = false) {
 
 function updateSettings() {
   const lang = languageControl.value;
-  const nextWidget = getWidget(displaySettings(), lang, placeName(selectedPlace, lang));
+  const settings=displaySettings();
+  const nextWidget = getWidget(settings, lang, placeName(selectedPlace, lang, settings.nameMode));
   if (currentWidget?.source !== nextWidget.source || currentWidget.settings.hours !== nextWidget.settings.hours) {
     for (const [format, field] of Object.entries(embedFields)) {
       field.value = embedCode(nextWidget.source, format);

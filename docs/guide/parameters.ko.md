@@ -37,7 +37,7 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
   </tbody>
 </table>
 
-설정 페이지에서는 지역, 지역명 표시 여부, 위젯 언어, City/Classic을 선택할 수 있습니다. `name`, `unit`, `theme`, `bg`, `fg`, `accent`, 레이아웃 프리셋은 현재 설정 페이지에 별도의 선택 항목이 없는 URL 옵션입니다. 사용자 지정 색상은 `theme=custom`에서 적용됩니다.
+설정 페이지에서는 지역, 지역명 표시 방식(간단히, 기본, 자세히, 표시 안 함), 위젯 언어, City/Classic을 선택할 수 있습니다. 직접 지정하는 `name`, `unit`, `theme`, `bg`, `fg`, `accent`, 레이아웃 프리셋은 현재 설정 페이지에 별도의 선택 항목이 없는 URL 옵션입니다. 사용자 지정 색상은 `theme=custom`에서 적용됩니다.
 
 ## 예보 및 표시 정보
 

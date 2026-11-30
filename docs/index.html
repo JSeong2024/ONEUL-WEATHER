@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="style.css?v=18">
   <link rel="stylesheet" href="weather-preview.css?v=7">
   <script defer src="https://unpkg.com/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
-  <script type="module" src="builder.js?v=26"></script>
+  <script type="module" src="builder.js?v=27"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -153,7 +153,16 @@
           <p class="muted"><span data-i18n="displayHelp">위젯에 표시할 정보를 선택합니다.</span></p>
           <fieldset class="options checklist">
             <legend data-i18n="weatherData">날씨 정보</legend>
-            <label><input type="checkbox" id="show-name" checked><span data-i18n="showName">지역명</span></label>
+            <div class="forecast-controls">
+              <label for="show-name"><span data-i18n="showName">지역명</span>
+                <select id="show-name">
+                  <option value="simple" data-i18n="nameSimple">간단히</option>
+                  <option value="standard" data-i18n="nameStandard" selected>기본</option>
+                  <option value="full" data-i18n="nameFull">자세히</option>
+                  <option value="none" data-i18n="nameNone">표시 안 함</option>
+                </select>
+              </label>
+            </div>
             <div class="forecast-controls">
               <label for="days"><span data-i18n="daily">일별 예보</span>
                 <select id="days">

@@ -1,12 +1,15 @@
-import {coordinates, coordinateLabel} from "./location.js?v=7";
-import {mountPlaceSearch} from "./place-search.js?v=2";
+import {coordinates} from "./location.js?v=8";
+import {placeName} from "./place-name.js?v=1";
+export {placeName};
+import {mountPlaceSearch} from "./place-search.js?v=3";
 import {mountSearchableSelect} from "./searchable-select.js?v=1";
 import {loadKoreanRegions, regionName, nearestKoreanRegion} from "./regions.js";
 
 export const defaultPlace = {
   lat: 37.506,
   lon: 127.006,
-  labels: {ko: "서울시 서초구", en: "Seoul · Seocho-gu", ja: "ソウル市瑞草区"}
+  countryCode: "KR",
+  labelParts: {ko:{parent:"서울",leaf:"서초구"},en:{parent:"Seoul",leaf:"Seocho-gu"},ja:{parent:"ソウル",leaf:"瑞草区"}}
 };
 
 const mapPoint = ({lat, lon}) => [Math.max(-85, Math.min(85, lat)), lon];
@@ -94,7 +97,7 @@ export function mountLocationPicker({t, onSelect}) {
   }
 
   function choose(nextPlace, region, center = true) {
-    place = nextPlace;
+    place = region?{...nextPlace,regionRow:region,countryCode:'KR'}:nextPlace;
     selectedRegion = region;
     lat.value = place.lat;
     lon.value = place.lon;
@@ -115,7 +118,7 @@ export function mountLocationPicker({t, onSelect}) {
     loadKoreanRegions().then(catalog => {
       if (chosen !== place) return;
       const near = nearestKoreanRegion(catalog, point);
-      if (near) {place={...point,name:regionName(near)};search.sync();onSelect(place);}
+      if (near) {place={...point,name:regionName(near),regionRow:near,countryCode:'KR'};search.sync();onSelect(place);}
     }).catch(() => {});
   }
 
@@ -240,6 +243,3 @@ export function mountLocationPicker({t, onSelect}) {
   return {resizeMap, translate};
 }
 
-export function placeName(place, language) {
-  return place.labels?.[language] || place.name || coordinateLabel(place);
-}

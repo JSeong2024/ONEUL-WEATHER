@@ -26,7 +26,7 @@ export function normalizeResults(data){
     const admin=[item.admin4,item.admin3,item.admin2,item.admin1,item.country].map(text).filter(Boolean);
     const context=[...new Set(admin.filter(v=>v!==name))].join(' · ');
     const key=[name,point.lat,point.lon,context].join('|');if(seen.has(key))continue;seen.add(key);
-    result.push({...point,name,context,countryCode:text(item.country_code),timezone:text(item.timezone)});
+    result.push({...point,name,context,countryCode:text(item.country_code),countryName:text(item.country),adminAreas:[item.admin1,item.admin2,item.admin3,item.admin4].map(text).filter(Boolean),timezone:text(item.timezone)});
     if(result.length===20)break;
   }
   return result;

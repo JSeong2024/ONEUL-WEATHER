@@ -37,7 +37,7 @@ await page.route('https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/mai
 let searchCalls=0;
 await page.route('https://geocoding-api.open-meteo.com/**',async route=>{
  searchCalls++;const url=new URL(route.request().url()),q=url.searchParams.get('name'),country=url.searchParams.get('countryCode');
- const places=q==='Cherrapunji'?[{name:'Cherrapunji',country_code:'IN',country:'India',admin1:'Meghalaya',latitude:25.3,longitude:91.7}]:q==='London'?[{name:'London',country_code:'GB',country:'United Kingdom',latitude:51.507,longitude:-0.128},{name:'London',country_code:'CA',country:'Canada',latitude:42.983,longitude:-81.233}]:[];
+ const places=q==='Hollywood'?[{name:'Hollywood',country_code:'US',country:'United States',admin1:'California',latitude:34.1,longitude:-118.3},{name:'Hollywood',country_code:'US',country:'United States',admin1:'Florida',latitude:26,longitude:-80.1}]:q==='Cherrapunji'?[{name:'Cherrapunji',country_code:'IN',country:'India',admin1:'Meghalaya',latitude:25.3,longitude:91.7}]:q==='London'?[{name:'London',country_code:'GB',country:'United Kingdom',latitude:51.507,longitude:-0.128},{name:'London',country_code:'CA',country:'Canada',latitude:42.983,longitude:-81.233}]:[];
  await route.fulfill({json:{results:places.filter(p=>!country||p.country_code===country)},headers:{'access-control-allow-origin':'*'}});
 });
 // No external network is needed; astronomy's built-in offline fallback is used.
@@ -78,7 +78,7 @@ try{
  await page.locator('#location-results [role="option"]').first().waitFor({state:'visible'});
  assert.equal(requests,startRequests,'Search must not request weather before selection');
  await search.press('ArrowDown');await search.press('Enter');await visible();
- assert.equal(await search.inputValue(),'Cherrapunji');assert.ok(requests>startRequests);
+ assert.equal(await search.inputValue(),'Meghalaya · Cherrapunji');assert.ok(requests>startRequests);
  await chooseCountry('KR');await search.fill('서원구');
  await page.locator('#location-results [role="option"]').first().waitFor({state:'visible'});
  await search.press('ArrowDown');await search.press('Enter');await visible();
@@ -88,6 +88,22 @@ try{
  assert.equal(await page.locator('#location-results [role="option"]').count(),1);
  assert.match(await page.locator('#location-results').innerText(),/Canada/);
  await search.press('Escape');assert.match(await search.inputValue(),/서원구/);
+ await chooseCountry('US');await search.fill('Hollywood');
+ await page.locator('#location-results [role="option"]').nth(1).waitFor({state:'visible'});
+ await page.locator('#location-results [role="option"]').filter({hasText:'Florida'}).click();await visible();
+ assert.equal(await search.inputValue(),'Florida · Hollywood');
+ const nameMode=page.locator('#show-name');
+ await tab('info');await nameMode.selectOption('simple');await visible();
+ assert.equal(await page.locator('#widget-preview [data-location-name]').textContent(),'Hollywood');
+ await nameMode.selectOption('full');await visible();
+ assert.match(await page.locator('#widget-preview [data-location-name]').textContent(),/Florida · Hollywood$/);
+ await nameMode.selectOption('none');await visible();
+ assert.equal(await page.locator('#widget-preview [data-location-name]').count(),0);
+ await nameMode.selectOption('standard');await visible();
+ assert.equal(await page.locator('#widget-preview [data-location-name]').textContent(),'Florida · Hollywood');
+ await tab('basic');await search.fill('Hollywood');
+ await page.locator('#location-results [role="option"]').filter({hasText:'California'}).click();await visible();
+ assert.equal(await page.locator('#widget-preview [data-location-name]').textContent(),'California · Hollywood');
  await chooseCountry('');assert.ok(searchCalls>0);
  const original=await widget.getAttribute('viewBox');
  await tab('info');
