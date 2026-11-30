@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#f7f9fc">
   <title>위젯 만들기 | ONEUL WEATHER</title>
   <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
-  <link rel="stylesheet" href="style.css?v=7">
-  <script type="module" src="builder.js?v=2"></script>
+  <link rel="stylesheet" href="style.css?v=8">
+  <script type="module" src="builder.js?v=3"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -138,7 +138,7 @@
         </section>
         <section id="info" role="tabpanel" aria-labelledby="tab-info" hidden>
           <h2><span data-i18n="display">표시 정보 선택</span></h2>
-          <p class="muted"><span data-i18n="displayHelp">미리보기에 표시할 항목을 선택합니다.</span></p>
+          <p class="muted"><span data-i18n="displayHelp">위젯에 표시할 날씨 정보와 효과를 선택합니다.</span></p>
           <fieldset class="options checklist">
             <legend data-i18n="weatherData">날씨 정보</legend>
             <label><input type="checkbox" id="show-name" checked><span data-i18n="showName">지역명</span></label>
@@ -159,7 +159,7 @@
               </label>
             </div>
             <label><input type="checkbox" id="show-details" checked><span data-i18n="details">체감온도·습도</span></label>
-            <label><input type="checkbox" id="show-metrics" checked><span data-i18n="metrics">바람·자외선·대기질·일출/일몰</span></label>
+            <label><input type="checkbox" id="show-metrics" checked><span data-i18n="metrics">부가 날씨 정보</span></label>
           </fieldset>
           <fieldset class="options checklist">
             <legend data-i18n="widgetEffects">배경 및 시각 효과</legend>
@@ -167,7 +167,7 @@
             <label><input type="checkbox" id="animated" checked><span data-i18n="animation">애니메이션</span></label>
             <fieldset id="motion-controls">
               <legend data-i18n="motionEffects">애니메이션 효과</legend>
-              <label><input type="checkbox" name="motion" value="celestial" checked><span data-i18n="celestial">천체</span></label>
+              <label><input type="checkbox" name="motion" value="celestial" checked><span data-i18n="celestial">태양·달</span></label>
               <label><input type="checkbox" name="motion" value="clouds" checked><span data-i18n="clouds">구름</span></label>
               <label><input type="checkbox" name="motion" value="precipitation" checked><span data-i18n="precipitation">강수·번개</span></label>
               <label><input type="checkbox" name="motion" value="atmosphere" checked><span data-i18n="atmosphere">안개·먼지</span></label>
@@ -176,8 +176,22 @@
         </section>
         <section id="embed" role="tabpanel" aria-labelledby="tab-embed" hidden>
           <h2><span data-i18n="embed">임베드 코드</span></h2>
-          <p class="muted"><span data-i18n="embedHelp">설정한 위젯의 HTML 코드를 복사합니다.</span></p>
-          <textarea readonly id="embed-code" data-i18n-label="embedLabel" aria-label="HTML 임베드 코드" spellcheck="false"></textarea>
+          <p class="muted"><span data-i18n="embedHelp">GitHub(Markdown) 및 웹페이지용 위젯 HTML 코드를 복사합니다.</span></p>
+          <div class="embed-option">
+            <div class="embed-option-heading actions">
+              <label for="embed-markdown">GitHub (Markdown)</label>
+              <button type="button" data-copy-format="markdown" data-i18n="copyMarkdown">Markdown 복사</button>
+            </div>
+            <textarea readonly id="embed-markdown" rows="3" spellcheck="false"></textarea>
+          </div>
+          <div class="embed-option">
+            <div class="embed-option-heading actions">
+              <label for="embed-code" data-i18n="embedHtml">웹페이지 (HTML)</label>
+              <button type="button" data-copy-format="html" data-i18n="copyHtml">HTML 복사</button>
+            </div>
+            <textarea readonly id="embed-code" rows="6" spellcheck="false"></textarea>
+          </div>
+          <p id="embed-feedback" role="status" class="feedback"></p>
         </section>
       </div>
       <section class="preview-col" aria-labelledby="preview-heading">
@@ -187,7 +201,7 @@
         </div>
         <div class="actions preview-actions">
           <button type="button" id="refresh"><svg class="line-icon" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="refresh">새로고침</span></button>
-          <button type="button" id="copy" class="primary"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="copy">임베드 코드 복사</span></button>
+          <button type="button" id="copy" class="primary" data-copy-format="html"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="copyHtml">HTML 복사</span></button>
         </div>
         <p id="feedback" role="status" class="feedback"></p>
         <div class="preview" id="widget-preview" hidden></div>
@@ -207,9 +221,9 @@
       <div class="providers">
         <h2><span data-i18n="providers">데이터 제공처</span></h2>
         <div class="providers-inner">
-          <a href="https://www.weather.go.kr/"><img src="assets/kma-symbol.png" alt="" width="40" height="40"><span><strong><span data-i18n="kma">기상청</span></strong><small>Korea Meteorological Administration</small></span></a>
-          <a href="https://open-meteo.com/"><img src="assets/icon_open_meteo_negative.png" alt="" width="40" height="40"><span><strong>Open-Meteo</strong><small>Weather Data &amp; Forecast</small></span></a>
-          <a href="https://atmosphere.copernicus.eu/"><img src="assets/icon_CAMS_negative.png" alt="" width="40" height="40"><span><strong>CAMS</strong><small data-i18n="camsData">대기질 데이터</small></span></a>
+          <a href="https://www.weather.go.kr/"><img src="assets/kma-symbol.png" alt="" width="40" height="40"><span><strong>KMA</strong><small data-i18n="kmaSubtitle">대한민국 기상청</small></span></a>
+          <a href="https://open-meteo.com/"><img src="assets/icon_open_meteo_negative.png" alt="" width="40" height="40"><span><strong>Open-Meteo</strong><small data-i18n="openMeteoSubtitle">무료 날씨 API</small></span></a>
+          <a href="https://atmosphere.copernicus.eu/"><img src="assets/icon_CAMS_negative.png" alt="" width="40" height="40"><span><strong>CAMS</strong><small data-i18n="camsSubtitle">대기 모니터링 서비스</small></span></a>
         </div>
       </div>
     </div>

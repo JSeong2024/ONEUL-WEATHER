@@ -37,7 +37,13 @@ test('public endpoint and embed helpers',async()=>{
   assert.equal(endpointOrigin(''),'');assert.doesNotThrow(()=>endpointOrigin(publicEndpoint));assert.equal(endpointOrigin('https://example.workers.dev/'),'https://example.workers.dev');
   for(const x of ['http://example.com','https://example.com/path','https://user:pass@example.com','https://example.com/?key=secret'])assert.throws(()=>endpointOrigin(x));
   assert.equal(embedCode('https://example.test/weather.svg?lat=0&lon=0'),'[![Weather](https://example.test/weather.svg?lat=0&lon=0)](https://github.com/JSeong2024/ONEUL-WEATHER)');
-  assert.match(embedCode('https://example.test/weather.svg?lat=0&lon=0','html'),/<a href="https:\/\/github\.com\/JSeong2024\/ONEUL-WEATHER"><img src="https:\/\/example\.test\/weather\.svg\?lat=0&amp;lon=0" alt="Weather"><\/a>/);
+  assert.equal(embedCode('https://example.test/weather.svg?lat=0&lon=0','html'),[
+    '<p align="center">',
+    '  <a href="https://github.com/JSeong2024/ONEUL-WEATHER">',
+    '    <img src="https://example.test/weather.svg?lat=0&amp;lon=0" alt="Weather" width="480">',
+    '  </a>',
+    '</p>'
+  ].join('\n'));
   assert.deepEqual(await checkService('https://example.test',async url=>{assert.equal(url.pathname,'/health');return Response.json({status:'ok',version:'0.7.2',rateLimit:true});}),{version:'0.7.2',rateLimit:true});
   await assert.rejects(checkService('https://example.test',async()=>new Response('',{status:503})));
 });

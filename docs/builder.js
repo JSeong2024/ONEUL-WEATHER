@@ -1,7 +1,7 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
 import {widgetURL} from "./location.js";
-import {checkService, publicEndpoint, supportsForecastLayout} from "./service.js";
-import {pageTranslations} from "./translations.js";
+import {checkService, embedCode, publicEndpoint, supportsForecastLayout} from "./service.js?v=2";
+import {pageTranslations} from "./translations.js?v=2";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -108,7 +108,8 @@ let currentWidget;
 let previewTimer;
 let previewRevision = 0;
 let previewObjectURL;
-const embedCode = select("#embed-code");
+const embedFields = {markdown: select("#embed-markdown"), html: select("#embed-code")};
+const embedFeedback = select("#embed-feedback");
 const feedback = select("#feedback");
 const styleButtons = [...document.querySelectorAll(".cards button")];
 const languageControl = select("#language");
@@ -236,9 +237,12 @@ function queuePreview(reload = false) {
 function updateSettings() {
   const lang = languageControl.value;
   const nextWidget = getWidget(displaySettings(), lang, placeName(selectedPlace, lang));
-  const escapeAttribute = value => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  embedCode.value = `<img src="${escapeAttribute(nextWidget.source)}" width="480" alt="${escapeAttribute(nextWidget.alt)}">`;
   if (currentWidget?.source !== nextWidget.source) {
+    for (const [format, field] of Object.entries(embedFields)) {
+      field.value = embedCode(nextWidget.source, format);
+    }
+    embedFeedback.textContent = "";
+    feedback.textContent = "";
     currentWidget = nextWidget;
     queuePreview();
   } else {
@@ -261,20 +265,28 @@ for (const input of [languageControl, ...Object.values(displayControls), ...moti
   });
 }
 refresh.addEventListener("click", () => queuePreview(true));
-select("#copy").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(embedCode.value);
-  } catch {
-    openTab(select("#tab-embed"));
-    embedCode.focus();
-    embedCode.select();
-    if (!document.execCommand("copy")) {
-      feedback.textContent = t("copyFallback");
-      return;
+for (const button of document.querySelectorAll("[data-copy-format]")) {
+  button.addEventListener("click", async () => {
+    const field = embedFields[button.dataset.copyFormat];
+    let status = button.id === "copy" ? feedback : embedFeedback;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(field.value);
+      copied = true;
+    } catch {
+      openTab(select("#tab-embed"));
+      field.focus();
+      field.select();
+      status = embedFeedback;
+      try {
+        copied = document.execCommand("copy");
+      } catch {
+        // The selected code remains available for manual copying.
+      }
     }
-  }
-  feedback.textContent = t("copied");
-});
+    status.textContent = t(copied ? "copied" : "copyFallback");
+  });
+}
 const supportedLanguages = ["ko", "en", "ja"];
 const pageLanguageControl = select("#page-language");
 const pageURL = new URL(location.href);
@@ -302,6 +314,7 @@ function updatePageLanguage() {
     ? "https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/docs/README.ko.md"
     : "https://github.com/JSeong2024/ONEUL-WEATHER#readme";
   feedback.textContent = "";
+  embedFeedback.textContent = "";
   updateSettings();
 }
 
