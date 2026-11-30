@@ -259,3 +259,23 @@ select:disabled{opacity:.65;cursor:default}
 .brand img.brand-wordmark{width:clamp(124px,23vw,220px);height:auto;max-width:100%;object-fit:contain}@media(max-width:420px){.brand img.brand-wordmark{width:125px}}
 
 .banner-outside{border:1px solid var(--line);border-radius:7px;padding:8px 10px;margin:4px 0 12px;min-width:0}.banner-outside legend{font-size:13px;font-weight:700}.banner-outside label{display:flex;align-items:center;gap:6px;margin:4px 0;font-size:13px}.banner-outside p{font-size:11px;margin:6px 0 0}.banner-outside:disabled{opacity:.65}
+
+/* Searchable location dropdowns: one input, no extra visible filter field. */
+.searchable-select{position:relative;min-width:0;width:100%}
+.searchable-select-control{display:flex;align-items:center;min-width:0;border:1px solid #cdd8e9;border-radius:8px;background:#fbfcfe;height:42px}
+.searchable-select-control:focus-within{border-color:#1971ff;box-shadow:0 0 0 1px #1971ff}
+.searchable-select-control input{flex:1;min-width:0;width:100%;height:100%;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;padding:0 10px;outline:none}
+.searchable-select-control input:focus-visible{outline:none}
+.searchable-select-control:has(input:disabled){opacity:.65}
+.searchable-select-arrow{display:grid;place-items:center;width:28px;height:100%;flex:none;cursor:pointer}
+.searchable-select-arrow::before{content:"";width:7px;height:7px;border-right:1.6px solid var(--ink);border-bottom:1.6px solid var(--ink);transform:translateY(-2px) rotate(45deg)}
+.searchable-select-control:has(input:disabled) .searchable-select-arrow{cursor:default}
+#country-filter-picker{font-size:12px}
+#place-search .searchable-select-control{height:34px}
+.searchable-select-panel{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:24;max-height:240px;overflow:auto;overscroll-behavior:contain;border:1px solid #cdd8e9;border-radius:8px;background:#fff;box-shadow:0 6px 18px #18345518}
+.searchable-select-panel[hidden],.searchable-select-empty[hidden]{display:none}
+.searchable-select-panel [role=option]{padding:9px 10px;font-size:13px;font-weight:500;color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.searchable-select-panel [role=option].active,.searchable-select-panel [role=option]:hover{background:#edf5ff}
+.searchable-select-panel [aria-selected=true]{font-weight:750;color:#0756d8}
+.searchable-select-empty{padding:10px;font-size:12px;font-weight:400;color:var(--muted)}
+.location-fields label:has(.searchable-select){font-size:13px}

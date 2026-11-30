@@ -1,6 +1,7 @@
 // Search is explicitly user initiated. No geolocation, persistent history or weather calls.
 import {countryCodes, searchPlaces} from './location.js?v=7';
 import {loadKoreanRegions, searchKoreanRegions} from './regions.js';
+import {mountSearchableSelect} from './searchable-select.js?v=1';
 
 function merge(local,global,limit=10){
  const seen=new Set(),out=[];
@@ -39,6 +40,7 @@ export async function findPlaces(query,country,lang,{load=loadKoreanRegions,remo
 export function mountPlaceSearch({t,selectedName,onChoose}){
  const root=document.getElementById('place-search'),input=document.getElementById('location-search'),filter=document.getElementById('country-filter'),list=document.getElementById('location-results'),status=document.getElementById('location-status');
  const cache=new Map();
+ const countryPicker=mountSearchableSelect(filter,{label:()=>filter.getAttribute('aria-label')||'Country',empty:()=>t('searchEmpty')});
  let language='',message='',items=[],active=-1,timer,controller,revision=0,editing=false,composing=false;
  function tell(key=''){message=key;status.textContent=key?t(key):'';}
  function cancel(){clearTimeout(timer);controller?.abort();controller=undefined;++revision;}
@@ -102,7 +104,7 @@ export function mountPlaceSearch({t,selectedName,onChoose}){
    let names;try{names=new Intl.DisplayNames([language],{type:'region'});}catch{}
    const labels=countryCodes.map(code=>[code,names?.of(code)||code]).sort((a,b)=>a[1].localeCompare(b[1],language));
    filter.replaceChildren(new Option(t('allCountries'),''),...labels.map(([code,label])=>new Option(label,code)));
-   filter.value=selected;input.placeholder=t('placeSearch');
+   filter.value=selected;countryPicker.sync();input.placeholder=t('placeSearch');
    if(editing)schedule();else input.value=selectedName();
   }
   if(message)tell(message);

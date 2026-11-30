@@ -1,5 +1,6 @@
 import {coordinates, coordinateLabel} from "./location.js?v=7";
-import {mountPlaceSearch} from "./place-search.js?v=1";
+import {mountPlaceSearch} from "./place-search.js?v=2";
+import {mountSearchableSelect} from "./searchable-select.js?v=1";
 import {loadKoreanRegions, regionName, nearestKoreanRegion} from "./regions.js";
 
 export const defaultPlace = {
@@ -60,6 +61,10 @@ export function mountLocationPicker({t, onSelect}) {
   const mapButton = select("open-map");
   const mapPanel = select("map-panel");
   const coordinateStatus = select("coordinate-status");
+  const regionPickers=new Map([province,district,town].map(input=>[input,mountSearchableSelect(input,{
+    label:()=>input.closest("label")?.querySelector("span")?.textContent||"",
+    empty:()=>t("searchEmpty"),words:true
+  })]));
   let place = defaultPlace;
   let selectedRegion;
   let rows;
@@ -84,6 +89,7 @@ export function mountLocationPicker({t, onSelect}) {
     select("map-status").textContent = mapMessage ? t(mapMessage) : "";
     coordinateStatus.textContent = coordinateMessage ? t(coordinateMessage) : "";
     mapButton.textContent = t(mapPanel.hidden ? "openMap" : "closeMap");
+    for(const picker of regionPickers.values())picker.sync();
     search.translate();
   }
 
@@ -116,6 +122,7 @@ export function mountLocationPicker({t, onSelect}) {
   function populate(input, items, placeholder) {
     input.replaceChildren(new Option(t(placeholder), ""), ...items.map(([value, label]) => new Option(label, value)));
     input.disabled = items.length === 0;
+    regionPickers.get(input)?.sync();
   }
 
   function populateDistricts() {
@@ -137,6 +144,7 @@ export function mountLocationPicker({t, onSelect}) {
     district.value = selectedRegion?.district ?? (place === defaultPlace ? "서초구" : "");
     populateTowns();
     town.value = selectedRegion?.town ? selectedRegion.code : "";
+    for(const picker of regionPickers.values())picker.sync();
   }
 
   function chooseRegion() {
