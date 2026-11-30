@@ -1,16 +1,48 @@
 import {localPreview} from './preview.js?v=12';
 import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast,supportsForecastLayout} from './service.js?v=3';
-import {language,t,matches,translatePage} from './i18n.js?v=9';
+import {language,t,matches,translatePage} from './i18n.js?v=10';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js?v=5';
 import {loadKoreanRegions,regionName,searchKoreanRegions,nearestKoreanRegion} from './regions.js';
 const el=id=>document.getElementById(id);
-const fields=['lat','lon','name','showName','lang','unit','theme','animated','images','style','eclipse','layout','days','hours','bg','fg','accent'];
+const settingsTabs=el('settings-tabs');
+const tabs=[...settingsTabs.querySelectorAll('[role="tab"]')];
+const tabsAbove=matchMedia('(max-width: 900px)');
+const setTabOrientation=()=>settingsTabs.setAttribute('aria-orientation',tabsAbove.matches?'horizontal':'vertical');
+setTabOrientation();
+tabsAbove.addEventListener('change',setTabOrientation);
+function showSettingsTab(active){
+  for(const tab of tabs){
+    const selected=tab===active;
+    tab.setAttribute('aria-selected',String(selected));
+    tab.tabIndex=selected?0:-1;
+    el(tab.getAttribute('aria-controls')).hidden=!selected;
+  }
+  if(active.id==='tab-basic'&&map&&!el('map-panel').hidden)requestAnimationFrame(()=>map.invalidateSize());
+}
+for(const tab of tabs)tab.addEventListener('click',()=>showSettingsTab(tab));
+settingsTabs.addEventListener('keydown',event=>{
+  const index=tabs.indexOf(event.target);
+  if(index<0)return;
+  const previous=tabsAbove.matches?'ArrowLeft':'ArrowUp';
+  const next=tabsAbove.matches?'ArrowRight':'ArrowDown';
+  let target;
+  if(event.key===previous)target=tabs[(index+tabs.length-1)%tabs.length];
+  else if(event.key===next)target=tabs[(index+1)%tabs.length];
+  else if(event.key==='Home')target=tabs[0];
+  else if(event.key==='End')target=tabs.at(-1);
+  else return;
+  event.preventDefault();
+  showSettingsTab(target);
+  target.focus();
+});
+const widgetStyle=()=>el('style').querySelector('input:checked').value;
+const fields=['lat','lon','name','showName','lang','unit','theme','animated','images','eclipse','layout','days','hours','bg','fg','accent'];
 const checkValues=name=>[...document.querySelectorAll('input[name="'+name+'"]:checked')].map(input=>input.value).join(',')||'none';
 const setChecks=(name,values)=>{for(const input of document.querySelectorAll('input[name="'+name+'"]'))input.checked=values.includes(input.value);};
 const presets={compact:[0,0,['details']],standard:[2,6,['details','daily','metrics','hourly']],extended:[2,24,['details','daily','metrics','hourly']]};
 function applyPreset(){const [days,hours,sections]=presets[el('layout').value];el('days').value=String(days);el('hours').value=String(hours);setChecks('sections',sections);}
 function syncControls(){
-  const style=el('style').value,images=el('images').value==='true';
+  const style=widgetStyle(),images=el('images').value==='true';
   el('custom-colors').hidden=el('theme').value!=='custom';
   el('style').disabled=!images;
   el('eclipse').disabled=!images||style==='classic';
@@ -18,7 +50,7 @@ function syncControls(){
   el('motion-controls').disabled=!images||el('animated').value!=='true';
 }
 function designValues(){
-  const values={...Object.fromEntries(fields.map(key=>[key,el(key).value])),sections:checkValues('sections'),motion:checkValues('motion')};
+  const values={...Object.fromEntries(fields.map(key=>[key,el(key).value])),style:widgetStyle(),sections:checkValues('sections'),motion:checkValues('motion')};
   if(selectedKr){
     const p=coordinates(selectedKr.lat,selectedKr.lon);
     if(Number(values.lat)===p.lat&&Number(values.lon)===p.lon)values.region=selectedKr.code;
@@ -40,6 +72,7 @@ el('worker-options').hidden=!!configured;
 el('endpoint').value=configured;
 el('service-mode').textContent=configured?'Public service configured':'Self-hosted mode';
 translatePage();
+settingsTabs.setAttribute('aria-label',t('Widget settings'));
 el('preview').alt=t('Weather for the selected location');
 const names=new Intl.DisplayNames([language],{type:'region'});
 for(const [code,name] of countryCodes.map(code=>[code,names.of(code)]).sort((a,b)=>a[1].localeCompare(b[1]))) {
@@ -245,15 +278,31 @@ for(const id of [...fields,'endpoint'])el(id).addEventListener('input',()=>{
   invalidate();
 });
 el('layout').addEventListener('change',()=>{applyPreset();invalidate();});
-for(const id of ['theme','animated','images','style'])el(id).addEventListener('change',syncControls);
+for(const id of ['theme','animated','images'])el(id).addEventListener('change',syncControls);
+el('style').addEventListener('change',()=>{syncControls();invalidate();});
 for(const input of document.querySelectorAll('input[name="sections"],input[name="motion"]'))input.addEventListener('change',invalidate);
 for(const [id,group] of [['days','daily'],['hours','hourly']])el(id).addEventListener('change',()=>{document.querySelector('input[name="sections"][value="'+group+'"]').checked=el(id).value!=='0';});
-el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',showName:'true',style:'city',unit:'c',eclipse:'auto',animated:'true',images:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});
+el('reset-design').addEventListener('click',()=>{
+  const defaults={layout:'standard',theme:'auto',showName:'true',unit:'c',eclipse:'auto',animated:'true',images:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'};
+  for(const [id,value] of Object.entries(defaults))el(id).value=value;
+  el('style-city').checked=true;
+  applyPreset();
+  setChecks('motion',['celestial','clouds','precipitation','atmosphere']);
+  syncControls();
+  invalidate();
+});
 const initialLang=new URLSearchParams(location.search).get('lang');el('lang').value=['en','ko','ja'].includes(initialLang)?initialLang:language;
 el('name').value=defaultPlaceName();
 renderSelection(el('name').value);
 syncControls();
-if(location.hash==='#design-title'||location.hash==='#location-title')requestAnimationFrame(()=>document.querySelector(location.hash)?.scrollIntoView());
+function revealSettingsAnchor(){
+  const target=location.hash.slice(1);
+  if(target!=='design-title'&&target!=='location-title')return;
+  showSettingsTab(el('tab-basic'));
+  requestAnimationFrame(()=>el(target).scrollIntoView());
+}
+revealSettingsAnchor();
+window.addEventListener('hashchange',revealSettingsAnchor);
 async function generate(){
   clearTimeout(previewTimer);
   const revision=++previewRevision;
@@ -347,7 +396,7 @@ async function copyEmbed(format){
     if(source===lastSource)el('status').textContent=t('Code copied.');
   }catch{
     if(source!==lastSource)return;
-    el('embed-options').open=true;
+    showSettingsTab(el('tab-code'));
     el('format').value=format;
     updateEmbed(source);
     el('output').focus();

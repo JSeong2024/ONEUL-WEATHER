@@ -10,7 +10,7 @@ Live weather and forecasts for your **GitHub profile** or **README**.
 
 To show the weather for **Seocho-gu, Seoul**, copy either snippet below into your README. This example uses Seocho-gu’s administrative code, so the URL does not include latitude or longitude.
 
-**For another location**, pick a place and customize the widget in the [configurator](https://jseong2024.github.io/ONEUL-WEATHER/) and copy the Markdown or HTML.
+**For another location**, open the [configurator](https://jseong2024.github.io/ONEUL-WEATHER/) and choose a place under **Basic settings**. Use **Display options** to adjust the visible data and **Embed code** to choose Markdown or HTML.
 
 ### Markdown
 
