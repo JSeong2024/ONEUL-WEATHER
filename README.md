@@ -2,23 +2,17 @@
   <img src="https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/.github/assets/oneul-weather-logo.png" width="50%" alt="ONEUL WEATHER">
 </p>
 
-<h3 align="center">Weather for your everyday.</h3>
-
 <p align="center">
   Live weather and forecasts for your
   <strong>GitHub profile</strong> or <strong>README</strong>.
 </p>
 
 <p align="center">
-  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/releases/latest">
-    <img src="https://img.shields.io/github/v/release/JSeong2024/ONEUL-WEATHER?label=release&color=007ec6&style=flat" alt="Release">
-  </a>
-  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/LICENSE">
-    <img src="https://img.shields.io/github/license/JSeong2024/ONEUL-WEATHER?color=97ca00&style=flat" alt="License">
-  </a>
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/releases/latest"><img src="https://img.shields.io/github/v/release/JSeong2024/ONEUL-WEATHER?style=flat&color=007ec6" alt="Release"></a>
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/LICENSE"><img src="https://img.shields.io/github/license/JSeong2024/ONEUL-WEATHER?style=flat&color=97ca00" alt="License"></a>
+  <a href="https://jseong2024.github.io/ONEUL-WEATHER/"><img src="https://img.shields.io/badge/Create%20a%20widget-E5A000?style=flat" alt="Create a widget"></a>
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/README.ko.md"><img src="https://img.shields.io/badge/한국어-8B5CF6?style=flat" alt="한국어"></a>
 </p>
-
-**[Create a widget](https://jseong2024.github.io/ONEUL-WEATHER/)** · [한국어](docs/README.ko.md) 
 
 <p align="center"><a href="https://github.com/JSeong2024/ONEUL-WEATHER"><img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city" width="480" alt="Live City weather widget for Seocho-gu, Seoul"></a></p>
 
