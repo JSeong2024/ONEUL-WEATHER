@@ -8,7 +8,7 @@
   <title>위젯 만들기 | ONEUL WEATHER</title>
   <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
   <link rel="stylesheet" href="style.css?v=9">
-  <script type="module" src="builder.js?v=4"></script>
+  <script type="module" src="builder.js?v=5"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -180,14 +180,14 @@
           <div class="embed-option">
             <div class="embed-option-heading actions">
               <label for="embed-markdown">GitHub (Markdown)</label>
-              <button type="button" data-copy-format="markdown" data-i18n="copyMarkdown">Markdown 복사</button>
+              <button type="button" data-copy-format="markdown" data-i18n="copy">복사</button>
             </div>
             <textarea readonly id="embed-markdown" rows="3" spellcheck="false"></textarea>
           </div>
           <div class="embed-option">
             <div class="embed-option-heading actions">
               <label for="embed-code" data-i18n="embedHtml">웹페이지 (HTML)</label>
-              <button type="button" data-copy-format="html" data-i18n="copyHtml">HTML 복사</button>
+              <button type="button" data-copy-format="html" data-i18n="copy">복사</button>
             </div>
             <textarea readonly id="embed-code" rows="6" spellcheck="false"></textarea>
           </div>
@@ -201,7 +201,7 @@
         </div>
         <div class="actions preview-actions">
           <button type="button" id="refresh"><svg class="line-icon" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="refresh">새로고침</span></button>
-          <button type="button" id="copy" class="primary" data-copy-format="html"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="copyHtml">HTML 복사</span></button>
+          <button type="button" id="copy" class="primary" data-copy-format="html"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="copy">복사</span></button>
         </div>
         <p id="feedback" role="status" class="feedback"></p>
         <div class="preview" id="widget-preview" hidden></div>
