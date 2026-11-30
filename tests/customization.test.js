@@ -24,7 +24,7 @@ test('explicit sections and forecast lengths override presets',()=>{
     assert.equal(options('days='+days).days,2);
     assert.match(render('layout=compact&days='+days),/내일/);
   }
-  const svg=render('layout=extended&days=5&hours=12&sections=daily,hourly');
+  const svg=render('style=classic&layout=extended&days=5&hours=12&sections=daily,hourly');
   assert.match(svg,/내일/);assert.doesNotMatch(svg,/12월 3일|체감온도|미세먼지|>13시</);
   assert.match(svg,/>12시</);assert.match(svg,/Open-Meteo/);
   assert.equal(height(render('sections=none&style=classic')),178);
@@ -109,7 +109,7 @@ test('image switch defaults on and has backward-compatible URL serialization',()
 });
 
 test('City banner embeds original forecast PNGs and does not repeat the current weather below the scene',()=>{
-  const svg=render('style=city&animated=false&sections=details,daily,hourly,metrics&eclipse=off');
+  const svg=render('style=city&animated=false&sections=details,daily,hourly,metrics');
   assert.match(svg,/data-style="city"/);
   assert.match(svg,/id="weather-art-sunny" width="64" height="64" href="data:image\/png;base64,/);
   assert.match(svg,/data-weather-art="sunny"/);
@@ -122,7 +122,7 @@ test('City banner embeds original forecast PNGs and does not repeat the current 
 test('compact builder forecast counts are accepted by the Worker',()=>{
   for(const count of [4,5]){
     assert.equal(options('hours='+count).hours,count);
-    const svg=render('style=city&hours='+count+'&eclipse=off');
+    const svg=render('style=city&hours='+count);
     assert.equal((svg.match(/data-forecast-time=/g)??[]).length,count);
   }
 });

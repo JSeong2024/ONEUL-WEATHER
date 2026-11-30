@@ -2,8 +2,7 @@ import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.j
 import {widgetURL} from "./location.js";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
 import {pageTranslations} from "./translations.js?v=5";
-import {previewWeather} from "./preview.js?v=15";
-import {renderWeatherPreview} from "./weather-preview.js?v=3";
+import {localPreview} from "./preview.js?v=16";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -105,6 +104,7 @@ let previewMessage = "";
 let currentWidget;
 let previewTimer;
 let previewRevision = 0;
+let previewBlobURL = null;
 const embedFields = {markdown: select("#embed-markdown"), html: select("#embed-code")};
 const embedFeedback = select("#embed-feedback");
 const feedback = select("#feedback");
@@ -159,11 +159,11 @@ function updatePreviewStatus(message = previewMessage) {
 }
 
 // After the upgraded Worker is deployed, display its exact embed image.
-// Before deployment (or on an outage), retain live-data HTML preview.
+// Before deployment (or on an outage), use the same SVG engine locally.
 async function deployedPreview(widget,reload){
   try{
     const response=await fetch(new URL('/health',publicEndpoint),{cache:'no-store',signal:AbortSignal.timeout(3500)});
-    if(!response.ok||!(await response.json()).cityLayout)return null;
+    if(!response.ok||!(await response.json()).celestialRenderer)return null;
     const img=new Image();
     img.className='deployed-weather';
     img.alt=widget.values.name;
@@ -175,7 +175,7 @@ async function deployedPreview(widget,reload){
 }
 async function showPreview(widget, revision, reload) {
   try {
-    const {values, settings} = widget;
+    const {values} = widget;
     const deployed=await deployedPreview(widget,reload);
     if(revision!==previewRevision)return;
     if(deployed){
@@ -185,10 +185,18 @@ async function showPreview(widget, revision, reload) {
       updatePreviewStatus("");
       return;
     }
-    const weather = await previewWeather(values, {refresh: reload});
-    if (revision !== previewRevision) return;
-    preview.lang = values.lang;
-    preview.innerHTML = renderWeatherPreview({weather, settings, name:values.name, lang:values.lang, style:values.style});
+    const {svg}=await localPreview(values,{refresh:reload,forecastArtworkFetcher:fetch});
+    if(revision!==previewRevision)return;
+    const src=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+    const img=new Image();
+    img.className='deployed-weather';
+    img.alt=values.name;
+    img.src=src;
+    try{await img.decode();}catch(error){URL.revokeObjectURL(src);throw error;}
+    if(revision!==previewRevision){URL.revokeObjectURL(src);return;}
+    previewBlobURL=src;
+    preview.lang=values.lang;
+    preview.replaceChildren(img);
     preview.hidden = false;
     updatePreviewStatus("");
   } catch {
@@ -206,6 +214,7 @@ function queuePreview(reload = false) {
   const revision = ++previewRevision;
   preview.hidden = true;
   preview.replaceChildren();
+  if(previewBlobURL){URL.revokeObjectURL(previewBlobURL);previewBlobURL=null;}
   refresh.disabled = true;
   preview.setAttribute("aria-busy", "true");
   updatePreviewStatus("previewLoading");

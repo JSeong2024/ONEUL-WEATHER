@@ -32,7 +32,7 @@ function previewEclipse(mode){
   if(!eclipseModes.includes(mode)||mode==='auto'||mode==='off')return null;
   return {kind:mode,strength:.7,waning:false,preview:true,visible:true};
 }
-function getAstronomy(options,date=new Date()){const cycle=29.530588*86400000;const phase=((date.getTime()-Date.parse("2000-01-06T18:14:00Z"))%cycle+cycle)%cycle/cycle;return {phase,event:previewEclipse(options.eclipse)};}
+function getAstronomy(options,date=new Date()){const cycle=29.530588*86400000;const phase=((date.getTime()-Date.parse("2000-01-06T18:14:00Z"))%cycle+cycle)%cycle/cycle;return {phase,illumination:(1-Math.cos(phase*2*Math.PI))/2,event:previewEclipse(options.eclipse)};}
 
 return {eclipseModes,eclipseSprite,previewEclipse,getAstronomy};
 })();
@@ -471,7 +471,6 @@ function cityMoonPhase(phase) {
 function citySky(weather, kind, phase, assets, illumination) {
   if (weather.day !== false) {
     if (kind !== 0 && kind !== 1) return '';
-    if(assets['weather-sunny'])return '<g data-city-celestial="sun" transform="translate(92 53)" aria-hidden="true"><use href="#weather-art-sunny" transform="translate(-20 -20) scale(.625)"/></g>';
     return '<g data-city-celestial="sun" transform="translate(92 53)" aria-hidden="true"><defs><radialGradient id="city-sun-halo"><stop stop-color="#FFF1B6" stop-opacity=".7"/><stop offset="1" stop-color="#FFF1B6" stop-opacity="0"/></radialGradient><radialGradient id="city-sun-disc" cx=".42" cy=".38" r=".66"><stop stop-color="#FFFDF0"/><stop offset=".72" stop-color="#FFF3BC"/><stop offset="1" stop-color="#FFD986"/></radialGradient></defs><circle r="27" fill="url(#city-sun-halo)"/><circle r="12" fill="url(#city-sun-disc)"/></g>';
   }
   if (kind !== 0) return '';
@@ -585,7 +584,7 @@ function cityMeteor(date) {
   return `<style>@keyframes city-meteor-flight{0%{transform:${from};opacity:0}${end*.14}%{opacity:1}${end*.65}%{opacity:1}${end}%{transform:${to};opacity:0}100%{transform:${to};opacity:0}}@media(prefers-reduced-motion:reduce){.city-meteor{display:none}}</style><defs><linearGradient id="city-meteor-trail"><stop stop-color="#d9edff" stop-opacity="0"/><stop offset=".7" stop-color="#ddf0ff" stop-opacity=".45"/><stop offset="1" stop-color="#fff8e7"/></linearGradient></defs><g class="city-meteor" data-city-meteor="" aria-hidden="true" opacity="0" style="animation:city-meteor-flight ${period}s linear ${period}s infinite"><g transform="rotate(${angle.toFixed(1)})"><path d="M-38 0Q-13 -.95 0 -.525L0 .525Q-13 .95 -38 0Z" fill="url(#city-meteor-trail)"/><circle r="1.05" fill="#dcecff" opacity=".36"/><circle r=".575" fill="#fff8e7"/></g></g>`;
 }
 
-function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination) {
+function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination, shade='') {
   const key = cityBackgrounds(weather, kind, scene, date, event).find(candidate => assets[candidate]);
   if (!key) return '';
   const file = cityEclipseFile(weather, kind, scene, event);
@@ -602,7 +601,7 @@ function renderCityScene(weather, kind, scene, assets, phase, event, options, or
     : '';
   const stars = cityStars(weather,kind,scene,key,options,event);
   const meteor = stars && !event?.preview ? cityMeteor(date) : '';
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${stars}${meteor}${orbit(sky,92,53,32,274,108,76)}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${shade}${stars}${meteor}${orbit(sky,92,53,32,274,108,76)}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
 }
 
 return {cityFiles,isCityWebP,cityEffectFiles,isCityEffectWebP,cityEffectKeys,localWeatherTime,cityBackgrounds,cityMoonFiles,cityEclipseFiles,isCityEclipsePNG,citySceneConditions,cityEclipseFile,cityMoonPhase,renderCityScene};
@@ -756,7 +755,18 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   const weatherIcon=(...args)=>{
     if(o.style==='pixel'&&hasSprites)return pixelIcon(args[0],args[1]);
     const key=weatherArtKey(args[0],args[1]);
-    if(o.images!==false&&key&&cityAssets['weather-'+key])return '<use data-weather-art="'+key+'" href="#weather-art-'+key+'"/>';
+    if(o.images!==false&&key&&cityAssets['weather-'+key]){
+      const art='<use data-weather-art="'+key+'" href="#weather-art-'+key+'"/>';
+      if(args[2]&&o.style==='classic'){
+        const k=condition(args[0]);
+        if(k===4||k===5||k===6||k===7){
+          const cls=k===6?'snow-fall':'rain-fall';
+          return art+'<g clip-path="url(#precip-clip)" opacity=".65">'+[19,32,45].map((x,i)=>'<g transform="translate('+x+' 45)"><g class="'+cls+'" style="animation-delay:-'+(i*.27)+'s">'+(k===6?'<circle r="1.5" fill="#b6d9f3"/>':'<path d="M0 0l-2 5" stroke="#65a9e8" stroke-width="1.5"/>')+'</g></g>').join('')+'</g>'+(k===7?'<path class="bolt" d="M34 42l-5 8h5l-3 6 10-10h-6l3-4Z" fill="#f5b942"/>':'');
+        }
+        if(k===1||k===2||k===3)return '<g class="cloud-drift">'+art+'</g>';
+      }
+      return art;
+    }
     return icon(...args);
   };
   const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
@@ -850,7 +860,8 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   if(o.style==='city'){
     const astro=astronomy??getAstronomy(o,renderTime);
     const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
-    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime,astro.illumination);
+    const shade='<defs><linearGradient id="city-banner-shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#07182e" stop-opacity=".38"/><stop offset=".45" stop-color="#07182e" stop-opacity=".10"/><stop offset="1" stop-color="#07182e" stop-opacity=".72"/></linearGradient><radialGradient id="city-reading-shade" cx=".2" cy=".34" r=".72"><stop stop-color="#07182e" stop-opacity=".74"/><stop offset="1" stop-color="#07182e" stop-opacity="0"/></radialGradient></defs><rect x="0" y="0" width="440" height="248" rx="6" fill="url(#city-banner-shade)"/><rect x="0" y="0" width="440" height="248" rx="6" fill="url(#city-reading-shade)"/>';
+    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime,astro.illumination,shade);
     const annotation=eclipseAnnotation(astro.event,o.lang,286);
     if(scene){
       // City artwork is the actual current-weather banner, not a separate decorative panel.
@@ -861,15 +872,14 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
         (enabled('details')?'<text x="122" y="'+(readingY+87)+'" class="banner-text" font-size="11" font-weight="600">'+l.feels+' '+temp(w.apparent,o.unit,true)+o.unit.toUpperCase()+' · '+l.humidity+' '+percent(w.humidity)+'</text>':'');
       const air=Number.isFinite(w.air?.pm10)?Math.round(w.air.pm10):null;
       const grade=air===null?'':({ko:['좋음','보통','나쁨','매우 나쁨'],en:['Good','Fair','Poor','Very poor'],ja:['良好','普通','悪い','非常に悪い']}[o.lang][air<=30?0:air<=80?1:air<=150?2:3]);
-      const cells=[[l.high,t(today?.high),'banner-high',76],[l.low,t(today?.low),'banner-low',76],[l.shortRain,percent(today?.rain),'banner-text',100],[extraLabels.pm10,air===null?'—':grade+' '+air+' µg/m³','banner-text',154]];
+      const cells=[[l.high,t(today?.high),'banner-high',76],[l.low,t(today?.low),'banner-low',76],[l.shortRain,percent(today?.rain),'banner-text',100],[extraLabels.pm10,air===null?'—':grade+' '+num(w.air.pm10,' µg/m³'),'banner-text',154]];
       let left=37;
       const summaryBar='<rect x="37" y="248" width="406" height="43" rx="8" fill="#fff" fill-opacity=".10" stroke="#fff" stroke-opacity=".22"/>'+cells.map(([name,value,cls,width],i)=>{
         const x=left+width/2, divider=i?'<path d="M'+left+' 255V284" stroke="#fff" stroke-opacity=".22"/>':'';
         left+=width;
         return divider+'<text x="'+x+'" y="263" text-anchor="middle" class="'+cls+'" font-size="11" font-weight="700">'+escapeXml(name)+'</text><text x="'+x+'" y="280" text-anchor="middle" class="banner-text" font-size="'+(i===3?11:14)+'" font-weight="700">'+escapeXml(value)+'</text>';
       }).join('');
-      const overlay='<defs><linearGradient id="city-banner-shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#07182e" stop-opacity=".38"/><stop offset=".45" stop-color="#07182e" stop-opacity=".10"/><stop offset="1" stop-color="#07182e" stop-opacity=".72"/></linearGradient><radialGradient id="city-reading-shade" cx=".2" cy=".34" r=".72"><stop stop-color="#07182e" stop-opacity=".74"/><stop offset="1" stop-color="#07182e" stop-opacity="0"/></radialGradient></defs><rect x="20" y="60" width="440" height="248" rx="6" fill="url(#city-banner-shade)"/><rect x="20" y="60" width="440" height="248" rx="6" fill="url(#city-reading-shade)"/>';
-      return frame(o,bannerHeader+scene+overlay+place+reading+summaryBar+eclipseAnnotation(astro.event,o.lang,310)+'<g transform="translate(0 '+(astro.event?190:168)+')">'+body.slice(currentBlock.length)+'</g>',title,height+(astro.event?190:168));
+      return frame(o,bannerHeader+scene+place+reading+summaryBar+eclipseAnnotation(astro.event,o.lang,310)+'<g transform="translate(0 '+(astro.event?190:168)+')">'+body.slice(currentBlock.length)+'</g>',title,height+(astro.event?190:168));
     }
   }
   if(o.style==='pixel'){

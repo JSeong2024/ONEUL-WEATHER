@@ -17,7 +17,7 @@ test('provider outage is not cached',async()=>{const r=await handle(req('lat=0&l
 test('data cache shared across display options',async()=>{let calls=0;const store=new Map(),cache={match:async k=>store.get(k.url)?.clone(),put:async(k,r)=>{store.set(k.url,r.clone());}};const deps={fetcher:async u=>{calls++;return stub(u);},cache};const ctx={waitUntil:()=>{}};await handle(req('lat=1&lon=2&name=A'),ctx,deps);await handle(req('lat=1&lon=2&name=B&theme=dark'),ctx,deps);assert.equal(calls,2);});
 test('routes',async()=>{assert.equal((await handle(req('','/health'),null,opts)).status,200);assert.equal((await handle(req('','/missing'),null,opts)).status,404);assert.equal((await handle(new Request('https://example.test/weather.svg',{method:'POST'}),null,opts)).status,405);});
 
-test('Korean forecast labels and dates',async()=>{const r=await handle(req('lat=36.625&lon=127.461&lang=ko&name='+encodeURIComponent('청주시 서원구')),null,opts);const s=await r.text();assert.equal(r.status,200);for(const label of ['청주시 서원구','체감온도','습도','강수확률 (일 최대)','오늘','내일','기상 데이터 시각'])assert.ok(s.includes(label),label);});
+test('Korean forecast labels and dates',async()=>{const r=await handle(req('lat=36.625&lon=127.461&lang=ko&name='+encodeURIComponent('청주시 서원구')),null,opts);const s=await r.text();assert.equal(r.status,200);for(const label of ['청주시 서원구','체감온도','습도','강수','최고','최저','내일','기상 데이터 시각'])assert.ok(s.includes(label),label);});
 
 test('animated rain and snow follow the actual weather code',async()=>{
   for(const [code,klass] of [[61,'rain-fall'],[71,'snow-fall'],[96,'bolt']]){

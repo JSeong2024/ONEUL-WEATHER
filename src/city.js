@@ -152,7 +152,6 @@ export function cityMoonPhase(phase) {
 function citySky(weather, kind, phase, assets, illumination) {
   if (weather.day !== false) {
     if (kind !== 0 && kind !== 1) return '';
-    if(assets['weather-sunny'])return '<g data-city-celestial="sun" transform="translate(92 53)" aria-hidden="true"><use href="#weather-art-sunny" transform="translate(-20 -20) scale(.625)"/></g>';
     return '<g data-city-celestial="sun" transform="translate(92 53)" aria-hidden="true"><defs><radialGradient id="city-sun-halo"><stop stop-color="#FFF1B6" stop-opacity=".7"/><stop offset="1" stop-color="#FFF1B6" stop-opacity="0"/></radialGradient><radialGradient id="city-sun-disc" cx=".42" cy=".38" r=".66"><stop stop-color="#FFFDF0"/><stop offset=".72" stop-color="#FFF3BC"/><stop offset="1" stop-color="#FFD986"/></radialGradient></defs><circle r="27" fill="url(#city-sun-halo)"/><circle r="12" fill="url(#city-sun-disc)"/></g>';
   }
   if (kind !== 0) return '';
@@ -266,7 +265,7 @@ function cityMeteor(date) {
   return `<style>@keyframes city-meteor-flight{0%{transform:${from};opacity:0}${end*.14}%{opacity:1}${end*.65}%{opacity:1}${end}%{transform:${to};opacity:0}100%{transform:${to};opacity:0}}@media(prefers-reduced-motion:reduce){.city-meteor{display:none}}</style><defs><linearGradient id="city-meteor-trail"><stop stop-color="#d9edff" stop-opacity="0"/><stop offset=".7" stop-color="#ddf0ff" stop-opacity=".45"/><stop offset="1" stop-color="#fff8e7"/></linearGradient></defs><g class="city-meteor" data-city-meteor="" aria-hidden="true" opacity="0" style="animation:city-meteor-flight ${period}s linear ${period}s infinite"><g transform="rotate(${angle.toFixed(1)})"><path d="M-38 0Q-13 -.95 0 -.525L0 .525Q-13 .95 -38 0Z" fill="url(#city-meteor-trail)"/><circle r="1.05" fill="#dcecff" opacity=".36"/><circle r=".575" fill="#fff8e7"/></g></g>`;
 }
 
-export function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination) {
+export function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination, shade='') {
   const key = cityBackgrounds(weather, kind, scene, date, event).find(candidate => assets[candidate]);
   if (!key) return '';
   const file = cityEclipseFile(weather, kind, scene, event);
@@ -283,5 +282,5 @@ export function renderCityScene(weather, kind, scene, assets, phase, event, opti
     : '';
   const stars = cityStars(weather,kind,scene,key,options,event);
   const meteor = stars && !event?.preview ? cityMeteor(date) : '';
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${stars}${meteor}${orbit(sky,92,53,32,274,108,76)}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${shade}${stars}${meteor}${orbit(sky,92,53,32,274,108,76)}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
 }

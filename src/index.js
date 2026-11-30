@@ -12,7 +12,7 @@ const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{stat
 export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default,limiter=null,upstreamLimiter=null,kmaServiceKey=''}={}) {
   const url=new URL(request.url);
   if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{allow:'GET'}});
-  if(url.pathname==='/health') return json({status:'ok',version:'1.1.0',rateLimit:!!limiter,metricsTiles:true,cityLayout:true},200,{'access-control-allow-origin':'*'});
+  if(url.pathname==='/health') return json({status:'ok',version:'1.1.0',rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true},200,{'access-control-allow-origin':'*'});
   if(url.pathname!=='/weather.svg') return json({error:'Not found',endpoint:'/weather.svg'},404);
   if(url.search.length>2048)return json({error:'Query too long'},414);
   let options;

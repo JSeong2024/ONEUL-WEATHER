@@ -16,7 +16,7 @@ export function buildPreview(sources){
       // Browser preview is illustrative: manual eclipse previews are supported;
       // actual eclipse prediction remains on the deployed Worker.
       source=source.slice(0,source.indexOf('function altitude('))+
-        'export function getAstronomy(options,date=new Date()){const cycle=29.530588*86400000;const phase=((date.getTime()-Date.parse("2000-01-06T18:14:00Z"))%cycle+cycle)%cycle/cycle;return {phase,event:previewEclipse(options.eclipse)};}\n';
+        'export function getAstronomy(options,date=new Date()){const cycle=29.530588*86400000;const phase=((date.getTime()-Date.parse("2000-01-06T18:14:00Z"))%cycle+cycle)%cycle/cycle;return {phase,illumination:(1-Math.cos(phase*2*Math.PI))/2,event:previewEclipse(options.eclipse)};}\n';
       source=source.replace(/^import \* as Astronomy[^\n]*\n/m,'');
     }
     source=source.replace(/^import \{([^}]+)\} from '\.\/([^']+)\.js';\s*$/gm,(_,names,path)=>{
