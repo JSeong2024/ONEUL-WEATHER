@@ -1,8 +1,8 @@
 import {coordinates} from "./location.js?v=9";
 import {placeName} from "./place-name.js?v=2";
 export {placeName};
-import {mountPlaceSearch} from "./place-search.js?v=6";
-import {mountAdminPicker} from "./admin-picker.js?v=1";
+import {mountPlaceSearch} from "./place-search.js?v=7";
+import {mountAdminPicker} from "./admin-picker.js?v=2";
 import {resolveCoordinatePlace,isKoreanCoordinateCandidate} from "./admin-regions.js?v=3";
 
 export const defaultPlace = {

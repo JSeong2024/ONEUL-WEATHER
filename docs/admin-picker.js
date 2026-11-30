@@ -1,5 +1,5 @@
 import {adminCountries,availableAdminCountries,adminStore,adminName,adminPlace} from './admin-regions.js?v=3';
-import {mountSearchableSelect} from './searchable-select.js?v=2';
+import {mountSearchableSelect} from './searchable-select.js?v=3';
 
 const byId=id=>document.getElementById(id);
 const language=()=>document.documentElement.lang||'ko';

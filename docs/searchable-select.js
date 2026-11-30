@@ -29,7 +29,7 @@ export function mountSearchableSelect(select,{label=()=>select.getAttribute('ari
   const options=[...select.options].filter(o=>!o.disabled).map(o=>({value:o.value,label:o.textContent}));
   items=matchingOptions(options,query,{words});list.replaceChildren();
   for(const [i,item] of items.entries()){
-   const el=document.createElement('div');el.id=id+'-option-'+i;el.setAttribute('role','option');el.textContent=item.label;el.addEventListener('mousedown',e=>e.preventDefault());el.addEventListener('click',()=>choose(i));list.append(el);
+   const el=document.createElement('div');el.id=id+'-option-'+i;el.setAttribute('role','option');el.textContent=item.label;el.addEventListener('mousedown',e=>e.preventDefault());el.addEventListener('click',e=>{e.preventDefault();choose(i);});list.append(el);
   }
   status.hidden=items.length>0;status.textContent=items.length?'':empty();
   const current=items.findIndex(o=>o.value===select.value);
@@ -58,7 +58,7 @@ export function mountSearchableSelect(select,{label=()=>select.getAttribute('ari
  input.addEventListener('focus',()=>{if(!ignoreFocus)open();});
  input.addEventListener('click',open);
  arrow.addEventListener('mousedown',e=>e.preventDefault());
- arrow.addEventListener('click',()=>{if(opened)close();else{input.focus();open();}});
+ arrow.addEventListener('click',e=>{e.preventDefault();if(opened)close();else{input.focus();open();}});
  input.addEventListener('input',()=>{if(!opened){const q=input.value;open();input.value=q;}if(!composing)render(input.value);});
  input.addEventListener('compositionstart',()=>{if(!opened)open();composing=true;});
  input.addEventListener('compositionend',()=>{composing=false;if(opened)render(input.value);});

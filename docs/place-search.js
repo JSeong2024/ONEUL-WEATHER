@@ -1,7 +1,7 @@
 // Search is explicitly user initiated. No geolocation, persistent history or weather calls.
 import {countryCodes, searchPlaces} from './location.js?v=9';
 import {loadKoreanRegions, searchKoreanRegions} from './regions.js';
-import {mountSearchableSelect} from './searchable-select.js?v=2';
+import {mountSearchableSelect} from './searchable-select.js?v=3';
 
 function merge(local,global,limit=10){
  const seen=new Set(),fingerprints=new Map(),out=[];
