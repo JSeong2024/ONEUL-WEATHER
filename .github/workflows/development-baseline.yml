@@ -1,0 +1,71 @@
+name: Development baseline
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/development-baseline.yml'
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --omit=dev --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Verify artwork and run fixture benchmark
+        run: |
+          node scripts/prepare-assets.js --strict
+          node scripts/benchmark.mjs .
+      - name: Check deployed Worker
+        if: ${{ !cancelled() }}
+        run: npm run smoke:worker
+      - name: Measure first preview on GitHub Pages
+        if: ${{ !cancelled() }}
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          "$CHROME_PATH" --version
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core';
+          import {performance} from 'node:perf_hooks';
+          const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
+          try {
+            const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce',locale:'ko-KR'});
+            const page=await context.newPage();
+            const session=await context.newCDPSession(page);
+            await session.send('Network.enable');
+            await session.send('Network.setCacheDisabled',{cacheDisabled:true});
+            const requests=new Map();
+            let started=0,finished=0,failed=0,encodedBytes=0;
+            session.on('Network.requestWillBeSent',e=>{
+              started++;
+              requests.set(e.requestId,{url:e.request.url});
+            });
+            session.on('Network.responseReceived',e=>{
+              const item=requests.get(e.requestId);
+              if(item)item.status=e.response.status;
+            });
+            session.on('Network.loadingFinished',e=>{finished++;encodedBytes+=e.encodedDataLength;});
+            session.on('Network.loadingFailed',()=>{failed++;});
+            const start=performance.now();
+            let previewReady=false;
+            try {
+              const response=await page.goto('https://jseong2024.github.io/ONEUL-WEATHER/?ui=ko',{waitUntil:'domcontentloaded',timeout:30000});
+              if(!response?.ok())throw Error('Pages HTTP '+response?.status());
+              await page.locator('#widget-preview svg.deployed-weather').waitFor({state:'visible',timeout:45000});
+              await page.waitForFunction(()=>!document.querySelector('#widget-preview').hasAttribute('aria-busy'),{},{timeout:10000});
+              previewReady=true;
+            } finally {
+              const elapsedMs=Math.round(performance.now()-start);
+              const urls=[...requests.values()].map(x=>({url:x.url,status:x.status}));
+              const regionRequests=urls.filter(x=>/\/locations\/.*\.json(?:\?|$)/.test(x.url));
+              const workerRequests=urls.filter(x=>x.url.includes('oneul-weather.oneul.workers.dev/'));
+              const upstream=urls.filter(x=>/open-meteo\.com\//.test(x.url));
+              console.log('PAGES_BASELINE '+JSON.stringify({previewReady,elapsedMs,started,finished,failed,encodedBytes,regionRequests,workerRequests,upstream,urls}));
+            }
+          } finally {await browser.close();}
+          JS
