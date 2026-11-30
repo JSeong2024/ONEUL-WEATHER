@@ -2,6 +2,7 @@
 export function createPreviewEngine(pixelAssets={},cityAssets={}){
 const assetModule={pixelAssets,cityAssets};
 const astro=(()=>{
+const Astronomy=globalThis.Astronomy;
 
 const eclipseModes=Object.freeze(['auto','off','solar-partial','solar-total','solar-annular','solar-diamond-in','solar-diamond-out','lunar-penumbral','lunar-partial','lunar-total']);
 const dayMs=86400000, minuteMs=60000;
@@ -32,9 +33,141 @@ function previewEclipse(mode){
   if(!eclipseModes.includes(mode)||mode==='auto'||mode==='off')return null;
   return {kind:mode,strength:.7,waning:false,preview:true,visible:true};
 }
-function getAstronomy(options,date=new Date()){const cycle=29.530588*86400000;const phase=((date.getTime()-Date.parse("2000-01-06T18:14:00Z"))%cycle+cycle)%cycle/cycle;return {phase,illumination:(1-Math.cos(phase*2*Math.PI))/2,event:previewEclipse(options.eclipse)};}
 
-return {eclipseModes,eclipseSprite,previewEclipse,getAstronomy};
+const skyStepMs=20*60000;
+const skySamples=new Map(), skyEvents=new Map();
+const rad=Math.PI/180;
+const angleWrap=a=>((a+180)%360+360)%360-180;
+function cached(map,key,limit,fn){
+  if(map.has(key)){const value=map.get(key);map.delete(key);map.set(key,value);return value;}
+  const value=fn();map.set(key,value);while(map.size>limit)map.delete(map.keys().next().value);return value;
+}
+function horizonPosition(body,date,observer){
+  const e=Astronomy.Equator(body,date,observer,true,true);
+  const h=Astronomy.Horizon(date,observer,e.ra,e.dec,'normal');
+  return {alt:h.altitude,az:h.azimuth};
+}
+function skySample(observer,t,key){
+  return cached(skySamples,key+':'+t,1024,()=>{
+    const date=new Date(t);
+    const sun=horizonPosition(Astronomy.Body.Sun,date,observer);
+    const moon=horizonPosition(Astronomy.Body.Moon,date,observer);
+    const delta=(sun.az-moon.az)*rad,sa=sun.alt*rad,ma=moon.alt*rad;
+    const east=Math.cos(sa)*Math.sin(delta);
+    const up=Math.sin(sa)*Math.cos(ma)-Math.cos(sa)*Math.sin(ma)*Math.cos(delta);
+    const tilt=Math.atan2(-up,east)/rad;
+    return {t,sun,moon,tilt,phase:Astronomy.MoonPhase(date)/360,illumination:Astronomy.Illumination(Astronomy.Body.Moon,date).phase_fraction};
+  });
+}
+function dayEvents(observer,t,key){
+  return cached(skyEvents,key+':'+t,96,()=>{
+    const result=[];
+    for(const [name,body] of [['sun',Astronomy.Body.Sun],['moon',Astronomy.Body.Moon]]){
+      for(const direction of [1,-1]){
+        const time=Astronomy.SearchRiseSet(body,observer,direction,new Date(t),1);
+        if(time&&time.date.getTime()<t+dayMs)result.push({body:name,direction,t:time.date.getTime()});
+      }
+    }
+    return result;
+  });
+}
+function interpolateSample(a,b,t){
+  if(a.t===b.t)return {...a,t};
+  const p=clamp((t-a.t)/(b.t-a.t)),mix=(x,y)=>x+(y-x)*p;
+  const angle=(x,y)=>x+angleWrap(y-x)*p;
+  const pos=(x,y)=>({alt:mix(x.alt,y.alt),az:(angle(x.az,y.az)+360)%360});
+  return {t,sun:pos(a.sun,b.sun),moon:pos(a.moon,b.moon),tilt:angle(a.tilt,b.tilt),phase:((a.phase+angleWrap((b.phase-a.phase)*360)*p/360)%1+1)%1,illumination:mix(a.illumination,b.illumination)};
+}
+// Fixed UTC 00/20/40 grid, six hours of future animation, bounded isolate-local LRU.
+// Exact rise/set times are inserted as extra samples, never rounded to the grid.
+function getSkyTrack(options,date=new Date()){
+  if(!Astronomy||!Number.isFinite(options.lat)||!Number.isFinite(options.lon)||!Number.isFinite(date.getTime()))return null;
+  try{
+    const now=date.getTime(),start=Math.floor(now/skyStepMs)*skyStepMs,end=start+18*skyStepMs;
+    const observer=new Astronomy.Observer(options.lat,options.lon,0),key=options.lat+','+options.lon;
+    const grid=Array.from({length:19},(_,i)=>skySample(observer,start+i*skyStepMs,key));
+    const day=Math.floor(start/dayMs)*dayMs;
+    const events=[...dayEvents(observer,day,key),...(end>=day+dayMs?dayEvents(observer,day+dayMs,key):[])].sort((a,b)=>a.t-b.t);
+    const relevant=events.filter(e=>e.t>=start&&e.t<=end);
+    const times=[now,...grid.filter(p=>p.t>now).map(p=>p.t),...relevant.filter(e=>e.t>now).map(e=>e.t)];
+    const samples=[...new Set(times)].sort((a,b)=>a-b).map(t=>{
+      const exact=relevant.find(e=>e.t===t);
+      const i=Math.min(17,Math.floor((t-start)/skyStepMs));
+      const sample=exact?skySample(observer,t,key):interpolateSample(grid[i],grid[i+1],t);
+      const visibility=name=>{
+        const matching=events.filter(e=>e.body===name);
+        const previous=matching.filter(e=>e.t<=t).at(-1),next=matching.find(e=>e.t>t);
+        if(matching.some(e=>e.t===t))return 0;
+        const above=previous?previous.direction===1:next?next.direction===-1:sample[name].alt>-.3;
+        return above?clamp((sample[name].alt+.9)/2,.05,1):0;
+      };
+      return {...sample,sunVisibility:visibility('sun'),moonVisibility:visibility('moon')};
+    });
+    return {stepMinutes:20,samples,events:relevant,endsAt:end};
+  }catch{return null;}
+}
+
+function altitude(body,date,observer){
+  const e=Astronomy.Equator(body,date,observer,true,true);
+  return Astronomy.Horizon(date,observer,e.ra,e.dec,'normal').altitude;
+}
+function solarEvent(date,observer,now){
+  // A nearby global event is a cheap guard against searching years of local events.
+  const global=Astronomy.SearchGlobalSolarEclipse(new Date(now-dayMs));
+  if(Math.abs(ms(global.peak)-now)>dayMs)return null;
+  const e=Astronomy.SearchLocalSolarEclipse(new Date(now-dayMs),observer);
+  const start=localEventMs(e.partial_begin),end=localEventMs(e.partial_end),peak=localEventMs(e.peak);
+  if(!between(now,start,end)||altitude(Astronomy.Body.Sun,date,observer)<=0)return null;
+  const central=e.total_begin&&e.total_end&&between(now,localEventMs(e.total_begin),localEventMs(e.total_end));
+  const kind=central&&e.kind==='total'?'solar-total':central&&e.kind==='annular'?'solar-annular':'solar-partial';
+  return {kind,strength:clamp(ramp(now,start,peak,end)*e.obscuration),waning:now>peak,visible:true,preview:false};
+}
+function lunarEvent(date,observer,now){
+  const e=Astronomy.SearchLunarEclipse(new Date(now-dayMs));
+  const peak=ms(e.peak),delta=Math.abs(now-peak)/minuteMs;
+  if(delta>e.sd_penum||altitude(Astronomy.Body.Moon,date,observer)<=0)return null;
+  let kind='lunar-penumbral',strength=1-delta/Math.max(1,e.sd_penum);
+  if(e.sd_total>0&&delta<=e.sd_total){kind='lunar-total';strength=1;}
+  else if(e.sd_partial>0&&delta<=e.sd_partial){
+    kind='lunar-partial';strength=clamp((e.sd_partial-delta)/Math.max(1,e.sd_partial-e.sd_total)*(e.obscuration||1));
+  }
+  return {kind,strength,waning:now>peak,visible:true,preview:false};
+}
+// All calculations use the render instant, never the stale meteorological model timestamp.
+// Phase and eclipse are independent of cloud cover; the renderer handles visual obstruction.
+function getAstronomy(options,date=new Date(),withTrack=false){
+  if(!Astronomy){
+    const cycle=29.530588*86400000;
+    const phase=((date.getTime()-Date.parse("2000-01-06T18:14:00Z"))%cycle+cycle)%cycle/cycle;
+    return {phase,illumination:(1-Math.cos(phase*2*Math.PI))/2,event:previewEclipse(options.eclipse)};
+  }
+
+  const now=date.getTime();
+  if(!Number.isFinite(now))return {phase:null,illumination:null,event:null};
+  const track=withTrack?getSkyTrack(options,date):null;
+  let phase=null, illumination=null;
+  try{
+    phase=track?.samples[0]?.phase??Astronomy.MoonPhase(date)/360;
+    illumination=track?.samples[0]?.illumination??Astronomy.Illumination(Astronomy.Body.Moon,date).phase_fraction;
+    const mode=options.eclipse??'auto';
+    if(mode!=='auto')return {phase,illumination,...(track?{track}:{}),event:previewEclipse(mode)};
+    if(!Number.isFinite(options.lat)||!Number.isFinite(options.lon))return {phase,illumination,...(track?{track}:{}),event:null};
+    const observer=new Astronomy.Observer(options.lat,options.lon,0);
+    let event=null;
+    // Eclipses only happen close to new or full Moon.
+    if(phase<.055||phase>.945||Math.abs(phase-.5)<.055){
+      const exactPhase=Astronomy.MoonPhase(date)/360;
+      if(exactPhase<.05||exactPhase>.95)event=solarEvent(date,observer,now);
+      else if(Math.abs(exactPhase-.5)<.05)event=lunarEvent(date,observer,now);
+    }
+    return {phase,illumination,event,...(track?{track}:{})};
+  }catch{
+    // Astronomy failure must never discard valid weather data.
+    return {phase,illumination,...(track?{track}:{}),event:null};
+  }
+}
+
+return {eclipseModes,eclipseSprite,previewEclipse,skyStepMs,getSkyTrack,getAstronomy};
 })();
 const options=(()=>{
 const {eclipseModes}=astro;
@@ -537,9 +670,67 @@ function cityWeatherMotion(weather, kind, scene, options, assets, eclipse=false)
   return '<style>@keyframes city-cloud{from{transform:translateX(-170px)}to{transform:translateX(456px)}}@keyframes city-fall{from{transform:translateY(-256px)}to{transform:translateY(0)}}@keyframes city-sway{from{transform:translateX(-6px)}to{transform:translateX(6px)}}@keyframes city-fog{0%,100%{transform:translateX(-18px)}50%{transform:translateX(18px)}}@keyframes city-flash{0%,14%,15.6%,100%{opacity:0}14.24%{opacity:.9}14.65%{opacity:.4}}@media(prefers-reduced-motion:reduce){[data-city-motion]{display:none}}</style><defs><clipPath id="city-sky-motion"><path d="M0 0H370V20H339L300 56V117L0 117Z"/></clipPath></defs><g data-city-motion="" aria-hidden="true" clip-path="url(#city-scene-clip)">'+layers+'</g>';
 }
 
+
+const clampSky=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+function moonOpacity(sunAlt){
+  if(sunAlt<=-18)return 1;
+  if(sunAlt<=0)return 1-(sunAlt+18)*.35/18;
+  return Math.max(.22,.65-sunAlt*.43/45);
+}
+function starOpacity(sunAlt,bright){return clampSky((-sunAlt-(bright?4:9))/(bright?14:9));}
+const fmt=n=>Number(n.toFixed(4));
+function skyMotion(track,options){
+  const samples=track.samples,first=samples[0],duration=(samples.at(-1).t-first.t)/1000;
+  const animated=duration>0&&options.animated&&(!options.motion||options.motion.includes('celestial'));
+  const keys=samples.map(s=>fmt((s.t-first.t)/Math.max(1,duration*1000))).join(';');
+  const anim=(attribute,values,transform=null)=>{
+    if(!animated)return '';
+    const tag=transform?'animateTransform':'animate';
+    return '<'+tag+' attributeName="'+attribute+'"'+(transform?' type="'+transform+'"':'')+' values="'+values.join(';')+'" keyTimes="'+keys+'" dur="'+fmt(duration)+'s" calcMode="linear" fill="freeze"/>';
+  };
+  return {samples,first,animated,anim};
+}
+function trackMoon(track,motion,assets){
+  const {samples,first,anim}=motion;
+  const sprite=assets['moon-full'],r=sprite?13.45:14,k=.55228475;
+  const disc=sprite?'<image x="-18" y="-18" width="36" height="36" href="'+sprite+'"/>':'<circle r="14" fill="#FFEFCA"/>';
+  // Fixed cubic topology: the signed terminator radius varies continuously through quarter Moon.
+  const shape=f=>{
+    const q=r*(1-2*f);
+    return 'M0 '+(-r)+' C'+fmt(k*r)+' '+(-r)+' '+r+' '+fmt(-k*r)+' '+r+' 0 C'+r+' '+fmt(k*r)+' '+fmt(k*r)+' '+r+' 0 '+r+' C'+fmt(k*q)+' '+r+' '+fmt(q)+' '+fmt(k*r)+' '+fmt(q)+' 0 C'+fmt(q)+' '+fmt(-k*r)+' '+fmt(k*q)+' '+(-r)+' 0 '+(-r)+' Z';
+  };
+  let last=first.tilt;
+  const tilt=samples.map((s,i)=>{if(i)last+=((s.tilt-last+180)%360+360)%360-180;return fmt(last);});
+  const shadow=samples.map(s=>fmt(clampSky((-s.sun.alt-1)/17)));
+  const shapes=samples.map(s=>shape(s.illumination));
+  return '<g data-city-celestial="moon" data-moon-phase="'+cityMoonPhase(first.phase)+'" data-moon-illumination="'+first.illumination.toFixed(4)+'" data-moon-tilt="'+tilt[0]+'"><defs><g id="city-track-moon-disc">'+disc+'</g><clipPath id="city-track-moon-lit"><path d="'+shapes[0]+'" transform="rotate('+tilt[0]+')">'+anim('d',shapes)+anim('transform',tilt,'rotate')+'</path></clipPath><filter id="city-track-moon-shadow" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".16"/><feFuncG type="linear" slope=".20"/><feFuncB type="linear" slope=".30"/></feComponentTransfer></filter></defs><g filter="url(#city-track-moon-shadow)" opacity="'+shadow[0]+'">'+anim('opacity',shadow)+'<use href="#city-track-moon-disc"/></g><g clip-path="url(#city-track-moon-lit)"><use href="#city-track-moon-disc"/></g></g>';
+}
+function trackedSky(track,options,assets,kind,scene,eclipse,event){
+  if(scene==='dust'||![0,1].includes(kind))return '';
+  const motion=skyMotion(track,options),{samples,first,anim}=motion;
+  const renderBody=(name,body)=>{
+    let az=first[name].az;
+    const positions=samples.map((s,i)=>{
+      if(i)az+=((s[name].az-az+180)%360+360)%360-180;
+      return [fmt(18+az/360*404),fmt(108-92*s[name].alt/90)];
+    });
+    const opacity=samples.map(s=>fmt(s[name+'Visibility']*(name==='moon'?moonOpacity(s.sun.alt):1)*(kind===1?.76:1)));
+    const transforms=positions.map(p=>p.join(' '));
+    const id='city-track-'+name;
+    // Wrap the panorama at north; neighboring copies prevent an interpolation jump.
+    return '<defs><g id="'+id+'" data-celestial-altitude="'+fmt(first[name].alt)+'" data-celestial-azimuth="'+fmt(first[name].az)+'" opacity="'+opacity[0]+'" transform="translate('+transforms[0]+')">'+anim('opacity',opacity)+anim('transform',transforms,'translate')+body+'</g></defs>'+[-404,0,404].map(x=>'<use href="#'+id+'" x="'+x+'"/>').join('');
+  };
+  const sun=citySky({day:true},0,first.phase,assets,first.illumination).replace('transform="translate(92 53)"','');
+  const eclipseBody=eclipse?.replace('transform="translate(92 53)"','');
+  const solar=event?.kind?.startsWith('solar-');
+  return '<g data-city-sky-track="20" data-track-end="'+track.endsAt+'" clip-path="url(#city-scene-clip)">'+renderBody('sun',eclipseBody&&solar?eclipseBody:sun)+renderBody('moon',eclipseBody&&!solar?eclipseBody:trackMoon(track,motion,assets))+'</g>';
+}
+
 // Fixed positions in the unobstructed sky; only opacity changes, never position.
-function cityStars(weather,kind,scene,key,options,event){
-  if(weather.day!==false||kind!==0||scene==='dust'||key!=='clear-night'||event?.kind?.startsWith('solar-')||!options?.animated||(options.motion&&!options.motion.includes('celestial')))return '';
+function cityStars(weather,kind,scene,key,options,event,track=null){
+  if((!track&&(weather.day!==false||key!=='clear-night'))||kind!==0||scene==='dust'||event?.kind?.startsWith('solar-')||!options?.animated||(options.motion&&!options.motion.includes('celestial')))return '';
+  const motion=track?skyMotion(track,options):null;
+  if(motion&&!motion.samples.some(s=>s.sun.alt<-4))return '';
   const stars=[
     [21,17,.7],[44,35,.9],[129,19,.7],[156,45,.85],[190,12,1.28,true],[220,33,.65],
     [257,18,.8],[283,39,1],[312,12,.7],[342,8,.85],[13,59,.65],
@@ -550,7 +741,10 @@ function cityStars(weather,kind,scene,key,options,event){
     [119,63,.51],[145,73,.44],[173,60,.42],[193,78,.48],[212,62,.5],[236,81,.42],
     [255,64,.48],[275,59,.41]
   ];
-  return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r,polaris],i)=>'<circle class="city-star"'+(polaris?' data-city-polaris="" fill="#cce9ff"':'')+' cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>').join('')+'</g>';
+  return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r,polaris],i)=>{
+    const values=motion?.samples.map(s=>fmt(starOpacity(s.sun.alt,r>=.7)));
+    const wrap=values?'<g opacity="'+values[0]+'">'+motion.anim('opacity',values):'';
+    return wrap+'<circle class="city-star"'+(polaris?' data-city-polaris="" fill="#cce9ff"':'')+' cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>'+(values?'</g>':'');}).join('')+'</g>';
 }
 
 // Selected IMO calendar maxima in UTC. The Perseids use the midpoint of the forecast interval.
@@ -584,7 +778,7 @@ function cityMeteor(date) {
   return `<style>@keyframes city-meteor-flight{0%{transform:${from};opacity:0}${end*.14}%{opacity:1}${end*.65}%{opacity:1}${end}%{transform:${to};opacity:0}100%{transform:${to};opacity:0}}@media(prefers-reduced-motion:reduce){.city-meteor{display:none}}</style><defs><linearGradient id="city-meteor-trail"><stop stop-color="#d9edff" stop-opacity="0"/><stop offset=".7" stop-color="#ddf0ff" stop-opacity=".45"/><stop offset="1" stop-color="#fff8e7"/></linearGradient></defs><g class="city-meteor" data-city-meteor="" aria-hidden="true" opacity="0" style="animation:city-meteor-flight ${period}s linear ${period}s infinite"><g transform="rotate(${angle.toFixed(1)})"><path d="M-38 0Q-13 -.95 0 -.525L0 .525Q-13 .95 -38 0Z" fill="url(#city-meteor-trail)"/><circle r="1.05" fill="#dcecff" opacity=".36"/><circle r=".575" fill="#fff8e7"/></g></g>`;
 }
 
-function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination, shade='') {
+function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination, shade='', track=null) {
   const key = cityBackgrounds(weather, kind, scene, date, event).find(candidate => assets[candidate]);
   if (!key) return '';
   const file = cityEclipseFile(weather, kind, scene, event);
@@ -599,9 +793,11 @@ function renderCityScene(weather, kind, scene, assets, phase, event, options, or
   const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
     ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
     : '';
-  const stars = cityStars(weather,kind,scene,key,options,event);
-  const meteor = stars && !event?.preview ? cityMeteor(date) : '';
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${shade}${stars}${meteor}${orbit(sky,92,53,32,274,108,76)}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
+  const actual=track?.samples?.length&&!event?.preview?track:null;
+  const stars = cityStars(weather,kind,scene,key,options,event,actual);
+  const meteor = stars && !event?.preview && (!actual||actual.samples[0].sun.alt<=-18) ? cityMeteor(date) : '';
+  const celestial=actual?trackedSky(actual,options,assets,kind,scene,eclipse,event):orbit(sky,92,53,32,274,108,76);
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${shade}${stars}${meteor}${celestial}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
 }
 
 return {cityFiles,isCityWebP,cityEffectFiles,isCityEffectWebP,cityEffectKeys,localWeatherTime,cityBackgrounds,cityMoonFiles,cityEclipseFiles,isCityEclipsePNG,citySceneConditions,cityEclipseFile,cityMoonPhase,renderCityScene};
@@ -858,10 +1054,10 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
     }
   }
   if(o.style==='city'){
-    const astro=astronomy??getAstronomy(o,renderTime);
+    const astro=astronomy??getAstronomy(o,renderTime,true);
     const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
     const shade='<defs><linearGradient id="city-banner-shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#07182e" stop-opacity=".38"/><stop offset=".45" stop-color="#07182e" stop-opacity=".10"/><stop offset="1" stop-color="#07182e" stop-opacity=".72"/></linearGradient><radialGradient id="city-reading-shade" cx=".2" cy=".34" r=".72"><stop stop-color="#07182e" stop-opacity=".74"/><stop offset="1" stop-color="#07182e" stop-opacity="0"/></radialGradient></defs><rect x="0" y="0" width="440" height="248" rx="6" fill="url(#city-banner-shade)"/><rect x="0" y="0" width="440" height="248" rx="6" fill="url(#city-reading-shade)"/>';
-    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime,astro.illumination,shade);
+    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime,astro.illumination,shade,astro.track);
     const annotation=eclipseAnnotation(astro.event,o.lang,286);
     if(scene){
       // City artwork is the actual current-weather banner, not a separate decorative panel.

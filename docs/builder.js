@@ -2,7 +2,7 @@ import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.j
 import {widgetURL} from "./location.js";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
 import {pageTranslations} from "./translations.js?v=5";
-import {localPreview} from "./preview.js?v=16";
+import {localPreview} from "./preview.js?v=17";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -163,7 +163,7 @@ function updatePreviewStatus(message = previewMessage) {
 async function deployedPreview(widget,reload){
   try{
     const response=await fetch(new URL('/health',publicEndpoint),{cache:'no-store',signal:AbortSignal.timeout(3500)});
-    if(!response.ok||!(await response.json()).celestialRenderer)return null;
+    if(!response.ok||(await response.json()).skyTrackMinutes!==20)return null;
     const img=new Image();
     img.className='deployed-weather';
     img.alt=widget.values.name;

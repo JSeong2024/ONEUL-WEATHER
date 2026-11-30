@@ -1,4 +1,4 @@
-import {createPreviewEngine} from './preview-engine.js?v=14';
+import {createPreviewEngine} from './preview-engine.js?v=15';
 import {widgetURL} from './location.js?v=5';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
@@ -35,7 +35,7 @@ async function cityEngine(currentWeather,options,astro,fetcher,date,forecastAsse
      const eclipse=await loadCityArtwork(cache,eclipseFile,'eclipse/'+eclipseFile,'image/png',classic.isCityEclipsePNG,fetcher);
      if(eclipse)assets[eclipseFile]=eclipse;
    }
-   if(!assets[eclipseFile]&&key==='clear-night'&&kind===0&&scene!=='dust'){
+   if(!assets[eclipseFile]&&scene!=='dust'&&((astro.track&&[0,1].includes(kind))||(key==='clear-night'&&kind===0))){
      const moonKey='moon-full';
      const file=classic.cityMoonFiles[moonKey];
      if(file){
@@ -90,7 +90,7 @@ export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,fo
  const url=widgetURL('https://preview.invalid',values);
  const o=classic.parseOptions(url.searchParams);
  const weather=await previewWeather(o,{fetcher,refresh});
- const astro=o.images!==false&&o.style==='city'?classic.getAstronomy(o,date):null;
+ const astro=o.images!==false&&o.style==='city'?classic.getAstronomy(o,date,true):null;
  const assets=o.images!==false?await forecastArtwork(forecastArtworkFetcher):{};
  const engine=astro?await cityEngine(weather,o,astro,artworkFetcher,date,assets):createPreviewEngine({},assets);
  return {svg:engine.renderWeather(o,weather,date,astro)};

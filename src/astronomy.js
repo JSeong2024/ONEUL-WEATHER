@@ -29,6 +29,80 @@ export function previewEclipse(mode){
   if(!eclipseModes.includes(mode)||mode==='auto'||mode==='off')return null;
   return {kind:mode,strength:.7,waning:false,preview:true,visible:true};
 }
+
+export const skyStepMs=20*60000;
+const skySamples=new Map(), skyEvents=new Map();
+const rad=Math.PI/180;
+const angleWrap=a=>((a+180)%360+360)%360-180;
+function cached(map,key,limit,fn){
+  if(map.has(key)){const value=map.get(key);map.delete(key);map.set(key,value);return value;}
+  const value=fn();map.set(key,value);while(map.size>limit)map.delete(map.keys().next().value);return value;
+}
+function horizonPosition(body,date,observer){
+  const e=Astronomy.Equator(body,date,observer,true,true);
+  const h=Astronomy.Horizon(date,observer,e.ra,e.dec,'normal');
+  return {alt:h.altitude,az:h.azimuth};
+}
+function skySample(observer,t,key){
+  return cached(skySamples,key+':'+t,1024,()=>{
+    const date=new Date(t);
+    const sun=horizonPosition(Astronomy.Body.Sun,date,observer);
+    const moon=horizonPosition(Astronomy.Body.Moon,date,observer);
+    const delta=(sun.az-moon.az)*rad,sa=sun.alt*rad,ma=moon.alt*rad;
+    const east=Math.cos(sa)*Math.sin(delta);
+    const up=Math.sin(sa)*Math.cos(ma)-Math.cos(sa)*Math.sin(ma)*Math.cos(delta);
+    const tilt=Math.atan2(-up,east)/rad;
+    return {t,sun,moon,tilt,phase:Astronomy.MoonPhase(date)/360,illumination:Astronomy.Illumination(Astronomy.Body.Moon,date).phase_fraction};
+  });
+}
+function dayEvents(observer,t,key){
+  return cached(skyEvents,key+':'+t,96,()=>{
+    const result=[];
+    for(const [name,body] of [['sun',Astronomy.Body.Sun],['moon',Astronomy.Body.Moon]]){
+      for(const direction of [1,-1]){
+        const time=Astronomy.SearchRiseSet(body,observer,direction,new Date(t),1);
+        if(time&&time.date.getTime()<t+dayMs)result.push({body:name,direction,t:time.date.getTime()});
+      }
+    }
+    return result;
+  });
+}
+function interpolateSample(a,b,t){
+  if(a.t===b.t)return {...a,t};
+  const p=clamp((t-a.t)/(b.t-a.t)),mix=(x,y)=>x+(y-x)*p;
+  const angle=(x,y)=>x+angleWrap(y-x)*p;
+  const pos=(x,y)=>({alt:mix(x.alt,y.alt),az:(angle(x.az,y.az)+360)%360});
+  return {t,sun:pos(a.sun,b.sun),moon:pos(a.moon,b.moon),tilt:angle(a.tilt,b.tilt),phase:((a.phase+angleWrap((b.phase-a.phase)*360)*p/360)%1+1)%1,illumination:mix(a.illumination,b.illumination)};
+}
+// Fixed UTC 00/20/40 grid, six hours of future animation, bounded isolate-local LRU.
+// Exact rise/set times are inserted as extra samples, never rounded to the grid.
+export function getSkyTrack(options,date=new Date()){
+  if(!Astronomy||!Number.isFinite(options.lat)||!Number.isFinite(options.lon)||!Number.isFinite(date.getTime()))return null;
+  try{
+    const now=date.getTime(),start=Math.floor(now/skyStepMs)*skyStepMs,end=start+18*skyStepMs;
+    const observer=new Astronomy.Observer(options.lat,options.lon,0),key=options.lat+','+options.lon;
+    const grid=Array.from({length:19},(_,i)=>skySample(observer,start+i*skyStepMs,key));
+    const day=Math.floor(start/dayMs)*dayMs;
+    const events=[...dayEvents(observer,day,key),...(end>=day+dayMs?dayEvents(observer,day+dayMs,key):[])].sort((a,b)=>a.t-b.t);
+    const relevant=events.filter(e=>e.t>=start&&e.t<=end);
+    const times=[now,...grid.filter(p=>p.t>now).map(p=>p.t),...relevant.filter(e=>e.t>now).map(e=>e.t)];
+    const samples=[...new Set(times)].sort((a,b)=>a-b).map(t=>{
+      const exact=relevant.find(e=>e.t===t);
+      const i=Math.min(17,Math.floor((t-start)/skyStepMs));
+      const sample=exact?skySample(observer,t,key):interpolateSample(grid[i],grid[i+1],t);
+      const visibility=name=>{
+        const matching=events.filter(e=>e.body===name);
+        const previous=matching.filter(e=>e.t<=t).at(-1),next=matching.find(e=>e.t>t);
+        if(matching.some(e=>e.t===t))return 0;
+        const above=previous?previous.direction===1:next?next.direction===-1:sample[name].alt>-.3;
+        return above?clamp((sample[name].alt+.9)/2,.05,1):0;
+      };
+      return {...sample,sunVisibility:visibility('sun'),moonVisibility:visibility('moon')};
+    });
+    return {stepMinutes:20,samples,events:relevant,endsAt:end};
+  }catch{return null;}
+}
+
 function altitude(body,date,observer){
   const e=Astronomy.Equator(body,date,observer,true,true);
   return Astronomy.Horizon(date,observer,e.ra,e.dec,'normal').altitude;
@@ -57,24 +131,28 @@ function lunarEvent(date,observer,now){
 }
 // All calculations use the render instant, never the stale meteorological model timestamp.
 // Phase and eclipse are independent of cloud cover; the renderer handles visual obstruction.
-export function getAstronomy(options,date=new Date()){
+export function getAstronomy(options,date=new Date(),withTrack=false){
   const now=date.getTime();
   if(!Number.isFinite(now))return {phase:null,illumination:null,event:null};
+  const track=withTrack?getSkyTrack(options,date):null;
   let phase=null, illumination=null;
   try{
-    phase=Astronomy.MoonPhase(date)/360;
-    illumination=Astronomy.Illumination(Astronomy.Body.Moon,date).phase_fraction;
+    phase=track?.samples[0]?.phase??Astronomy.MoonPhase(date)/360;
+    illumination=track?.samples[0]?.illumination??Astronomy.Illumination(Astronomy.Body.Moon,date).phase_fraction;
     const mode=options.eclipse??'auto';
-    if(mode!=='auto')return {phase,illumination,event:previewEclipse(mode)};
-    if(!Number.isFinite(options.lat)||!Number.isFinite(options.lon))return {phase,illumination,event:null};
+    if(mode!=='auto')return {phase,illumination,...(track?{track}:{}),event:previewEclipse(mode)};
+    if(!Number.isFinite(options.lat)||!Number.isFinite(options.lon))return {phase,illumination,...(track?{track}:{}),event:null};
     const observer=new Astronomy.Observer(options.lat,options.lon,0);
     let event=null;
     // Eclipses only happen close to new or full Moon.
-    if(phase<.05||phase>.95)event=solarEvent(date,observer,now);
-    else if(Math.abs(phase-.5)<.05)event=lunarEvent(date,observer,now);
-    return {phase,illumination,event};
+    if(phase<.055||phase>.945||Math.abs(phase-.5)<.055){
+      const exactPhase=Astronomy.MoonPhase(date)/360;
+      if(exactPhase<.05||exactPhase>.95)event=solarEvent(date,observer,now);
+      else if(Math.abs(exactPhase-.5)<.05)event=lunarEvent(date,observer,now);
+    }
+    return {phase,illumination,event,...(track?{track}:{})};
   }catch{
     // Astronomy failure must never discard valid weather data.
-    return {phase,illumination,event:null};
+    return {phase,illumination,...(track?{track}:{}),event:null};
   }
 }

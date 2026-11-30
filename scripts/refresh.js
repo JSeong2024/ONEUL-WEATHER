@@ -20,7 +20,7 @@ const previous=snapshotWeather(snapshot,options);
 const result=await retrieveWeather(async()=>enrichKma(options,await getWeather(options),{serviceKey:process.env.KMA_SERVICE_KEY??''}),previous,{onRetry:(attempt,error)=>console.warn('Weather attempt '+attempt+' failed: '+error.message)});
 const {weather,fallback}=result;
 const renderTime=new Date(),metadata=updateMetadata(weather,renderTime,fallback);
-const astronomy=getAstronomy(options,renderTime);
+const astronomy=getAstronomy(options,renderTime,true);
 variants.push(
   ['en','Seoul · Seocho-gu',['weather.city.noname.svg'],'city','false'],
   ['ko','서울시 서초구',['weather.city.noname.ko.svg'],'city','false']

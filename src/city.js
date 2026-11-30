@@ -218,9 +218,67 @@ function cityWeatherMotion(weather, kind, scene, options, assets, eclipse=false)
   return '<style>@keyframes city-cloud{from{transform:translateX(-170px)}to{transform:translateX(456px)}}@keyframes city-fall{from{transform:translateY(-256px)}to{transform:translateY(0)}}@keyframes city-sway{from{transform:translateX(-6px)}to{transform:translateX(6px)}}@keyframes city-fog{0%,100%{transform:translateX(-18px)}50%{transform:translateX(18px)}}@keyframes city-flash{0%,14%,15.6%,100%{opacity:0}14.24%{opacity:.9}14.65%{opacity:.4}}@media(prefers-reduced-motion:reduce){[data-city-motion]{display:none}}</style><defs><clipPath id="city-sky-motion"><path d="M0 0H370V20H339L300 56V117L0 117Z"/></clipPath></defs><g data-city-motion="" aria-hidden="true" clip-path="url(#city-scene-clip)">'+layers+'</g>';
 }
 
+
+const clampSky=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+function moonOpacity(sunAlt){
+  if(sunAlt<=-18)return 1;
+  if(sunAlt<=0)return 1-(sunAlt+18)*.35/18;
+  return Math.max(.22,.65-sunAlt*.43/45);
+}
+function starOpacity(sunAlt,bright){return clampSky((-sunAlt-(bright?4:9))/(bright?14:9));}
+const fmt=n=>Number(n.toFixed(4));
+function skyMotion(track,options){
+  const samples=track.samples,first=samples[0],duration=(samples.at(-1).t-first.t)/1000;
+  const animated=duration>0&&options.animated&&(!options.motion||options.motion.includes('celestial'));
+  const keys=samples.map(s=>fmt((s.t-first.t)/Math.max(1,duration*1000))).join(';');
+  const anim=(attribute,values,transform=null)=>{
+    if(!animated)return '';
+    const tag=transform?'animateTransform':'animate';
+    return '<'+tag+' attributeName="'+attribute+'"'+(transform?' type="'+transform+'"':'')+' values="'+values.join(';')+'" keyTimes="'+keys+'" dur="'+fmt(duration)+'s" calcMode="linear" fill="freeze"/>';
+  };
+  return {samples,first,animated,anim};
+}
+function trackMoon(track,motion,assets){
+  const {samples,first,anim}=motion;
+  const sprite=assets['moon-full'],r=sprite?13.45:14,k=.55228475;
+  const disc=sprite?'<image x="-18" y="-18" width="36" height="36" href="'+sprite+'"/>':'<circle r="14" fill="#FFEFCA"/>';
+  // Fixed cubic topology: the signed terminator radius varies continuously through quarter Moon.
+  const shape=f=>{
+    const q=r*(1-2*f);
+    return 'M0 '+(-r)+' C'+fmt(k*r)+' '+(-r)+' '+r+' '+fmt(-k*r)+' '+r+' 0 C'+r+' '+fmt(k*r)+' '+fmt(k*r)+' '+r+' 0 '+r+' C'+fmt(k*q)+' '+r+' '+fmt(q)+' '+fmt(k*r)+' '+fmt(q)+' 0 C'+fmt(q)+' '+fmt(-k*r)+' '+fmt(k*q)+' '+(-r)+' 0 '+(-r)+' Z';
+  };
+  let last=first.tilt;
+  const tilt=samples.map((s,i)=>{if(i)last+=((s.tilt-last+180)%360+360)%360-180;return fmt(last);});
+  const shadow=samples.map(s=>fmt(clampSky((-s.sun.alt-1)/17)));
+  const shapes=samples.map(s=>shape(s.illumination));
+  return '<g data-city-celestial="moon" data-moon-phase="'+cityMoonPhase(first.phase)+'" data-moon-illumination="'+first.illumination.toFixed(4)+'" data-moon-tilt="'+tilt[0]+'"><defs><g id="city-track-moon-disc">'+disc+'</g><clipPath id="city-track-moon-lit"><path d="'+shapes[0]+'" transform="rotate('+tilt[0]+')">'+anim('d',shapes)+anim('transform',tilt,'rotate')+'</path></clipPath><filter id="city-track-moon-shadow" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".16"/><feFuncG type="linear" slope=".20"/><feFuncB type="linear" slope=".30"/></feComponentTransfer></filter></defs><g filter="url(#city-track-moon-shadow)" opacity="'+shadow[0]+'">'+anim('opacity',shadow)+'<use href="#city-track-moon-disc"/></g><g clip-path="url(#city-track-moon-lit)"><use href="#city-track-moon-disc"/></g></g>';
+}
+function trackedSky(track,options,assets,kind,scene,eclipse,event){
+  if(scene==='dust'||![0,1].includes(kind))return '';
+  const motion=skyMotion(track,options),{samples,first,anim}=motion;
+  const renderBody=(name,body)=>{
+    let az=first[name].az;
+    const positions=samples.map((s,i)=>{
+      if(i)az+=((s[name].az-az+180)%360+360)%360-180;
+      return [fmt(18+az/360*404),fmt(108-92*s[name].alt/90)];
+    });
+    const opacity=samples.map(s=>fmt(s[name+'Visibility']*(name==='moon'?moonOpacity(s.sun.alt):1)*(kind===1?.76:1)));
+    const transforms=positions.map(p=>p.join(' '));
+    const id='city-track-'+name;
+    // Wrap the panorama at north; neighboring copies prevent an interpolation jump.
+    return '<defs><g id="'+id+'" data-celestial-altitude="'+fmt(first[name].alt)+'" data-celestial-azimuth="'+fmt(first[name].az)+'" opacity="'+opacity[0]+'" transform="translate('+transforms[0]+')">'+anim('opacity',opacity)+anim('transform',transforms,'translate')+body+'</g></defs>'+[-404,0,404].map(x=>'<use href="#'+id+'" x="'+x+'"/>').join('');
+  };
+  const sun=citySky({day:true},0,first.phase,assets,first.illumination).replace('transform="translate(92 53)"','');
+  const eclipseBody=eclipse?.replace('transform="translate(92 53)"','');
+  const solar=event?.kind?.startsWith('solar-');
+  return '<g data-city-sky-track="20" data-track-end="'+track.endsAt+'" clip-path="url(#city-scene-clip)">'+renderBody('sun',eclipseBody&&solar?eclipseBody:sun)+renderBody('moon',eclipseBody&&!solar?eclipseBody:trackMoon(track,motion,assets))+'</g>';
+}
+
 // Fixed positions in the unobstructed sky; only opacity changes, never position.
-function cityStars(weather,kind,scene,key,options,event){
-  if(weather.day!==false||kind!==0||scene==='dust'||key!=='clear-night'||event?.kind?.startsWith('solar-')||!options?.animated||(options.motion&&!options.motion.includes('celestial')))return '';
+function cityStars(weather,kind,scene,key,options,event,track=null){
+  if((!track&&(weather.day!==false||key!=='clear-night'))||kind!==0||scene==='dust'||event?.kind?.startsWith('solar-')||!options?.animated||(options.motion&&!options.motion.includes('celestial')))return '';
+  const motion=track?skyMotion(track,options):null;
+  if(motion&&!motion.samples.some(s=>s.sun.alt<-4))return '';
   const stars=[
     [21,17,.7],[44,35,.9],[129,19,.7],[156,45,.85],[190,12,1.28,true],[220,33,.65],
     [257,18,.8],[283,39,1],[312,12,.7],[342,8,.85],[13,59,.65],
@@ -231,7 +289,10 @@ function cityStars(weather,kind,scene,key,options,event){
     [119,63,.51],[145,73,.44],[173,60,.42],[193,78,.48],[212,62,.5],[236,81,.42],
     [255,64,.48],[275,59,.41]
   ];
-  return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r,polaris],i)=>'<circle class="city-star"'+(polaris?' data-city-polaris="" fill="#cce9ff"':'')+' cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>').join('')+'</g>';
+  return '<style>@keyframes city-star-twinkle{0%,100%{opacity:.20}50%{opacity:.90}}@media(prefers-reduced-motion:reduce){.city-star{animation:none!important;opacity:.5}}</style><g data-city-stars="" aria-hidden="true" fill="#fff5de" clip-path="url(#city-scene-clip)">'+stars.map(([x,y,r,polaris],i)=>{
+    const values=motion?.samples.map(s=>fmt(starOpacity(s.sun.alt,r>=.7)));
+    const wrap=values?'<g opacity="'+values[0]+'">'+motion.anim('opacity',values):'';
+    return wrap+'<circle class="city-star"'+(polaris?' data-city-polaris="" fill="#cce9ff"':'')+' cx="'+x+'" cy="'+y+'" r="'+r+'" opacity=".5" style="animation:city-star-twinkle '+(3.2+(i%5)*.73).toFixed(2)+'s ease-in-out -'+(i*.67).toFixed(2)+'s infinite"/>'+(values?'</g>':'');}).join('')+'</g>';
 }
 
 // Selected IMO calendar maxima in UTC. The Perseids use the midpoint of the forecast interval.
@@ -265,7 +326,7 @@ function cityMeteor(date) {
   return `<style>@keyframes city-meteor-flight{0%{transform:${from};opacity:0}${end*.14}%{opacity:1}${end*.65}%{opacity:1}${end}%{transform:${to};opacity:0}100%{transform:${to};opacity:0}}@media(prefers-reduced-motion:reduce){.city-meteor{display:none}}</style><defs><linearGradient id="city-meteor-trail"><stop stop-color="#d9edff" stop-opacity="0"/><stop offset=".7" stop-color="#ddf0ff" stop-opacity=".45"/><stop offset="1" stop-color="#fff8e7"/></linearGradient></defs><g class="city-meteor" data-city-meteor="" aria-hidden="true" opacity="0" style="animation:city-meteor-flight ${period}s linear ${period}s infinite"><g transform="rotate(${angle.toFixed(1)})"><path d="M-38 0Q-13 -.95 0 -.525L0 .525Q-13 .95 -38 0Z" fill="url(#city-meteor-trail)"/><circle r="1.05" fill="#dcecff" opacity=".36"/><circle r=".575" fill="#fff8e7"/></g></g>`;
 }
 
-export function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination, shade='') {
+export function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination, shade='', track=null) {
   const key = cityBackgrounds(weather, kind, scene, date, event).find(candidate => assets[candidate]);
   if (!key) return '';
   const file = cityEclipseFile(weather, kind, scene, event);
@@ -280,7 +341,9 @@ export function renderCityScene(weather, kind, scene, assets, phase, event, opti
   const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
     ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
     : '';
-  const stars = cityStars(weather,kind,scene,key,options,event);
-  const meteor = stars && !event?.preview ? cityMeteor(date) : '';
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${shade}${stars}${meteor}${orbit(sky,92,53,32,274,108,76)}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
+  const actual=track?.samples?.length&&!event?.preview?track:null;
+  const stars = cityStars(weather,kind,scene,key,options,event,actual);
+  const meteor = stars && !event?.preview && (!actual||actual.samples[0].sun.alt<=-18) ? cityMeteor(date) : '';
+  const celestial=actual?trackedSky(actual,options,assets,kind,scene,eclipse,event):orbit(sky,92,53,32,274,108,76);
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${shade}${stars}${meteor}${celestial}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
 }

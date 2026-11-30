@@ -13,11 +13,9 @@ export function buildPreview(sources){
   for(const [name,variable,deps] of specs){
     let source=sources[name];
     if(name==='astronomy'){
-      // Browser preview is illustrative: manual eclipse previews are supported;
-      // actual eclipse prediction remains on the deployed Worker.
-      source=source.slice(0,source.indexOf('function altitude('))+
-        'export function getAstronomy(options,date=new Date()){const cycle=29.530588*86400000;const phase=((date.getTime()-Date.parse("2000-01-06T18:14:00Z"))%cycle+cycle)%cycle/cycle;return {phase,illumination:(1-Math.cos(phase*2*Math.PI))/2,event:previewEclipse(options.eclipse)};}\n';
-      source=source.replace(/^import \* as Astronomy[^\n]*\n/m,'');
+      // Browser uses the same pinned Astronomy Engine when loaded; offline fallback remains available.
+      source=source.replace(/^import \* as Astronomy[^\n]*\n/m,'const Astronomy=globalThis.Astronomy;\n');
+      source=source.replace('export function getAstronomy(options,date=new Date(),withTrack=false){',"export function getAstronomy(options,date=new Date(),withTrack=false){\n  if(!Astronomy){\n    const cycle=29.530588*86400000;\n    const phase=((date.getTime()-Date.parse(\"2000-01-06T18:14:00Z\"))%cycle+cycle)%cycle/cycle;\n    return {phase,illumination:(1-Math.cos(phase*2*Math.PI))/2,event:previewEclipse(options.eclipse)};\n  }\n");
     }
     source=source.replace(/^import \{([^}]+)\} from '\.\/([^']+)\.js';\s*$/gm,(_,names,path)=>{
       if(!deps[path])throw Error('Unknown preview dependency: '+path);
