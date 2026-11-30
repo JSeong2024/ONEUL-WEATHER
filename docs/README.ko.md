@@ -326,5 +326,5 @@ GitHub Actions는 15분마다 City와 Classic 위젯의 한국어·영어 SVG를
 소스 코드는 [MIT License](../LICENSE)에 따라 배포합니다. 외부 데이터와 로고에는 제공처의 이용 조건이 적용됩니다. 기상청 로고는 [공식 사용 지침](https://www.kma.go.kr/kma/org/intro_mi.jsp)을 따릅니다.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/.github/assets/oneul-weather-wordmark.png" width="30%" alt="ONEUL WEATHER">
+  <img src="https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/.github/assets/oneul-weather-wordmark.png" width="45%" alt="ONEUL WEATHER">
 </p>
