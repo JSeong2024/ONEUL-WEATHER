@@ -308,3 +308,9 @@ test('browser forecast uses the shared umbrella PNG and preserves it with scene 
  assert.match(svg,/href="#asset-umbrella"/);
  assert.match(svg,/>40%<\/text>/);
 });
+
+test('preview advanced daily styles render tooltip labels and preserve old two-day mode',()=>{
+ const engine=createPreviewEngine();const w=sampleWeather(new Date('2026-11-29T00:00:00Z'));
+ const o=engine.parseOptions(new URLSearchParams('lat=0&lon=0&dailyStyle=cards&dailyMode=split&hourStyle=flow&days=5&rainDisplay=always'));
+ assert.equal(o.days,5);const svg=engine.renderWeather(o,w);assert.match(svg,/data-section="daily-forecast"/);assert.match(svg,/data-weather-tooltip=/);assert.doesNotMatch(svg,/data-section="tomorrow"/);
+});

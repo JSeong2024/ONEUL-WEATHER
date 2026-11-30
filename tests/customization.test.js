@@ -167,3 +167,14 @@ test('advanced forecast choices preserve old defaults and display 5 local dates'
   }
   assert.equal(options('days=5').days,2);
 });
+
+test('advanced provider requests five dates and derives distinct AM and PM weather',async()=>{
+ const dates=['2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05'];
+ const hours=dates.flatMap(date=>Array.from({length:24},(_,i)=>date+'T'+String(i).padStart(2,'0')+':00'));
+ const weather=await getWeather(options('days=5&dailyStyle=cards&dailyMode=split'),async url=>{
+   if(url.hostname.startsWith('air-quality'))return Response.json({current:{pm10:10}});
+   assert.equal(url.searchParams.get('forecast_days'),'5');
+   return Response.json({timezone:'Asia/Seoul',current:{time:dates[0]+'T15:00',temperature_2m:8,weather_code:0,is_day:1},daily:{time:dates,weather_code:dates.map(()=>61)},hourly:{time:hours,temperature_2m:hours.map(()=>8),weather_code:hours.map((_,i)=>i%24<12?0:61),precipitation_probability:hours.map((_,i)=>i%24<12?0:60)}});
+ });
+ assert.equal(weather.days.length,5);assert.deepEqual(weather.days[0].am,{code:0,rain:0});assert.deepEqual(weather.days[0].pm,{code:61,rain:60});assert.equal(weather.hours.length,24);
+});

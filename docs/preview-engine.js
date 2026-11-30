@@ -933,7 +933,7 @@ function dayForecast(o,days,draw,label,t,y){
   if(range){
     body+=info.map(({d,i,day,date,parts})=>{
       const row=28+i*42;let s='<g transform="translate(20 '+row+')"><rect class="'+(i===0?'forecast-today':i===1?'forecast-tomorrow':'forecast-card')+'" width="440" height="38" rx="7"/>'+tag(24,15,day,i===1?'hour-next':'',11)+tag(24,29,date,'muted',9);
-      parts.forEach((h,j)=>{const cx=split?66+j*36:84;s+=forecastIcon(draw,h.code,true,label,cx-12,split?1:6,.38);if(split)s+=tag(cx,34,words[3+j],'muted',8);});
+      parts.forEach((h,j)=>{const cx=split?66+j*36:84;s+=forecastIcon(draw,h.code,true,label,cx-12,split?1:6,.38);if(split||mode==='am'||mode==='pm')s+=tag(cx,34,words[split?3+j:mode==='am'?3:4],'muted',8);});
       s+=tag(148,23,t(d.low),'tomorrow-low',12)+tag(339,23,t(d.high),'tomorrow-high',12)+'<rect x="170" y="15" width="145" height="6" rx="3" class="forecast-track"/>';
       if(Number.isFinite(d.low)&&Number.isFinite(d.high))s+='<rect x="'+(170+(d.low-min)/span*145)+'" y="15" width="'+Math.max(2,(d.high-d.low)/span*145)+'" height="6" rx="3" class="forecast-range"/>';
       if(rain)parts.forEach((h,j)=>{s+=rainMark(h.rain,397,split?13+j*16:23,9)});
@@ -946,7 +946,7 @@ function dayForecast(o,days,draw,label,t,y){
       s+=tag(cx,46,day,i===1?'hour-next':'',12)+tag(cx,61,date,'muted',10);
       parts.forEach((h,j)=>{const ix=split?cx+(j-.5)*step*.48:cx;
         if(split||mode==='am'||mode==='pm')s+=tag(ix,73,words[split?3+j:mode==='am'?3:4],'muted',8);
-        const scale=split?.39:.56;s+=forecastIcon(draw,h.code,true,label,ix-32*scale,split?74:70,scale);
+        const scale=split?.39:.56;s+=forecastIcon(draw,h.code,true,label,ix-32*scale,(split||mode==='am'||mode==='pm')?74:70,scale);
         if(rain)s+=rainMark(h.rain,ix,flow?H-22:137,split?8:10);
       });
       if(!flow)s+=tag(cx-4,118,t(d.low),'tomorrow-low',12,'end')+tag(cx,118,'/','muted',10)+tag(cx+4,118,t(d.high),'tomorrow-high',12,'start');
@@ -1090,13 +1090,12 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
       const timeLabel=startsTomorrow?l.tomorrow:forecastTime(h.time,o.lang,dateChanged);
       const badgeWidth=startsTomorrow?(o.lang==='en'?62:30):44;
       const badge=dateChanged?'<rect class="hour-date" x="'+(30-badgeWidth/2)+'" y="-13" width="'+badgeWidth+'" height="18" rx="9"/>':'';
-      const rainValue=percent(h.rain),rainX=30-(15+rainValue.length*6)/2;
       const rainText=showRain?rainMark(h.rain,30,hourFlow?86:61):'';
       const hy=hourFlow?hourY(h.temperature):46;
       const link=hourFlow&&i%columns&&Number.isFinite(h.temperature)&&Number.isFinite(hours[i-1].temperature)?'<path d="M'+(30-step)+' '+hourY(hours[i-1].temperature)+'L30 '+hy+'" class="forecast-line tomorrow-low"/>':'';
       return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(hourCards?'<rect x="-4" y="-13" width="68" height="'+(showRain?80:66)+'" rx="7" class="'+(date>forecastDate?'forecast-tomorrow':'forecast-card')+'"/>':'')+(i%columns&&!hourCards&&!hourFlow?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
         '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(timeLabel)+'</text>'+
-        forecastIcon(weatherIcon,h.code,h.day,label,17,6,.42)+link+(hourFlow?'<circle cx="30" cy="'+hy+'" r="2.5" class="tomorrow-low"/>':'')+'<text x="30" y="'+(hourFlow?hy-5:hy)+'" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
+        forecastIcon(weatherIcon,h.code,h.day,label,17,6,.42)+link+(hourFlow&&Number.isFinite(h.temperature)?'<circle cx="30" cy="'+hy+'" r="2.5" class="tomorrow-low"/>':'')+'<text x="30" y="'+(hourFlow?hy-5:hy)+'" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
     }).join('');
     y+=(hourFlow?(showRain?137:122):(showRain?110:96))+Math.max(0,Math.ceil(hours.length/columns)-1)*pitch;
   }

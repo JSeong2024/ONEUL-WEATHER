@@ -104,7 +104,7 @@ let previewMessage = "";
 let currentWidget;
 let previewTimer;
 let previewRevision = 0;
-let previewBlobURL = null;
+const previewRoot=preview.attachShadow({mode:"open"});
 const embedFields = {markdown: select("#embed-markdown"), html: select("#embed-code")};
 const embedFeedback = select("#embed-feedback");
 const feedback = select("#feedback");
@@ -168,7 +168,7 @@ function updatePreviewStatus(message = previewMessage) {
 const tip=select('#weather-tooltip'),legend=select('#weather-legend'),legendContent=select('#weather-legend-content'),legendToggle=select('#weather-legend-toggle');
 let hovered=null;
 function hideTooltip(){hovered=null;tip.classList.remove('visible');}
-preview.addEventListener('pointermove',event=>{
+previewRoot.addEventListener('pointermove',event=>{
   const node=event.target.closest?.('[data-weather-tooltip]');
   if(!node){hideTooltip();return;}
   if(hovered!==node){hovered=node;tip.textContent=node.dataset.weatherTooltip;tip.classList.add('visible');}
@@ -198,8 +198,8 @@ async function showPreview(widget,revision,reload){
     const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
     if(doc.querySelector('parsererror'))throw Error('Invalid preview SVG');
     const node=document.importNode(doc.documentElement,true);
-    node.classList.add('deployed-weather');showLegend(node);
-    preview.lang=values.lang;preview.replaceChildren(node);preview.hidden=false;updatePreviewStatus('');
+    node.classList.add('deployed-weather');node.style.cssText='display:block;width:100%;height:auto;max-width:480px;margin:auto';showLegend(node);
+    preview.lang=values.lang;previewRoot.replaceChildren(node);preview.hidden=false;updatePreviewStatus('');
   }catch{if(revision===previewRevision)updatePreviewStatus('previewFailed');}
   finally{if(revision===previewRevision){refresh.disabled=false;preview.removeAttribute('aria-busy');}}
 }
@@ -208,8 +208,7 @@ function queuePreview(reload = false) {
   clearTimeout(previewTimer);
   const revision = ++previewRevision;
   preview.hidden = true;hideTooltip();legend.hidden=true;
-  preview.replaceChildren();
-  if(previewBlobURL){URL.revokeObjectURL(previewBlobURL);previewBlobURL=null;}
+  previewRoot.replaceChildren();
   refresh.disabled = true;
   preview.setAttribute("aria-busy", "true");
   updatePreviewStatus("previewLoading");
