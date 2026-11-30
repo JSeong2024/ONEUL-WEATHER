@@ -1,6 +1,6 @@
 import {localPreview} from './preview.js?v=12';
 import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast,supportsForecastLayout} from './service.js?v=3';
-import {language,t,matches,translatePage} from './i18n.js?v=8';
+import {language,t,matches,translatePage} from './i18n.js?v=9';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js?v=5';
 import {loadKoreanRegions,regionName,searchKoreanRegions,nearestKoreanRegion} from './regions.js';
 const el=id=>document.getElementById(id);
@@ -355,7 +355,6 @@ async function copyEmbed(format){
     el('status').textContent=t('Copy the selected text manually.');
   }
 }
-el('copy').addEventListener('click',()=>copyEmbed('markdown'));
-el('copy-format').addEventListener('click',()=>copyEmbed(el('format').value));
+for(const id of ['copy','copy-format'])el(id).addEventListener('click',()=>copyEmbed(el('format').value));
 if(configured)initialServiceCheck=refreshService(false).finally(()=>{initialServiceCheck=null;});
 generate();
