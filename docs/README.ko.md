@@ -1,8 +1,17 @@
-# ONEUL WEATHER
+<p align="center">
+  <img src="https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/.github/assets/oneul-weather-logo.png" width="50%" alt="ONEUL WEATHER">
+</p>
 
-**GitHub 프로필**과 **README**에 현재 날씨와 예보를 표시하는 위젯입니다.
+<p align="center">
+  <strong>GitHub 프로필</strong>과 <strong>README</strong>에 날씨 예보를 표시하는 위젯입니다.
+</p>
 
-**[위젯 만들기](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)** · [English](../README.md) · [v1.1.0 릴리즈 노트](https://github.com/JSeong2024/ONEUL-WEATHER/releases/tag/v1.1.0)
+<p align="center">
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/releases/latest"><img src="https://img.shields.io/github/v/release/JSeong2024/ONEUL-WEATHER?style=flat&color=007ec6" alt="Release"></a>
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/LICENSE"><img src="https://img.shields.io/github/license/JSeong2024/ONEUL-WEATHER?style=flat&color=97ca00" alt="License"></a>
+  <a href="https://jseong2024.github.io/ONEUL-WEATHER/"><img src="https://img.shields.io/badge/위젯%20만들기-E5A000?style=flat" alt="위젯 만들기"></a>
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/README.md"><img src="https://img.shields.io/badge/English-8B5CF6?style=flat" alt="English"></a>
+</p>
 
 <p align="center">
   <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/docs/README.ko.md">
