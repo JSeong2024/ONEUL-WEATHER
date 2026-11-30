@@ -2,8 +2,6 @@ import {coordinates} from "./location.js?v=9";
 import {placeName} from "./place-name.js?v=4";
 export {placeName};
 import {mountPlaceSearch} from "./place-search.js?v=9";
-import {mountAdminPicker} from "./admin-picker.js?v=4";
-import {resolveCoordinatePlace,isKoreanCoordinateCandidate} from "./admin-regions.js?v=5";
 
 export const defaultPlace = {
   lat: 37.506,
@@ -70,12 +68,32 @@ export function mountLocationPicker({t, onSelect}) {
     choose(region?{...point,region:region.code}:point,region);
   }});
 
-  const adminPicker=mountAdminPicker({t,selectedCountry:()=>place===defaultPlace?'':place.countryCode,onChoose(next){
-    choose({...next,...coordinates(next.lat,next.lon)},next.regionRow);
-  }});
+  const adminRoot=select("regional-options"),adminStatus=select("admin-status"),adminRetry=select("admin-retry");
+  let adminPicker,adminLoading,adminMessage="";
+  function loadAdmin(){
+    if(adminPicker||adminLoading||!adminRoot.open)return;
+    adminMessage="regionsLoading";adminStatus.textContent=t(adminMessage);adminRetry.hidden=true;
+    adminLoading=import("./admin-picker.js?v=5").then(({mountAdminPicker})=>{
+      adminMessage="";adminStatus.textContent="";
+      select("admin-country").disabled=false;
+      adminPicker=mountAdminPicker({t,selectedCountry:()=>place===defaultPlace?'':place.countryCode,onChoose(next){
+        choose({...next,...coordinates(next.lat,next.lon)},next.regionRow);
+      }});
+      adminPicker.translate();
+    }).catch(()=>{
+      adminMessage="regionsFailed";
+      if(adminRoot.open){adminStatus.textContent=t(adminMessage);adminRetry.hidden=false;}
+    }).finally(()=>{adminLoading=null;});
+  }
+  adminRoot.addEventListener("toggle",loadAdmin);
+  adminRetry.addEventListener("click",loadAdmin);
+  adminRoot.addEventListener("keydown",event=>{
+    if(!adminPicker&&adminRoot.open&&event.key==="Escape"){event.preventDefault();adminRoot.open=false;adminRoot.querySelector("summary").focus();}
+  });
 
   function translate() {
-    adminPicker.translate();
+    adminPicker?.translate();
+    if(!adminPicker)adminStatus.textContent=adminMessage?t(adminMessage):'';
     select("map-status").textContent = mapMessage ? t(mapMessage) : "";
     coordinateStatus.textContent = coordinateMessage ? t(coordinateMessage) : "";
     mapButton.textContent = t(mapPanel.hidden ? "openMap" : "closeMap");
@@ -85,7 +103,7 @@ export function mountLocationPicker({t, onSelect}) {
   function choose(nextPlace, region, center = true) {
     ++coordinateRevision;
     place = region?{...nextPlace,regionRow:region,countryCode:'KR'}:nextPlace;
-    adminPicker.cancel();
+    if(adminPicker)adminPicker.cancel();else adminRoot.open=false;
     lat.value = place.lat;
     lon.value = place.lon;
     coordinateMessage = "";
@@ -104,8 +122,9 @@ export function mountLocationPicker({t, onSelect}) {
       if(revision!==coordinateRevision)return;
       choose(next, undefined, center);
     };
-    if(!isKoreanCoordinateCandidate(point)){commit(point);return;}
-    resolveCoordinatePlace(point).then(commit);
+    // Only Korean candidates need the administrative resolver.
+    if(point.lat<32.5||point.lat>39||point.lon<124||point.lon>132){commit(point);return;}
+    import("./admin-regions.js?v=5").then(({resolveCoordinatePlace})=>resolveCoordinatePlace(point)).then(commit,()=>commit(point));
   }
 
   function resizeMap() {

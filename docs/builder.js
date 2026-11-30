@@ -1,9 +1,9 @@
-import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=10";
+import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=11";
 import {widgetURL} from "./location.js?v=9";
 import {createPlaceLabelResolver} from "./place-labels.js?v=1";
 import {embedCode, publicEndpoint} from "./service.js?v=4";
-import {pageTranslations} from "./translations.js?v=15";
-import {localPreview} from "./preview.js?v=31";
+import {pageTranslations} from "./translations.js?v=16";
+import {localPreview} from "./preview.js?v=32";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -56,7 +56,7 @@ function openTab(tab) {
 for (const [index, tab] of tabs.entries()) {
   tab.addEventListener("click", () => openTab(tab));
   tab.addEventListener("keydown", (event) => {
-    const steps = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+    const steps = horizontalTabs.matches ? {ArrowLeft:-1,ArrowRight:1} : {ArrowUp:-1,ArrowDown:1};
     let next = index;
     if (event.key === "Home") next = 0;
     else if (event.key === "End") next = tabs.length - 1;
@@ -69,6 +69,11 @@ for (const [index, tab] of tabs.entries()) {
 }
 
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+const bannerToggle=select("#banner-toggle");
+let bannerPaused=false;
+const bannerStopped=()=>bannerPaused||motionPreference.matches||document.hidden;
+function syncBannerToggle(){bannerToggle.hidden=motionPreference.matches;bannerToggle.setAttribute("aria-pressed",String(bannerPaused));}
+bannerToggle.addEventListener("click",()=>{bannerPaused=!bannerPaused;syncBannerToggle();scheduleBanner();});
 const bannerNames = ["sunny", "cloudy", "rain", "snow", "dusk", "night"];
 const bannerSources = bannerNames.map((name) => `assets/banner-${name}.webp`);
 const heroCopy = select(".hero-copy");
@@ -87,7 +92,7 @@ function replayTitle() {
 
 function scheduleBanner() {
   clearTimeout(timer);
-  if (!motionPreference.matches && !document.hidden) timer = setTimeout(nextBanner, 5500);
+  if (!bannerStopped()) timer = setTimeout(nextBanner, 5500);
 }
 
 async function nextBanner() {
@@ -97,15 +102,16 @@ async function nextBanner() {
   const next = nextBannerIndex;
   nextBannerIndex = (next + 1) % bannerSources.length;
   try {
-    if(next===currentBanner||document.hidden||motionPreference.matches)return;
+    if(next===currentBanner||bannerStopped())return;
     // Load only the next scene, keeping the visible scene until decoding succeeds.
     back.src = bannerSources[next];
     await back.decode();
-    if(document.hidden||motionPreference.matches)return;
+    if(bannerStopped())return;
     if (!motionPreference.matches) {
       const frames = [{ opacity: 1 }, { opacity: 0 }];
       await front.animate(frames, { duration: 720, easing: "cubic-bezier(.25,.6,.3,1)" }).finished;
     }
+    if(bannerStopped())return;
     front.classList.replace("front", "back");
     back.classList.replace("back", "front");
     [front, back] = [back, front];
@@ -119,7 +125,7 @@ async function nextBanner() {
 }
 
 document.addEventListener("visibilitychange", scheduleBanner);
-motionPreference.addEventListener("change", scheduleBanner);
+motionPreference.addEventListener("change", ()=>{syncBannerToggle();scheduleBanner();if(currentWidget)queuePreview();});
 
 const preview = select("#widget-preview");
 const previewStatus = select("#preview-status");
@@ -233,7 +239,7 @@ preview.addEventListener('pointerleave',()=>{if(!previewRoot.activeElement)hideT
 async function showPreview(widget,revision,reload){
   try{
     const {values}=widget;
-    const {svg,source,stale}=await localPreview(values,{refresh:reload,forecastArtworkFetcher:fetch,workerOrigin:publicEndpoint});
+    const {svg,source,stale}=await localPreview(motionPreference.matches?{...values,animated:false}:values,{refresh:reload,forecastArtworkFetcher:fetch,workerOrigin:publicEndpoint});
     if(revision!==previewRevision)return;
     const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
     if(doc.querySelector('parsererror'))throw Error('Invalid preview SVG');
@@ -368,5 +374,6 @@ pageLanguageControl.addEventListener("change", () => {
 const initialWidgetLanguage = pageURL.searchParams.get("lang");
 languageControl.value = supportedLanguages.includes(initialWidgetLanguage) ? initialWidgetLanguage : pageLanguage;
 updatePageLanguage();
+syncBannerToggle();
 replayTitle();
 scheduleBanner();

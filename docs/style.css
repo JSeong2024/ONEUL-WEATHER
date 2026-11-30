@@ -291,3 +291,12 @@ select:disabled{opacity:.65;cursor:default}
 .searchable-select-panel [aria-selected=true]{font-weight:750;color:#0756d8}
 .searchable-select-empty{padding:10px;font-size:12px;font-weight:400;color:var(--muted)}
 .location-fields label:has(.searchable-select){font-size:13px}
+
+/* Accessible motion controls and keyboard focus. */
+#banner-toggle{position:absolute;right:16px;bottom:12px;z-index:2;width:36px;height:36px;display:grid;place-items:center;border:1px solid #ffffffa0;border-radius:8px;background:#12253bba;color:#fff;padding:0}
+#banner-toggle svg{width:20px;height:20px}
+#banner-toggle .play-mark,#banner-toggle[aria-pressed=true] .pause-mark{display:none}
+#banner-toggle[aria-pressed=true] .play-mark{display:block}
+#banner-toggle:focus-visible{outline:2px solid white;outline-offset:2px}
+summary:focus-visible{outline:2px solid #146ff4;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){#banner-toggle{display:none!important}}

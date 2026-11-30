@@ -93,13 +93,14 @@ export function mountAdminPicker({t,selectedCountry,onChoose,store=adminStore}){
     ++revision;failed=null;clearFrom(0);tell();syncApply();countryPicker.close();
     if(root.open)root.open=false;
   }
-  root.addEventListener('toggle',()=>{
+  function syncOpen(){
     if(!root.open){++revision;clearFrom(0);failed=null;tell();syncApply();countryPicker.close();return;}
     populateCountries();
     const preferred=selectedCountry();
     country.value=availableAdminCountries().some(c=>c.code===preferred)?preferred:'';
     countryPicker.sync();start();
-  });
+  }
+  root.addEventListener('toggle',syncOpen);
   root.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&root.open){event.preventDefault();cancel();root.querySelector('summary').focus();}
   });
@@ -115,5 +116,6 @@ export function mountAdminPicker({t,selectedCountry,onChoose,store=adminStore}){
     for(const entry of entries)fill(entry);
     tell(message);syncApply();
   }
+  if(root.open)syncOpen();
   return {translate,cancel};
 }

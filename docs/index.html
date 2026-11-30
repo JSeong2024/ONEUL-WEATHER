@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#f7f9fc">
   <title>위젯 만들기 | ONEUL WEATHER</title>
   <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
-  <link rel="stylesheet" href="style.css?v=19">
+  <link rel="stylesheet" href="style.css?v=20">
   <link rel="stylesheet" href="weather-preview.css?v=7">
   <script defer src="https://unpkg.com/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
-  <script type="module" src="builder.js?v=35"></script>
+  <script type="module" src="builder.js?v=36"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -72,6 +72,7 @@
       <img class="hero-bg front" src="assets/banner-sunny.webp" alt="" fetchpriority="high">
       <img class="hero-bg back" alt="" decoding="async">
     </div>
+    <button type="button" id="banner-toggle" aria-pressed="false" aria-label="배너 애니메이션 일시정지" data-i18n-label="pauseBanner" hidden><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path class="pause-mark" d="M7 5h3v14H7zm7 0h3v14h-3z"/><path class="play-mark" d="M8 5v14l11-7z"/></svg></button>
     <div class="wrap hero-copy">
       <h1 id="page-title"><span data-i18n="pageTitle">위젯 만들기</span></h1>
       <p><span data-i18n="heroCaption">나만의 날씨 위젯을 쉽고 빠르게 생성해 보세요.</span></p>
@@ -111,7 +112,7 @@
               <details id="regional-options" class="location-disclosure">
                 <summary data-i18n="findByRegion">행정구역으로 찾기</summary>
                 <div class="location-fields">
-                  <label><span data-i18n="adminCountry">국가</span><select id="admin-country" aria-label="국가"></select></label>
+                  <label><span data-i18n="adminCountry">국가</span><select id="admin-country" aria-label="국가" disabled></select></label>
                   <div id="admin-levels" class="location-fields"></div>
                   <p id="admin-status" class="muted" role="status" aria-live="polite"></p>
                   <button type="button" id="admin-retry" data-i18n="retryRegions" hidden>다시 시도</button>

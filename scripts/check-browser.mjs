@@ -23,7 +23,8 @@ const context=await browser.newContext({viewport:{width:1440,height:1000},reduce
 const page=await context.newPage(),errors=[];
 page.on('pageerror',err=>errors.push(String(err)));
 let fail=false,requests=0,delay=0;
-const catalogRequests=[];
+const catalogRequests=[],moduleRequests=[];
+page.on('request',request=>{if(/\/admin-(picker|regions)\.js(?:\?|$)/.test(request.url()))moduleRequests.push(request.url());});
 page.on('request',request=>{if(/\/locations\/.*\.json(?:\?|$)/.test(request.url()))catalogRequests.push(request.url());});
 await page.route('https://oneul-weather.oneul.workers.dev/**',async route=>{
  if(!route.request().url().includes('/weather.json'))return route.abort();
@@ -58,6 +59,11 @@ try{
  await page.goto(origin+'/?ui=ko');
  await visible();
  assert.equal(catalogRequests.length,0,'Initial view must not load administrative catalogs');
+ assert.equal(moduleRequests.length,0,'Initial view must not load detailed administrative modules');
+ assert.equal(await page.locator('#banner-toggle').isVisible(),false);
+ const basicTab=page.locator('#tab-basic');await basicTab.focus();await basicTab.press('ArrowRight');assert.equal(await basicTab.getAttribute('aria-selected'),'true');
+ await basicTab.press('ArrowDown');assert.equal(await page.locator('#tab-info').getAttribute('aria-selected'),'true');
+ await page.locator('#tab-info').press('Home');assert.equal(await basicTab.getAttribute('aria-selected'),'true');
  assert.equal(await page.locator('[data-copy-format]').allTextContents().then(a=>a.every(s=>s.trim()==='복사')),true);
  const search=page.locator('#location-search'),country=page.locator('#country-filter');
  const countryInput=page.locator('#country-filter-picker'),filterToggle=page.locator('#search-filter-toggle'),filterPanel=page.locator('#search-filter-panel'),countryTag=page.locator('#search-country-tag');
@@ -89,6 +95,8 @@ try{
  await coordinateDisclosure.locator('summary').click();
  await page.locator('#regional-options summary').click();
  const adminCountry=page.locator('#admin-country'),adminCountryInput=page.locator('#admin-country-picker');
+ await adminCountryInput.waitFor({state:'visible'});
+ assert.equal(moduleRequests.length,2);
  async function chooseAdminCountry(code){
   const name=await adminCountry.locator('option').evaluateAll((options,code)=>options.find(o=>o.value===code).textContent,code);
   await adminCountryInput.click();await adminCountryInput.fill(name);
@@ -255,6 +263,10 @@ try{
     }
    }
  }
+ await page.setViewportSize({width:390,height:900});await page.locator('#tab-basic').focus();await page.locator('#tab-basic').press('ArrowRight');assert.equal(await page.locator('#tab-info').getAttribute('aria-selected'),'true');
+ await page.emulateMedia({reducedMotion:'no-preference'});await page.locator('#banner-toggle').waitFor({state:'visible'});await page.locator('#banner-toggle').click();assert.equal(await page.locator('#banner-toggle').getAttribute('aria-pressed'),'true');
+ await page.locator('#banner-toggle').click();assert.equal(await page.locator('#banner-toggle').getAttribute('aria-pressed'),'false');
+ await page.emulateMedia({reducedMotion:'reduce'});await visible();assert.equal(await page.locator('#banner-toggle').isVisible(),false);
  assert.deepEqual(errors,[]);
  assert.equal(catalogRequests.length,3,'Only selected Japan chunks and the Korean catalog may load');
  console.log('Chromium: 96 responsive tab/language/viewport combinations passed; 8 banner placements, disabled controls, copy, tooltip and retained preview passed. Worker fixture requests:',requests,'initial viewBox:',original);

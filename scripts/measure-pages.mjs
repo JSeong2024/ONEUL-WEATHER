@@ -22,7 +22,7 @@ try{
     previewReady=true;
    }finally{
     const urls=[...requests.values()],elapsedMs=Math.round(performance.now()-start);
-    const s={previewReady,elapsedMs,started,finished,failed,encodedBytes,regionRequests:urls.filter(x=>/\/locations\/.*\.json(?:\?|$)/.test(x.url)),workerRequests:urls.filter(x=>x.url.includes('oneul-weather.oneul.workers.dev/')),upstream:urls.filter(x=>/open-meteo\.com\//.test(x.url)),builder:urls.find(x=>/\/builder\.js\?/.test(x.url))?.url,failedRequests:urls.filter(x=>x.error||x.status>=400)};
+    const s={previewReady,elapsedMs,started,finished,failed,encodedBytes,adminModuleRequests:urls.filter(x=>/\/admin-(picker|regions)\.js(?:\?|$)/.test(x.url)),regionRequests:urls.filter(x=>/\/locations\/.*\.json(?:\?|$)/.test(x.url)),workerRequests:urls.filter(x=>x.url.includes('oneul-weather.oneul.workers.dev/')),upstream:urls.filter(x=>/open-meteo\.com\//.test(x.url)),builder:urls.find(x=>/\/builder\.js\?/.test(x.url))?.url,failedRequests:urls.filter(x=>x.error||x.status>=400)};
     samples.push(s);console.log('PAGES_SAMPLE '+JSON.stringify(s));
    }
   }finally{await context.close();}
