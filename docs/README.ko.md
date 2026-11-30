@@ -218,7 +218,7 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
 
 맑은 날에는 현지 일출 전 30분 동안 새벽 배경을, 일몰 후 30분 동안 황혼 배경을 표시합니다. 구름 이미지는 낮과 밤에 맞춰 바뀝니다. 태양과 달은 현지 일출·일몰 시각에 맞춰 움직입니다. 달의 그림자에는 이미지를 생성하는 시점에 달 표면이 얼마나 밝게 보이는지가 반영됩니다. 맑은 밤에는 별이 반짝이고, 등록된 유성우의 활동이 가장 활발한 시점을 기준으로 앞뒤 24시간 동안 유성이 나타날 수 있습니다.
 
-[Astronomy Engine](https://github.com/cosinekitty/astronomy)으로 지역별 일식·월식 관측 가능 여부를 계산합니다. 구름 등 기상 효과가 일식·월식을 가릴 수 있습니다. 설정 페이지에서 일식·월식을 미리 볼 수 있습니다. 주소에 `&style=city&eclipse=solar-total`을 추가하면 개기일식을 미리 볼 수 있습니다. 수동 미리보기에서는 태양이나 달의 위치가 고정됩니다.
+[Astronomy Engine](https://github.com/cosinekitty/astronomy)으로 지역별 일식·월식 관측 가능 여부를 계산합니다. 구름 등 기상 효과가 일식·월식을 가릴 수 있습니다. 개기일식을 테스트하려면 위젯 주소에 `&style=city&eclipse=solar-total`을 추가하세요. 수동 미리보기에서는 태양이나 달의 위치가 고정됩니다.
 
 지원하는 미리보기 모드는 `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`입니다.
 
@@ -298,7 +298,7 @@ npx wrangler secret put KMA_SERVICE_KEY
 
 ### 저장소 위젯 자동 갱신
 
-상단 미리보기와 빠른 시작은 Worker를 사용합니다. 저장소 위젯은 GitHub Actions가 SVG를 생성해 `main`에 커밋하면 갱신됩니다. 이 SVG에는 이미지 생성 시각도 표시됩니다.
+설정 페이지는 선택한 지역의 실제 날씨를 표시하며, 필요하면 Open-Meteo에 직접 요청합니다. 빠른 시작 예시는 Worker를 사용합니다. 저장소 위젯은 GitHub Actions가 SVG를 생성해 `main`에 커밋하면 갱신됩니다. 이 SVG에는 이미지 생성 시각도 표시됩니다.
 
 예약 갱신 SVG 예시 · [한국어 City](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg) · [영어 City](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg)
 

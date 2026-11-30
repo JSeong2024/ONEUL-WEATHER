@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {searchPlaces,searchCandidates} from '../docs/location.js';
-import {localPreview,sampleWeather} from '../docs/preview.js';
+import {localPreview} from '../docs/preview.js';
 import {createPreviewEngine} from '../docs/preview-engine.js';
 test('short Korean names retry full and romanized aliases without dropping country',async()=>{
  const calls=[];
@@ -22,6 +22,11 @@ test('search cancellation and country filtering are preserved',async()=>{
  const result=await searchPlaces('Seoul','KR','en',async()=>Response.json({results:[{name:'Other',latitude:0,longitude:0,country_code:'US'}]}));
  assert.deepEqual(result,[]);
 });
+function sampleWeather(date=new Date()){
+ const dates=Array.from({length:2},(_,i)=>new Date(date.getTime()+i*86400000).toISOString().slice(0,10));
+ return {temperature:18,apparent:17,humidity:60,code:1,day:true,time:dates[0]+'T12:00',timezone:'UTC',utcOffsetSeconds:0,wind:2,direction:90,uv:3,air:{pm10:12,pm25:6},sunrise:'06:30',sunset:'18:30',days:dates.map((d,i)=>({date:d,code:i%2,high:21+i%3,low:12+i%2,rain:10})),hours:Array.from({length:24},(_,i)=>({time:new Date(Date.parse(dates[0]+'T12:00Z')+ (i+1)*3600000).toISOString().slice(0,16),temperature:18+i%4,code:1,rain:10,day:i<5||i>=17}))};
+}
+
 test('browser renderer responds to layout, palette and forecast settings',()=>{
  const engine=createPreviewEngine();
  const w=sampleWeather(new Date('2026-11-29T00:00:00Z'));
@@ -30,17 +35,18 @@ test('browser renderer responds to layout, palette and forecast settings',()=>{
  assert.match(compact,/height="178"/);assert.match(compact,/#112233/);assert.match(compact,/서울/);assert.doesNotMatch(compact,/시간별 예보/);
  const extended=render('layout=extended');assert.match(extended,/height="648"/);assert.match(extended,/시간별 예보/);
 });
-test('standalone preview labels sample fallback and caches real weather for design changes',async()=>{
+test('standalone preview caches real weather and retries failed requests',async()=>{
  const fixture={timezone:'UTC',current:{time:'2026-11-29T01:00',temperature_2m:8,weather_code:0,is_day:1},daily:{time:['2026-11-29','2026-11-30','2026-12-01']}};
  let calls=0;
  const fetcher=async url=>{calls++;return Response.json(url.hostname.startsWith('air-quality')?{current:{pm10:10}}:fixture);};
  const values={lat:45,lon:45,name:'Example',style:'classic'};
  const first=await localPreview(values,{fetcher});
  const next=await localPreview({...values,layout:'compact',theme:'dark'},{fetcher});
- assert.equal(first.sample,false);assert.equal(next.sample,false);assert.equal(calls,2);
+ assert.match(first.svg,/8\.0°C/);assert.equal(calls,2);
  assert.notEqual(first.svg,next.svg);assert.match(next.svg,/height="178"/);
- const failed=await localPreview({...values,lat:46},{fetcher:async()=>new Response('',{status:503})});
- assert.equal(failed.sample,true);assert.match(failed.svg,/18\.0°C/);
+ const retryValues={...values,lat:46};
+ await assert.rejects(localPreview(retryValues,{fetcher:async()=>new Response('',{status:503})}),/Weather provider unavailable/);
+ assert.match((await localPreview(retryValues,{fetcher})).svg,/8\.0°C/);
 });
 
 test('City preview fetches only the matching background and reuses it',async()=>{

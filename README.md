@@ -214,7 +214,7 @@ Existing `style=pixel` links render City. Existing `days=3`, `5` and `7` links a
 
 In clear weather, the City widget shows its dawn background for the 30 minutes before local sunrise and its dusk background for the 30 minutes after local sunset. Cloud layers use daytime and nighttime artwork. The Sun and Moon move along a path based on local sunrise and sunset, and the Moon’s shadow follows its illumination at render time. Stars twinkle on clear nights, and a meteor may appear within 24 hours of a listed meteor shower peak.
 
-[Astronomy Engine](https://github.com/cosinekitty/astronomy) calculates local eclipse visibility. Clouds and other weather effects can obscure the eclipse. Use the configurator to preview an eclipse, or append `&style=city&eclipse=solar-total`. In manual previews, the Sun or Moon stays in a fixed position.
+[Astronomy Engine](https://github.com/cosinekitty/astronomy) calculates local eclipse visibility. Clouds and other weather effects can obscure the eclipse. To test an eclipse manually, append `&style=city&eclipse=solar-total`. In manual previews, the Sun or Moon stays in a fixed position.
 
 Supported preview modes include `solar-partial`, `solar-total`, `solar-annular`, `solar-diamond-in`, `solar-diamond-out`, `lunar-penumbral`, `lunar-partial`, `lunar-total`.
 
@@ -294,7 +294,7 @@ For scheduled SVGs, add `KMA_SERVICE_KEY` as a repository secret under **Setting
 
 ### Refresh the repository widgets
 
-The preview and quick-start examples use the Worker. Repository widgets refresh when GitHub Actions generates new SVGs and commits them to `main`. These SVGs also show when the image was generated.
+The configurator shows live weather for the selected location. It can use Open-Meteo directly when needed. The quick-start examples use the Worker. Repository widgets refresh when GitHub Actions generates new SVGs and commits them to `main`. These SVGs also show when the image was generated.
 
 Scheduled SVG examples · [English City](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg) · [Korean City](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg)
 

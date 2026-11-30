@@ -61,16 +61,11 @@ function weatherFor(o,fetcher){
  while(cache.size>8)cache.delete(cache.keys().next().value);
  return promise;
 }
-// Explicit demo data only if provider fetch fails. Never describe it as live weather.
-export function sampleWeather(date=new Date()){
- const dates=Array.from({length:2},(_,i)=>new Date(date.getTime()+i*86400000).toISOString().slice(0,10));
- return {temperature:18,apparent:17,humidity:60,code:1,day:true,time:dates[0]+'T12:00',timezone:'UTC',utcOffsetSeconds:0,wind:2,direction:90,uv:3,air:{pm10:12,pm25:6},sunrise:'06:30',sunset:'18:30',days:dates.map((d,i)=>({date:d,code:i%2,high:21+i%3,low:12+i%2,rain:10})),hours:Array.from({length:24},(_,i)=>({time:new Date(Date.parse(dates[0]+'T12:00Z')+ (i+1)*3600000).toISOString().slice(0,16),temperature:18+i%4,code:1,rain:10,day:i<5||i>=17}))};
-}
 export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,date=new Date()}={}){
  const url=widgetURL('https://preview.invalid',values);
  const o=classic.parseOptions(url.searchParams);
- const result=await weatherFor(o,fetcher).then(weather=>({weather,sample:false}),()=>({weather:sampleWeather(date),sample:true}));
+ const weather=await weatherFor(o,fetcher);
  const astro=o.images!==false&&o.style==='city'?classic.getAstronomy(o,date):null;
- const engine=astro?await cityEngine(result.weather,o,astro,artworkFetcher,date):classic;
- return {svg:engine.renderWeather(o,result.weather,date,astro),sample:result.sample};
+ const engine=astro?await cityEngine(weather,o,astro,artworkFetcher,date):classic;
+ return {svg:engine.renderWeather(o,weather,date,astro)};
 }
