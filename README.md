@@ -11,7 +11,7 @@
   <a href="https://github.com/JSeong2024/ONEUL-WEATHER/releases/latest"><img src="https://img.shields.io/github/v/release/JSeong2024/ONEUL-WEATHER?style=flat&color=007ec6" alt="Release"></a>
   <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/LICENSE"><img src="https://img.shields.io/github/license/JSeong2024/ONEUL-WEATHER?style=flat&color=97ca00" alt="License"></a>
   <a href="https://jseong2024.github.io/ONEUL-WEATHER/"><img src="https://img.shields.io/badge/Create%20a%20widget-E5A000?style=flat" alt="Create a widget"></a>
-  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/README.ko.md"><img src="https://img.shields.io/badge/한국어-8B5CF6?style=flat" alt="한국어"></a>
+  <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/docs/README.ko.md"><img src="https://img.shields.io/badge/한국어-8B5CF6?style=flat" alt="한국어"></a>
 </p>
 
 <p align="center"><a href="https://github.com/JSeong2024/ONEUL-WEATHER"><img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city" width="480" alt="Live City weather widget for Seocho-gu, Seoul"></a></p>
