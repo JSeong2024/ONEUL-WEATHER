@@ -1,7 +1,7 @@
-import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=6";
+import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=7";
 import {widgetURL} from "./location.js?v=9";
 import {embedCode, publicEndpoint} from "./service.js?v=4";
-import {pageTranslations} from "./translations.js?v=14";
+import {pageTranslations} from "./translations.js?v=15";
 import {localPreview} from "./preview.js?v=29";
 
 const select = (selector) => document.querySelector(selector);
@@ -17,7 +17,7 @@ const locationPicker = mountLocationPicker({
 });
 
 function updateSelectedPlace() {
-  select("#selected-place").textContent = placeName(selectedPlace, pageLanguage);
+  select("#selected-place").textContent = selectedPlace===defaultPlace?"":placeName(selectedPlace, pageLanguage);
 }
 
 function openTab(tab) {

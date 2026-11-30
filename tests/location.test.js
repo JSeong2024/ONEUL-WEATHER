@@ -52,5 +52,5 @@ test('configurator uses explicit weather-region selection without device geoloca
   assert.match(html,/id="country-filter"/);assert.match(html,/connect-src[^"]*https:\/\/geocoding-api\.open-meteo\.com/);
   assert.match(html,/id="regional-options"/);assert.match(html,/id="open-map"/);
   assert.match(html,/id="lat"/);assert.match(html,/id="lon"/);
-  assert.match(app,/map\.on\("click"/);assert.match(app,/loadKoreanRegions\(/);
+  assert.match(app,/map\.on\("click"/);assert.match(app,/mountAdminPicker\(/);assert.match(app,/resolveCoordinatePlace\(/);
 });

@@ -1,10 +1,9 @@
 import {coordinates} from "./location.js?v=9";
 import {placeName} from "./place-name.js?v=2";
 export {placeName};
-import {mountPlaceSearch} from "./place-search.js?v=5";
-import {mountSearchableSelect} from "./searchable-select.js?v=1";
-import {loadKoreanRegions} from "./regions.js";
-import {koreanAdminIndex,adminPlace,resolveCoordinatePlace,isKoreanCoordinateCandidate} from "./admin-regions.js?v=2";
+import {mountPlaceSearch} from "./place-search.js?v=6";
+import {mountAdminPicker} from "./admin-picker.js?v=1";
+import {resolveCoordinatePlace,isKoreanCoordinateCandidate} from "./admin-regions.js?v=3";
 
 export const defaultPlace = {
   lat: 37.506,
@@ -53,55 +52,40 @@ function loadLeaflet() {
 }
 
 const select = id => document.getElementById(id);
-const unique = values => [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
 
 export function mountLocationPicker({t, onSelect}) {
-  const admin = select("regional-options");
-  const province = select("kr-province");
-  const district = select("kr-district");
-  const town = select("kr-town");
   const lat = select("lat");
   const lon = select("lon");
   const mapButton = select("open-map");
   const mapPanel = select("map-panel");
   const coordinateStatus = select("coordinate-status");
-  const regionPickers=new Map([province,district,town].map(input=>[input,mountSearchableSelect(input,{
-    label:()=>input.closest("label")?.querySelector("span")?.textContent||"",
-    empty:()=>t("searchEmpty"),words:true
-  })]));
   let place = defaultPlace;
-  let selectedRegion;
-  let catalog;
   let coordinateRevision=0;
   let map;
   let marker;
-  let regionMessage = "";
   let mapMessage = "";
   let coordinateMessage = "";
-  const search=mountPlaceSearch({t,selectedName:()=>placeName(place,document.documentElement.lang),onChoose(result){
+  const search=mountPlaceSearch({t,selectedName:()=>place===defaultPlace?"":placeName(place,document.documentElement.lang),onChoose(result){
     const {region,...point}=result;
     choose(region?{...point,region:region.code}:point,region);
-    if(catalog&&admin.open)syncRegions();
+  }});
+
+  const adminPicker=mountAdminPicker({t,selectedCountry:()=>place.countryCode,onChoose(next){
+    choose({...next,...coordinates(next.lat,next.lon)},next.regionRow);
   }});
 
   function translate() {
-    if (catalog) {
-      for (const [input, key] of [[province, "chooseProvince"], [district, "entireProvince"], [town, "entireDistrict"]]) {
-        if (input.options.length) input.options[0].textContent = t(key);
-      }
-    }
-    select("kr-status").textContent = regionMessage ? t(regionMessage) : "";
+    adminPicker.translate();
     select("map-status").textContent = mapMessage ? t(mapMessage) : "";
     coordinateStatus.textContent = coordinateMessage ? t(coordinateMessage) : "";
     mapButton.textContent = t(mapPanel.hidden ? "openMap" : "closeMap");
-    for(const picker of regionPickers.values())picker.sync();
     search.translate();
   }
 
   function choose(nextPlace, region, center = true) {
     ++coordinateRevision;
     place = region?{...nextPlace,regionRow:region,countryCode:'KR'}:nextPlace;
-    selectedRegion = region;
+    adminPicker.cancel();
     lat.value = place.lat;
     lon.value = place.lon;
     coordinateMessage = "";
@@ -119,71 +103,10 @@ export function mountLocationPicker({t, onSelect}) {
     const commit=next=>{
       if(revision!==coordinateRevision)return;
       choose(next, undefined, center);
-      if(catalog&&admin.open)syncRegions();
     };
     if(!isKoreanCoordinateCandidate(point)){commit(point);return;}
     resolveCoordinatePlace(point).then(commit);
   }
-
-  function populate(input, items, placeholder) {
-    input.replaceChildren(new Option(t(placeholder), ""), ...items.map(([value, label]) => new Option(label, value)));
-    input.disabled = items.length === 0;
-    regionPickers.get(input)?.sync();
-  }
-
-  function populateDistricts() {
-    const parent=catalog.byPath(province.value);
-    const names=unique(parent?catalog.children(parent.id).map(node=>node.legacyRow.district):[]);
-    populate(district, names.map(name => [name, name.replace(/^(.+?시)(.+구)$/u, "$1 $2")]), "entireProvince");
-  }
-
-  function populateTowns() {
-    const parent=catalog.byPath(province.value,district.value);
-    const matches=parent?catalog.children(parent.id).filter(node=>node.level==="town").map(node=>node.legacyRow):[];
-    populate(town, matches.map(row => [row.code, row.town]), "entireDistrict");
-  }
-
-  function syncRegions() {
-    if (!province.options.length) {
-      populate(province, unique(catalog.children().map(node => node.legacyRow.province)).map(name => [name, name]), "chooseProvince");
-    }
-    province.value = selectedRegion?.province ?? (place === defaultPlace ? "서울특별시" : "");
-    populateDistricts();
-    district.value = selectedRegion?.district ?? (place === defaultPlace ? "서초구" : "");
-    populateTowns();
-    town.value = selectedRegion?.town ? selectedRegion.code : "";
-    for(const picker of regionPickers.values())picker.sync();
-  }
-
-  function chooseRegion() {
-    const node=town.value?catalog.get('KR:'+town.value):catalog.byPath(province.value,district.value);
-    const next=adminPlace(node);
-    if(next)choose({...next,...coordinates(next.lat,next.lon)},node.legacyRow);
-  }
-
-  admin.addEventListener("toggle", async () => {
-    if (!admin.open) return;
-    regionMessage = catalog ? "" : "regionsLoading";
-    translate();
-    try {
-      catalog ??= koreanAdminIndex(await loadKoreanRegions());
-      syncRegions();
-      regionMessage = "";
-    } catch {
-      regionMessage = "regionsFailed";
-    }
-    translate();
-  });
-  province.addEventListener("change", () => {
-    populateDistricts();
-    populateTowns();
-    chooseRegion();
-  });
-  district.addEventListener("change", () => {
-    populateTowns();
-    chooseRegion();
-  });
-  town.addEventListener("change", chooseRegion);
 
   function resizeMap() {
     if (map && !mapPanel.hidden) requestAnimationFrame(() => {

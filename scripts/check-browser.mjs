@@ -54,19 +54,26 @@ try{
  assert.equal(catalogRequests.length,0,'Initial view must not load administrative catalogs');
  assert.equal(await page.locator('[data-copy-format]').allTextContents().then(a=>a.every(s=>s.trim()==='복사')),true);
  const search=page.locator('#location-search'),country=page.locator('#country-filter');
- const countryInput=page.locator('#country-filter-picker');
+ const countryInput=page.locator('#country-filter-picker'),filterToggle=page.locator('#search-filter-toggle'),filterPanel=page.locator('#search-filter-panel'),countryTag=page.locator('#search-country-tag');
+ assert.equal(await search.inputValue(),'');assert.equal(await search.getAttribute('placeholder'),'검색할 지역을 입력해 주세요.');
+ assert.equal(await filterPanel.isVisible(),false);assert.equal(await countryTag.isVisible(),false);
+ const initialRequests=requests,initialSearches=searchCalls,initialEmbed=await page.locator('#embed-markdown').inputValue();
  async function chooseCountry(code){
   const name=await country.locator('option').evaluateAll((options,code)=>options.find(o=>o.value===code).textContent,code);
-  await countryInput.click();await countryInput.fill(name);
+  await filterToggle.click();await countryInput.fill(name);
   await page.locator('#country-filter-options [role="option"]').filter({hasText:name}).first().click();
   assert.equal(await country.inputValue(),code);
+  assert.equal(await filterPanel.isVisible(),false);assert.equal(await countryTag.isVisible(),Boolean(code));
  }
- await countryInput.click();
+ await filterToggle.click();
  await countryInput.dispatchEvent('compositionstart');
  await countryInput.fill('미');await countryInput.dispatchEvent('compositionend',{data:'미'});
  const matching=await page.locator('#country-filter-options [role="option"]').allTextContents();
  assert.ok(matching.includes('미국'));assert.ok(matching.every(name=>name.startsWith('미')));
- await countryInput.press('Escape');assert.equal(await country.inputValue(),'');
+ await countryInput.press('Escape');assert.equal(await country.inputValue(),'');assert.equal(await filterPanel.isVisible(),false);
+ await chooseCountry('US');assert.equal(await countryTag.innerText().then(s=>s.includes('미국')),true);
+ await page.locator('#clear-country-filter').click();assert.equal(await country.inputValue(),'');assert.equal(await countryTag.isVisible(),false);
+ assert.equal(await search.inputValue(),'');assert.equal(requests,initialRequests);assert.equal(searchCalls,initialSearches);assert.equal(await page.locator('#embed-markdown').inputValue(),initialEmbed);
  const coordinateDisclosure=page.locator('details').filter({has:page.locator('#coordinate-form')});
  await coordinateDisclosure.locator('summary').click();
  await page.locator('#lat').fill('35.69');await page.locator('#lon').fill('139.69');
@@ -75,17 +82,35 @@ try{
  assert.equal(catalogRequests.length,0,'An overseas coordinate must not load a Korean catalog');
  await coordinateDisclosure.locator('summary').click();
  await page.locator('#regional-options summary').click();
- await page.locator('#kr-province-picker').waitFor({state:'visible'});
- await page.waitForFunction(()=>!document.querySelector('#kr-province').disabled);
+ await page.locator('#admin-level-0-picker').waitFor({state:'visible'});
+ assert.equal(await page.locator('#admin-country').inputValue(),'KR');
+ assert.equal(await page.locator('#admin-country option').count(),1);
  assert.equal(catalogRequests.length,1);assert.match(catalogRequests[0],/\/locations\/kr\.json$/);
- const provinceInput=page.locator('#kr-province-picker');
+ const provinceInput=page.locator('#admin-level-0-picker');
  const beforeFilter=requests, beforeFilterSearch=searchCalls;
  await provinceInput.click();await provinceInput.fill('충');
- const provinces=await page.locator('#kr-province-options [role="option"]').allTextContents();
+ const provinces=await page.locator('#admin-level-0-options [role="option"]').allTextContents();
  assert.ok(provinces.length>=2&&provinces.every(name=>name.startsWith('충')));
  await provinceInput.press('Escape');
  assert.equal(requests,beforeFilter);assert.equal(searchCalls,beforeFilterSearch);
+ const priorEmbed=await page.locator('#embed-markdown').inputValue();
+ await provinceInput.click();await provinceInput.fill('충청북도');
+ await page.locator('#admin-level-0-options [role="option"]').click();
+ const districtInput=page.locator('#admin-level-1-picker');
+ await districtInput.waitFor({state:'visible'});await districtInput.click();await districtInput.fill('서');
+ await page.locator('#admin-level-1-options [role="option"]').filter({hasText:'청주시 서원구'}).click();
+ assert.equal(requests,beforeFilter);assert.equal(searchCalls,beforeFilterSearch);
+ assert.equal(await page.locator('#embed-markdown').inputValue(),priorEmbed);
  await page.locator('#regional-options summary').click();
+ assert.equal(await page.locator('#embed-markdown').inputValue(),priorEmbed);
+ await page.locator('#regional-options summary').click();
+ await provinceInput.waitFor({state:'visible'});await provinceInput.click();await provinceInput.fill('충청북도');
+ await page.locator('#admin-level-0-options [role="option"]').click();
+ await districtInput.waitFor({state:'visible'});await districtInput.click();await districtInput.fill('서');
+ await page.locator('#admin-level-1-options [role="option"]').filter({hasText:'청주시 서원구'}).click();
+ await page.locator('#apply-admin').click();await visible();
+ assert.match(await page.locator('#embed-markdown').inputValue(),/region=4311200000/);
+ assert.equal(await country.inputValue(),'');assert.equal(await page.locator('#regional-options').evaluate(n=>n.open),false);
  const startRequests=requests;
  await chooseCountry('IN');await search.fill('체라푼지');
  await page.locator('#location-results [role="option"]').first().waitFor({state:'visible'});
@@ -153,6 +178,7 @@ try{
  assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),await page.locator('#embed-markdown').inputValue());
  for(const lang of ['ko','en','ja']){
    await page.locator('#page-language').selectOption(lang);
+   assert.equal(await search.getAttribute('placeholder'),{ko:'검색할 지역을 입력해 주세요.',en:'Enter a location.',ja:'地域名を入力してください。'}[lang]);
    const expected={ko:'복사',en:'Copy',ja:'コピー'}[lang];
    assert.ok((await page.locator('[data-copy-format]').allTextContents()).every(s=>s.trim()===expected));
    for(const width of [320,360,390,430,610,768,1024,1440]){

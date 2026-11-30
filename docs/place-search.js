@@ -1,7 +1,7 @@
 // Search is explicitly user initiated. No geolocation, persistent history or weather calls.
 import {countryCodes, searchPlaces} from './location.js?v=9';
 import {loadKoreanRegions, searchKoreanRegions} from './regions.js';
-import {mountSearchableSelect} from './searchable-select.js?v=1';
+import {mountSearchableSelect} from './searchable-select.js?v=2';
 
 function merge(local,global,limit=10){
  const seen=new Set(),fingerprints=new Map(),out=[];
@@ -42,7 +42,10 @@ export async function findPlaces(query,country,lang,{load=loadKoreanRegions,remo
 export function mountPlaceSearch({t,selectedName,onChoose}){
  const root=document.getElementById('place-search'),input=document.getElementById('location-search'),filter=document.getElementById('country-filter'),list=document.getElementById('location-results'),status=document.getElementById('location-status');
  const cache=new Map();
- const countryPicker=mountSearchableSelect(filter,{label:()=>filter.getAttribute('aria-label')||'Country',empty:()=>t('searchEmpty')});
+ const toggle=document.getElementById('search-filter-toggle'),panel=document.getElementById('search-filter-panel');
+ const tag=document.getElementById('search-country-tag'),tagName=document.getElementById('search-country-name'),clear=document.getElementById('clear-country-filter');
+ const countryPicker=mountSearchableSelect(filter,{label:()=>filter.getAttribute('aria-label')||'Country',empty:()=>t('searchEmpty'),
+  onChoose:()=>closeFilter(true),onEscape:()=>closeFilter(true)});
  let language='',message='',items=[],active=-1,timer,controller,revision=0,editing=false,composing=false;
  function tell(key=''){message=key;status.textContent=key?t(key):'';}
  function cancel(){clearTimeout(timer);controller?.abort();controller=undefined;++revision;}
@@ -62,7 +65,25 @@ export function mountPlaceSearch({t,selectedName,onChoose}){
   }
   list.hidden=!places.length;input.setAttribute('aria-expanded',String(places.length>0));
  }
- function close(){cancel();editing=false;render([]);tell();input.value=selectedName();}
+ function syncFilter(){
+  const active=Boolean(filter.value);
+  tag.hidden=!active;tagName.textContent=active?(filter.selectedOptions[0]?.textContent||filter.value):'';
+  toggle.classList.toggle('filter-active',active);
+  toggle.setAttribute('aria-label',active?t('countryFilter')+': '+tagName.textContent:t('countryFilter'));
+ }
+ function closeFilter(focus=false,resume=true){
+  if(panel.hidden)return;
+  countryPicker.close();
+  if(focus)input.focus();
+  panel.hidden=true;toggle.setAttribute('aria-expanded','false');
+  if(resume&&editing)schedule();
+ }
+ function openFilter(){
+  if(!panel.hidden)return;
+  cancel();render([]);tell();
+  panel.hidden=false;toggle.setAttribute('aria-expanded','true');countryPicker.focus();
+ }
+ function close(){closeFilter(false,false);cancel();editing=false;composing=false;render([]);tell();input.value=selectedName();}
  function pick(i){const p=items[i];if(!p)return;close();onChoose(p);input.value=selectedName();}
  async function run(id,query,country,lang){
   if(id!==revision||!editing)return;
@@ -78,7 +99,7 @@ export function mountPlaceSearch({t,selectedName,onChoose}){
  }
  function schedule(immediate=false){
   cancel();render([]);tell();
-  if(composing||!editing)return;
+  if(composing||!editing||!panel.hidden)return;
   const query=input.value.trim().normalize('NFC');
   if([...query].length<2)return;
   tell('searchLoading');const id=revision,country=filter.value,lang=language;
@@ -96,9 +117,16 @@ export function mountPlaceSearch({t,selectedName,onChoose}){
    highlight(active<0?(step>0?0:items.length-1):(active+step+items.length)%items.length);
   }else if(e.key==='Enter'){e.preventDefault();if(items.length)pick(active<0?0:active);else if(editing)schedule(true);}
  });
- filter.addEventListener('change',()=>{if(editing)schedule();else input.focus();});
- root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget))close();});
- document.addEventListener('pointerdown',e=>{if(!root.contains(e.target)&&editing)close();});
+ toggle.addEventListener('click',()=>{if(panel.hidden)openFilter();else closeFilter(true);});
+ toggle.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){e.preventDefault();closeFilter(true);}});
+ panel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeFilter(true);}});
+ filter.addEventListener('change',()=>{syncFilter();if(panel.hidden&&editing)schedule();});
+ clear.addEventListener('click',()=>{filter.value='';countryPicker.sync();input.focus();syncFilter();closeFilter(false,false);if(editing)schedule();});
+ root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget))close();else if(!panel.hidden&&e.relatedTarget!==toggle&&!panel.contains(e.relatedTarget))closeFilter(false);});
+ document.addEventListener('pointerdown',e=>{
+  if(!root.contains(e.target)){if(editing||!panel.hidden)close();}
+  else if(!panel.hidden&&!panel.contains(e.target)&&!toggle.contains(e.target))closeFilter(false);
+ });
  function translate(){
   const next=document.documentElement.lang||'ko';
   if(next!==language){
@@ -106,10 +134,10 @@ export function mountPlaceSearch({t,selectedName,onChoose}){
    let names;try{names=new Intl.DisplayNames([language],{type:'region'});}catch{}
    const labels=countryCodes.map(code=>[code,names?.of(code)||code]).sort((a,b)=>a[1].localeCompare(b[1],language));
    filter.replaceChildren(new Option(t('allCountries'),''),...labels.map(([code,label])=>new Option(label,code)));
-   filter.value=selected;countryPicker.sync();input.placeholder=t('placeSearch');
+   filter.value=selected;countryPicker.sync();input.placeholder=t('placePlaceholder');
    if(editing)schedule();else input.value=selectedName();
   }
-  if(message)tell(message);
+  syncFilter();if(message)tell(message);
  }
  return {translate,sync:close};
 }

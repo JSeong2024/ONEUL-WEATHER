@@ -9,7 +9,8 @@ export function matchingOptions(options,query,{words=false}={}){
  });
 }
 
-export function mountSearchableSelect(select,{label=()=>select.getAttribute('aria-label')||'',empty=()=> 'No results',words=false}={}){
+export function mountSearchableSelect(select,{label=()=>select.getAttribute('aria-label')||'',empty=()=> 'No results',words=false,onChoose=()=>{},onEscape=()=>{}}={}){
+ const lifetime=new AbortController();
  const id=select.id,root=document.createElement('div'),control=document.createElement('div'),input=document.createElement('input'),arrow=document.createElement('span'),panel=document.createElement('div'),list=document.createElement('div'),status=document.createElement('div');
  root.className='searchable-select';control.className='searchable-select-control';input.id=id+'-picker';input.type='text';input.autocomplete='off';input.spellcheck=false;
  input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-expanded','false');input.setAttribute('aria-controls',id+'-options');
@@ -48,6 +49,7 @@ export function mountSearchableSelect(select,{label=()=>select.getAttribute('ari
   const changed=select.value!==item.value;select.value=item.value;close();
   if(document.activeElement!==input){ignoreFocus=true;input.focus();ignoreFocus=false;}
   if(changed)select.dispatchEvent(new Event('change',{bubbles:true}));
+  onChoose(item.value);
  }
  function sync(){
   input.disabled=select.disabled;input.setAttribute('aria-label',label());list.setAttribute('aria-label',label());
@@ -62,7 +64,7 @@ export function mountSearchableSelect(select,{label=()=>select.getAttribute('ari
  input.addEventListener('compositionend',()=>{composing=false;if(opened)render(input.value);});
  input.addEventListener('keydown',e=>{
   if(e.isComposing||composing||e.keyCode===229)return;
-  if(e.key==='Escape'&&opened){e.preventDefault();e.stopPropagation();close();return;}
+  if(e.key==='Escape'&&opened){e.preventDefault();e.stopPropagation();close();onEscape();return;}
   if(e.key==='Tab'){close();return;}
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){
    e.preventDefault();if(!opened){open();return;}if(!items.length)return;
@@ -70,7 +72,9 @@ export function mountSearchableSelect(select,{label=()=>select.getAttribute('ari
   }else if(e.key==='Enter'){e.preventDefault();if(opened)choose(active);else open();}
  });
  root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget))close();});
- document.addEventListener('pointerdown',e=>{if(opened&&!root.contains(e.target))close();});
- select.addEventListener('change',sync);
- sync();return {sync,close};
+ document.addEventListener('pointerdown',e=>{if(opened&&!root.contains(e.target))close();},{signal:lifetime.signal});
+ select.addEventListener('change',sync,{signal:lifetime.signal});
+ function focus(){input.focus();open();}
+ function destroy(){lifetime.abort();root.remove();select.hidden=false;select.removeAttribute('aria-hidden');select.removeAttribute('tabindex');}
+ sync();return {sync,close,focus,destroy};
 }

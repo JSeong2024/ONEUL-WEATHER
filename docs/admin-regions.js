@@ -138,7 +138,7 @@ export function koreanAdminIndex(rows){
 export async function loadKoreanAdmin(fetcher=fetch){
   return koreanAdminIndex(await loadKoreanRegions(fetcher));
 }
-export const adminStore=createAdminStore({KR:async parentId=>(await loadKoreanAdmin()).children(parentId)});
+export const adminStore=createAdminStore(Object.fromEntries(availableAdminCountries().map(({code})=>[code,code==='KR'?async parentId=>(await loadKoreanAdmin()).children(parentId):createChunkAdapter(code)])));
 
 export function adminPlace(node){
   if(!node?.point)return null;

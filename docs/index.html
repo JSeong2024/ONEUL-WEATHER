@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#f7f9fc">
   <title>위젯 만들기 | ONEUL WEATHER</title>
   <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
-  <link rel="stylesheet" href="style.css?v=18">
+  <link rel="stylesheet" href="style.css?v=19">
   <link rel="stylesheet" href="weather-preview.css?v=7">
   <script defer src="https://unpkg.com/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
-  <script type="module" src="builder.js?v=29"></script>
+  <script type="module" src="builder.js?v=30"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -95,20 +95,27 @@
               <div class="place-search" id="place-search">
                 <div class="place-search-input">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-                  <input id="location-search" type="search" role="combobox" aria-autocomplete="list" aria-controls="location-results" aria-expanded="false" data-i18n-label="placeSearch" aria-label="지역명 검색" autocomplete="off" spellcheck="false" maxlength="100" value="서울시 서초구">
+                  <input id="location-search" type="search" role="combobox" aria-autocomplete="list" aria-controls="location-results" aria-expanded="false" data-i18n-label="placeSearch" aria-label="지역명 검색" autocomplete="off" spellcheck="false" maxlength="100" placeholder="검색할 지역을 입력해 주세요.">
+                  <button type="button" id="search-filter-toggle" aria-label="국가 필터" data-i18n-label="countryFilter" aria-expanded="false" aria-controls="search-filter-panel">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h7m4 0h5M4 12h3m4 0h9M4 17h10m4 0h2"/><circle cx="13" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="16" cy="17" r="2"/></svg>
+                  </button>
                 </div>
-                <select id="country-filter" data-i18n-label="countryFilter" aria-label="국가 필터"><option value="" data-i18n="allCountries">모든 국가</option></select>
+                <div id="search-filter-panel" hidden>
+                  <label><span data-i18n="countryFilter">국가 필터</span><select id="country-filter" data-i18n-label="countryFilter" aria-label="국가 필터"><option value="" data-i18n="allCountries">모든 국가</option></select></label>
+                </div>
+                <div id="search-country-tag" hidden><span id="search-country-name"></span><button type="button" id="clear-country-filter" data-i18n-label="clearCountryFilter" aria-label="국가 필터 해제"><span aria-hidden="true">×</span></button></div>
                 <div id="location-results" role="listbox" data-i18n-label="placeSearch" aria-label="지역 검색 결과" hidden></div>
                 <p id="location-status" role="status" aria-live="polite"></p>
-                <span id="selected-place" class="place-announcement" aria-live="polite">서울시 서초구</span>
+                <span id="selected-place" class="place-announcement" aria-live="polite"></span>
               </div>
               <details id="regional-options" class="location-disclosure">
-                <summary data-i18n="findByRegion">국내 행정구역으로 찾기</summary>
+                <summary data-i18n="findByRegion">행정구역으로 찾기</summary>
                 <div class="location-fields">
-                  <label><span data-i18n="province">시·도</span><select id="kr-province" disabled></select></label>
-                  <label><span data-i18n="district">시·군·구</span><select id="kr-district" disabled></select></label>
-                  <label><span data-i18n="town">읍·면·동</span><select id="kr-town" disabled></select></label>
-                  <p id="kr-status" class="muted" role="status"></p>
+                  <label><span data-i18n="adminCountry">국가</span><select id="admin-country" aria-label="국가"></select></label>
+                  <div id="admin-levels" class="location-fields"></div>
+                  <p id="admin-status" class="muted" role="status" aria-live="polite"></p>
+                  <button type="button" id="admin-retry" data-i18n="retryRegions" hidden>다시 시도</button>
+                  <button type="button" id="apply-admin" data-i18n="applyRegion" disabled>지역 적용</button>
                 </div>
               </details>
               <details class="location-disclosure">
