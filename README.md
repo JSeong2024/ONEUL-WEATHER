@@ -16,7 +16,7 @@
 
 <p align="center">
   <a href="https://jseong2024.github.io/ONEUL-WEATHER/">
-    <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city" width="480" alt="Live City weather widget for Seocho-gu, Seoul">
+    <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;name=Seocho-gu&amp;style=city" width="480" alt="Live City weather widget for Seocho-gu, Seoul">
   </a>
 </p>
 
@@ -31,7 +31,7 @@ To use the default example for Seocho-gu, Seoul, copy one of the snippets below.
 ### Markdown
 
 ```markdown
-[![Weather](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&style=city)](https://github.com/JSeong2024/ONEUL-WEATHER)
+[![Weather](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&name=Seocho-gu&style=city)](https://github.com/JSeong2024/ONEUL-WEATHER)
 ```
 
 ### Centered HTML
@@ -39,7 +39,7 @@ To use the default example for Seocho-gu, Seoul, copy one of the snippets below.
 ```html
 <p align="center">
   <a href="https://github.com/JSeong2024/ONEUL-WEATHER">
-    <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city" alt="Weather" width="480">
+    <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;name=Seocho-gu&amp;style=city" alt="Weather" width="480">
   </a>
 </p>
 ```
@@ -51,8 +51,8 @@ To use the default example for Seocho-gu, Seoul, copy one of the snippets below.
     <tr><th>Style</th><th>Description</th><th>Examples</th></tr>
   </thead>
   <tbody>
-    <tr><td><strong>City</strong></td><td>Illustrated riverside scenery with weather and celestial effects.</td><td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city">Open widget</a></td></tr>
-    <tr><td><strong>Classic</strong></td><td>A compact, information-focused layout with weather icons.</td><td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=classic">Open widget</a></td></tr>
+    <tr><td><strong>City</strong></td><td>Illustrated riverside scenery with weather and celestial effects.</td><td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;name=Seocho-gu&amp;style=city">Open widget</a></td></tr>
+    <tr><td><strong>Classic</strong></td><td>A compact, information-focused layout with weather icons.</td><td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;name=Seocho-gu&amp;style=classic">Open widget</a></td></tr>
   </tbody>
 </table>
 
@@ -77,8 +77,8 @@ The page language and widget language can be changed independently. Use a Korean
     <tr><th>Forecast</th><th>Styles</th><th>Example</th></tr>
   </thead>
   <tbody>
-    <tr><td>Hourly</td><td>Default · Cards · Temperature trend</td><td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=classic&amp;hours=12&amp;hourStyle=flow">Trend</a></td></tr>
-    <tr><td>Daily</td><td>Tomorrow summary · Cards · Horizon · Temperature range · Temperature trend</td><td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=classic&amp;days=5&amp;dailyStyle=cards&amp;dailyMode=split">5 days, AM/PM</a></td></tr>
+    <tr><td>Hourly</td><td>Default · Cards · Temperature trend</td><td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;name=Seocho-gu&amp;style=classic&amp;hours=12&amp;hourStyle=flow">Trend</a></td></tr>
+    <tr><td>Daily</td><td>Tomorrow summary · Cards · Horizon · Temperature range · Temperature trend</td><td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;name=Seocho-gu&amp;style=classic&amp;days=5&amp;dailyStyle=cards&amp;dailyMode=split">5 days, AM/PM</a></td></tr>
   </tbody>
 </table>
 
@@ -90,7 +90,7 @@ The page language and widget language can be changed independently. Use a Korean
 
 Choose which groups to show outside the banner: location name, current weather and supplemental weather information. Groups that are hidden under **Display** stay hidden, regardless of placement. The original city artwork remains in place.
 
-[Example: current weather and supplemental information outside the banner](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&style=city&bannerOutside=weather,metrics)
+[Example: current weather and supplemental information outside the banner](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&name=Seocho-gu&style=city&bannerOutside=weather,metrics)
 
 > **Version compatibility:** The configurator and deployed Worker may have different versions. The latest features require Worker v1.2.0 or later. Older Workers may fall back to an Open-Meteo preview.
 
@@ -135,7 +135,7 @@ Copy a widget snippet from Quick start or the widget configurator, then follow t
   </tbody>
 </table>
 
-Other location examples: [Seoul Express Bus Terminal (coordinates, hidden name)](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=en&style=city&showName=false) · [Seowon-gu, Cheongju (administrative code)](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=en&style=city).
+Other location examples: [Seoul Express Bus Terminal (coordinates, hidden name)](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=en&style=city&showName=false) · [Seowon-gu, Cheongju (administrative code)](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=en&name=Seowon-gu&style=city).
 
 <details>
 <summary>City artwork and astronomical events</summary>
