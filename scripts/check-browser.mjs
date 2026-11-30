@@ -158,6 +158,7 @@ try{
  assert.doesNotMatch(await page.locator('#embed-markdown').inputValue(),/region=/);
  assert.equal(catalogRequests.length,chinaCatalogs);
  await page.locator('#regional-options summary').click();
+ await page.waitForFunction(()=>document.querySelector('#admin-country').value===''&&!document.querySelector('#admin-level-0-picker'));
  assert.equal(await adminCountry.inputValue(),'');assert.equal(await page.locator('#admin-level-0-picker').count(),0);
  assert.deepEqual(await adminCountry.locator('option').evaluateAll(options=>options.map(o=>o.value)),['','KR','JP']);
  await page.locator('#regional-options summary').click();
