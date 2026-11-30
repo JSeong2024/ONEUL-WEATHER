@@ -23,6 +23,8 @@ const context=await browser.newContext({viewport:{width:1440,height:1000},reduce
 const page=await context.newPage(),errors=[];
 page.on('pageerror',err=>errors.push(String(err)));
 let fail=false,requests=0,delay=0;
+const catalogRequests=[];
+page.on('request',request=>{if(/\/locations\/.*\.json(?:\?|$)/.test(request.url()))catalogRequests.push(request.url());});
 await page.route('https://oneul-weather.oneul.workers.dev/**',async route=>{
  if(!route.request().url().includes('/weather.json'))return route.abort();
  requests++;if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
@@ -49,6 +51,7 @@ const state=async selector=>page.locator(selector).count();
 try{
  await page.goto(origin+'/?ui=ko');
  await visible();
+ assert.equal(catalogRequests.length,0,'Initial view must not load administrative catalogs');
  assert.equal(await page.locator('[data-copy-format]').allTextContents().then(a=>a.every(s=>s.trim()==='복사')),true);
  const search=page.locator('#location-search'),country=page.locator('#country-filter');
  const countryInput=page.locator('#country-filter-picker');
@@ -67,6 +70,7 @@ try{
  await page.locator('#regional-options summary').click();
  await page.locator('#kr-province-picker').waitFor({state:'visible'});
  await page.waitForFunction(()=>!document.querySelector('#kr-province').disabled);
+ assert.equal(catalogRequests.length,1);assert.match(catalogRequests[0],/\/locations\/kr\.json$/);
  const provinceInput=page.locator('#kr-province-picker');
  await provinceInput.click();await provinceInput.fill('충');
  const provinces=await page.locator('#kr-province-options [role="option"]').allTextContents();
@@ -153,5 +157,6 @@ try{
    }
  }
  assert.deepEqual(errors,[]);
+ assert.equal(catalogRequests.length,1,'The Korean catalog must be reused; no overseas catalogs should load');
  console.log('Chromium: 96 responsive tab/language/viewport combinations passed; 8 banner placements, disabled controls, copy, tooltip and retained preview passed. Worker fixture requests:',requests,'initial viewBox:',original);
 }finally{await context.close();await browser.close();await new Promise(resolve=>server.close(resolve));}

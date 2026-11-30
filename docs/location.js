@@ -15,7 +15,7 @@ export function searchURL(query,country='',lang='en'){
   url.search=new URLSearchParams({name,count:'20',language:['en','ko','ja'].includes(lang)?lang:'en',format:'json',...(country?{countryCode:country}:{})}).toString();
   return url;
 }
-export function normalizeResults(data){
+export function normalizeResults(data,requestedLanguage){
   const result=[],seen=new Set();
   if(!Array.isArray(data?.results))return result;
   for(const item of data.results.slice(0,100)){
@@ -25,8 +25,9 @@ export function normalizeResults(data){
     const text=v=>typeof v==='string'?v.trim().slice(0,120):'';
     const admin=[item.admin4,item.admin3,item.admin2,item.admin1,item.country].map(text).filter(Boolean);
     const context=[...new Set(admin.filter(v=>v!==name))].join(' · ');
-    const key=[name,point.lat,point.lon,context].join('|');if(seen.has(key))continue;seen.add(key);
-    result.push({...point,name,context,countryCode:text(item.country_code),countryName:text(item.country),adminAreas:[item.admin1,item.admin2,item.admin3,item.admin4].map(text).filter(Boolean),timezone:text(item.timezone)});
+    const geonameId=Number.isSafeInteger(item.id)&&item.id>0?item.id:null;
+    const key=geonameId?'geonames:'+geonameId:[name,point.lat,point.lon,context].join('|');if(seen.has(key))continue;seen.add(key);
+    result.push({...point,name,context,countryCode:text(item.country_code),countryName:text(item.country),adminAreas:[item.admin1,item.admin2,item.admin3,item.admin4].map(text).filter(Boolean),timezone:text(item.timezone),...(geonameId?{placeId:'geonames:'+geonameId,geonameId,adminIds:Object.fromEntries([1,2,3,4].filter(n=>Number.isSafeInteger(item['admin'+n+'_id'])&&item['admin'+n+'_id']>0).map(n=>['admin'+n,item['admin'+n+'_id']])),...(['ko','en','ja'].includes(requestedLanguage)?{requestedLanguage}:{})}:{})});
     if(result.length===20)break;
   }
   return result;
@@ -55,7 +56,7 @@ export async function searchPlaces(query,country,lang,fetcher=fetch,signal=undef
     combined.throwIfAborted();
     const response=await fetcher(searchURL(name,country,language),{signal:combined,headers:{accept:'application/json'}});
     if(!response.ok)throw Error('Location search is temporarily unavailable.');
-    const results=normalizeResults(await response.json()).filter(p=>!country||!p.countryCode||p.countryCode===country);
+    const results=normalizeResults(await response.json(),language).filter(p=>!country||!p.countryCode||p.countryCode===country);
     if(results.length)return results;
   }
   return [];
@@ -65,7 +66,7 @@ export function widgetURL(endpoint,values,{regionCodes=false}={}){
   if(base.protocol!=='https:'&&!(base.protocol==='http:'&&['localhost','127.0.0.1'].includes(base.hostname)))throw Error('Use an HTTPS Worker URL.');
   if(base.username||base.password)throw Error('Do not include credentials in the URL.');
   const point=coordinates(values.lat,values.lon),url=new URL('/weather.svg',base.origin);
-  const useRegion=regionCodes&&/^\d{10}$/.test(values.region??'');
+  const useRegion=regionCodes&&(!values.countryCode||values.countryCode==='KR')&&/^\d{10}$/.test(values.region??'');
   if(useRegion)url.searchParams.set('region',values.region);
   for(const key of ['lat','lon','name','showName','lang','unit','theme','animated','images','style','scene','eclipse','layout','days','hours','dailyStyle','dailyMode','hourStyle','rainDisplay','bannerOutside','sections','motion','bg','fg','accent']){
     if(useRegion&&(key==='lat'||key==='lon'))continue;

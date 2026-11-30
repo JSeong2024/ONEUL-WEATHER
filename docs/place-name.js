@@ -1,5 +1,5 @@
 // Keep the selected locality and its parent distinct. No reverse geocoding or guessed translations.
-import {coordinateLabel,displayName} from './location.js?v=8';
+import {coordinateLabel,displayName} from './location.js?v=9';
 const clean=value=>displayName(value);
 const identity=value=>value.normalize('NFKC').toLocaleLowerCase().replace(/[\s·.,]/gu,'');
 function distinct(parts){

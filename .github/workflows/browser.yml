@@ -8,6 +8,7 @@ on:
       - 'docs/*.css'
       - 'docs/*.js'
       - 'docs/assets/**'
+      - 'docs/locations/**'
       - 'assets/city/**'
       - 'src/**'
       - 'package.json'

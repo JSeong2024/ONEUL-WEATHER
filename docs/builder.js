@@ -1,8 +1,8 @@
-import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=4";
-import {widgetURL} from "./location.js?v=8";
+import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=5";
+import {widgetURL} from "./location.js?v=9";
 import {embedCode, publicEndpoint} from "./service.js?v=4";
 import {pageTranslations} from "./translations.js?v=14";
-import {localPreview} from "./preview.js?v=28";
+import {localPreview} from "./preview.js?v=29";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -162,14 +162,14 @@ function displaySettings() {
 }
 
 function getWidget(settings, lang, name) {
-  const {lat, lon, region} = selectedPlace;
+  const {lat, lon, region, countryCode} = selectedPlace;
   const sections = [];
   if (settings.details) sections.push("details");
   if (settings.days) sections.push("daily");
   if (settings.metrics) sections.push("metrics");
   if (settings.hours) sections.push("hourly");
   const values = {
-    lat, lon, region, name, lang,
+    lat, lon, region, countryCode, name, lang,
     style:widgetStyle,
     showName:settings.name, images:settings.images, animated:settings.animated,
     days:settings.days, hours:settings.hours === "compact" ? (widgetStyle==="city"&&settings.images?5:4) : settings.hours,

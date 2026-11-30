@@ -1,5 +1,5 @@
 // Search is explicitly user initiated. No geolocation, persistent history or weather calls.
-import {countryCodes, searchPlaces} from './location.js?v=8';
+import {countryCodes, searchPlaces} from './location.js?v=9';
 import {loadKoreanRegions, searchKoreanRegions} from './regions.js';
 import {mountSearchableSelect} from './searchable-select.js?v=1';
 
@@ -8,7 +8,7 @@ function merge(local,global,limit=10){
  // Reserve space for overseas matches even when a Korean district has many subareas.
  const ordered=global.length?[...local.slice(0,6),...global,...local.slice(6)]:local;
  for(const p of ordered){
-  const key=[p.countryCode,p.name,p.lat,p.lon].join('|');
+  const key=p.placeId||[p.countryCode,p.name,p.lat,p.lon].join('|');
   if(seen.has(key))continue;seen.add(key);out.push(p);
   if(out.length===limit)break;
  }
@@ -23,7 +23,7 @@ export async function findPlaces(query,country,lang,{load=loadKoreanRegions,remo
  // The catalog is only useful for Korean names; KR filter still permits Latin searches via the provider.
  if((!country||country==='KR')&&/[\uac00-\ud7a3]/u.test(q)){
   tasks.push(Promise.resolve().then(()=>load()).then(rows=>{
-   signal?.throwIfAborted();local=searchKoreanRegions(rows,q);
+   signal?.throwIfAborted();local=searchKoreanRegions(rows,q).map(place=>({...place,placeId:'KR:'+place.code}));
    if(local.length)onPartial?.(merge(local,global));
   }).catch(error=>{if(signal?.aborted)throw error;failed++;}));
  }
