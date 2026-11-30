@@ -323,5 +323,5 @@ Source code is available under the [MIT License](LICENSE). Third-party data and 
 
 
 <p align="center">
-  <img src="https://github.com/user-attachments/assets/7ff261f0-c1e4-4e13-8075-c6316eecd20a" width=30%>
+  <img src="https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/.github/assets/oneul-weather-wordmark.png" width="30%" alt="ONEUL WEATHER">
 </p>
