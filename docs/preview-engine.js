@@ -221,8 +221,8 @@ const forecast='https://api.open-meteo.com/v1/forecast';
 const airQuality='https://air-quality-api.open-meteo.com/v1/air-quality';
 const number=value=>Number.isFinite(value)?value:null;
 const probability=value=>Number.isFinite(value)&&value>=0&&value<=100?value:null;
-const localTime=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value);
-const localDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value);
+const localDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;
+const localTime=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)&&localDate(value.slice(0,10))&&Number(value.slice(11,13))<24&&Number(value.slice(14,16))<60;
 const clock=value=>localTime(value)?value.slice(11):'—';
 async function fetchJSON(url,fetcher,timeout){
   const response=await fetcher(url,{signal:AbortSignal.timeout(timeout),headers:{accept:'application/json'}});
@@ -238,7 +238,7 @@ async function getAir(params,fetcher){
   }catch{return null;}
 }
 // Explicit significance groups: thunderstorms, freezing/mixed precipitation, snow,
- // rain, drizzle, fog, clouds and clear. Preserve the actual WMO code.
+// rain, drizzle, fog, clouds and clear. Preserve the actual WMO code.
 const significance=[[0],[1],[2],[3],[45,48],[51,53,55],[61,63,65,80,81,82],[71,73,75,77,85,86],[56,57,66,67],[95,96,99]];
 const severity=new Map(significance.flatMap((group,rank)=>group.map(code=>[code,rank])));
 function summarizeHalf(hours,date,period){
@@ -252,7 +252,7 @@ function summarizeHalf(hours,date,period){
   return {code,rain};
 }
 function validWeather(w){
-  return !!w&&Number.isFinite(w.temperature)&&localTime(w.time)&&typeof w.timezone==='string'&&typeof w.day==='boolean'&&Array.isArray(w.days)&&w.days.length>=2&&w.days.length<=7&&w.days.every(d=>d&&localDate(d.date))&&Array.isArray(w.hours)&&w.hours.length<=24&&w.hours.every(h=>h&&localTime(h.time));
+  return !!w&&Number.isFinite(w.temperature)&&localTime(w.time)&&typeof w.timezone==='string'&&typeof w.day==='boolean'&&Array.isArray(w.days)&&w.days.length>=2&&w.days.length<=7&&w.days.every((d,i)=>d&&localDate(d.date)&&(!i||d.date>w.days[i-1].date))&&Array.isArray(w.hours)&&w.hours.length<=24&&w.hours.every(h=>h&&localTime(h.time));
 }
 async function getWeather(options,fetcher=fetch){
   const count=Math.max(2,Math.min(5,options.days??2));
@@ -264,7 +264,7 @@ async function getWeather(options,fetcher=fetch){
   const airPromise=getAir(params,fetcher);
   const data=await forecastPromise;
   const c=data?.current,d=data?.daily;
-  if(!c||!d||!Number.isFinite(c.temperature_2m)||!localTime(c.time)||!Array.isArray(d.time)||d.time.length<2||!d.time.slice(0,2).every(localDate))throw new Error('Invalid weather response');
+  if(!c||!d||!Number.isFinite(c.temperature_2m)||!localTime(c.time)||!Array.isArray(d.time)||d.time.length<2||!d.time.slice(0,count).every((date,i)=>localDate(date)&&(!i||date>d.time[i-1])))throw new Error('Invalid weather response');
   const h=data.hourly,forecastHours=[];
   if(Array.isArray(h?.time))for(let i=0;i<h.time.length&&forecastHours.length<count*25;i++){
     const time=h.time[i];if(!localTime(time))continue;

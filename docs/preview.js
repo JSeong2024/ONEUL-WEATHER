@@ -1,4 +1,4 @@
-import {createPreviewEngine} from './preview-engine.js?v=21';
+import {createPreviewEngine} from './preview-engine.js?v=22';
 import {widgetURL} from './location.js?v=6';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
@@ -63,7 +63,7 @@ async function loadWeather(o,fetcher,workerOrigin,region){
       if(response.status===429)throw Object.assign(Error('Weather request limit reached'),{rateLimited:true});
       if(response.ok){
         const data=await response.json();
-        if(classic.validWeather(data?.weather))return {weather:data.weather,source:'worker',stale:data.stale===true};
+        if(classic.validWeather(data?.weather)&&data.weather.days.length>=Math.max(2,o.days??2))return {weather:data.weather,source:'worker',stale:data.stale===true};
       }
     }catch(error){if(error.rateLimited)throw error;}
   }
@@ -75,7 +75,7 @@ function weatherFor(o,fetcher,refresh,workerOrigin='',region=''){
  if(old&&old.count>=count&&(old.pending||(!refresh&&now-old.time<old.ttl)))return old.promise;
  const entry={count,time:now,pending:true,ttl:600000};
  const promise=loadWeather(o,fetcher,workerOrigin,region).then(data=>{
-   entry.pending=false;entry.data=data;entry.time=Date.now();
+   entry.pending=false;entry.data=data;entry.time=Date.now();entry.count=Math.min(count,data.weather.days.length);
    entry.ttl=data.stale||!data.weather.air||workerOrigin&&data.source!=='worker'?60000:600000;
    return data;
  }).catch(error=>{

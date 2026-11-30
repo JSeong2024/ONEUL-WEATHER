@@ -150,7 +150,7 @@ export async function enrichKma(options,weather,{serviceKey='',fetcher=fetch,now
     if(slots.length===24&&probabilities.every(v=>v!==null)){d.rain=Math.max(...probabilities);used=true;}
   }
   const today=out.days.find(d=>d.date===iso(now.getTime()).slice(0,10));
-  if(today&&missingExtremes(today)){
+  if(today&&missingExtremes(today)&&(obs.length||ultra.length||village.length)){
     // Recover today's values from up to 24 hours of earlier issues, newest first.
     // Fetch small batches to bound latency while avoiding unnecessary older issues.
     for(let batch=0;batch<2&&missingExtremes(today);batch++){

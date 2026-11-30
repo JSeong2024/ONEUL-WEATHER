@@ -27,7 +27,7 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
   if(url.search.length>2048)return error({error:'Query too long'},414);
   let options;
   try{options=parseOptions(url.searchParams,code=>byCode.get(code));}catch(e){if(e instanceof InputError)return error({error:e.message},400);throw e;}
-  if(!url.searchParams.has('name')&&!url.searchParams.has('region')){
+  if(!dataRequest&&!url.searchParams.has('name')&&!url.searchParams.has('region')){
     const near=nearestKoreanRegion(regions,options);
     if(near){const name=regionName(near);options.name=options.lang==='ko'?name+' 인근':options.lang==='ja'?name+' 付近':'Near '+name;}
   }
@@ -51,12 +51,8 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
       };
       if(existing&&existing.count>=count)weather=await existing.promise.catch(recover);
       else{
-        if(upstreamLimiter&&!(await upstreamLimiter.limit({key:'upstream'})).success)return error({error:'Weather request budget temporarily exhausted'},429,{'retry-after':'60'});
-        // Recheck after the asynchronous limiter.
-        const concurrent=pending.get(prefix);
-        if(concurrent&&concurrent.count>=count)weather=await concurrent.promise.catch(recover);
-        else{
-          const task=(async()=>{
+        const task=(async()=>{
+            if(upstreamLimiter&&!(await upstreamLimiter.limit({key:'upstream'})).success)throw Object.assign(Error('Weather request budget temporarily exhausted'),{status:429,budget:true});
             const raw=await enrichKma(options,await getWeather(options,fetcher),{serviceKey:kmaServiceKey,fetcher,cache,origin:url.origin});
             const {forecastHours,...normalized}=raw;
             if(!validWeather(normalized))throw Error('Invalid weather response');
@@ -67,7 +63,6 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
           })();
           pending.set(prefix,{count,promise:task});
           try{weather=await task.catch(recover);}finally{if(pending.get(prefix)?.promise===task)pending.delete(prefix);}
-        }
       }
     }
     if(dataRequest)return json({weather,stale},200,cors);
@@ -82,6 +77,6 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
     const tags=(request.headers.get('if-none-match')??'').split(',').map(t=>t.trim().replace(/^W\//,''));
     if(tags.includes('*')||tags.includes(etag))return new Response(null,{status:304,headers});
     return new Response(bytes,{headers});
-  }catch{if(dataRequest)return error({error:'Weather data unavailable'},503,{'retry-after':'60'});return new Response(renderError(options),{status:503,headers:{...svgHeaders,'cache-control':'no-store','retry-after':'60'}});}
+  }catch(err){if(err?.budget)return error({error:'Weather request budget temporarily exhausted'},429,{'retry-after':'60'});if(dataRequest&&err?.status===429)return error({error:'Weather provider rate limit reached'},429,{'retry-after':'60'});if(dataRequest)return error({error:'Weather data unavailable'},503,{'retry-after':'60'});return new Response(renderError(options),{status:503,headers:{...svgHeaders,'cache-control':'no-store','retry-after':'60'}});}
 }
 export default {fetch(request,env,ctx){return handle(request,ctx,{limiter:env?.CLIENT_LIMIT??null,upstreamLimiter:env?.UPSTREAM_LIMIT??null,kmaServiceKey:env?.KMA_SERVICE_KEY??''});}};

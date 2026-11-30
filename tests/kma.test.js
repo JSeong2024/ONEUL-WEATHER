@@ -100,3 +100,8 @@ test('KMA merges full-day hourly fields before recomputing the AM and PM forecas
  assert.deepEqual(result.days[0].am,{code:0,rain:0});assert.deepEqual(result.days[0].pm,{code:73,rain:60});
  assert.equal(result.hours[0].code,73);assert.equal(input.forecastHours[1].code,0);
 });
+
+test('complete KMA outage skips historical issue retries',async()=>{
+ let calls=0;const result=await enrichKma(point,weather,{now,serviceKey:'key',fetcher:async()=>{calls++;return new Response('',{status:503});}});
+ assert.equal(calls,3);assert.deepEqual(result,weather);
+});

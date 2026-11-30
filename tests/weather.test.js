@@ -208,3 +208,20 @@ test('concurrent cache misses share provider work and fallback is explicitly mar
  assert.equal(r.status,200);assert.equal((await r.json()).stale,true);
  const svg=await handle(req('lat=4&lon=5&lang=en'),ctx,deps);assert.equal(svg.headers.get('cache-control'),'no-store');assert.match(await svg.text(),/Last known weather/);
 });
+
+test('invalid calendar dates and out-of-range probabilities are handled without false zero rain',async()=>{
+ const {summarizeHalf,validWeather}=await import('../src/weather.js');
+ const base={temperature:8,time:'2026-12-01T12:00',timezone:'UTC',day:true,days:[{date:'2026-12-01'},{date:'2026-12-02'}],hours:[]};
+ assert.ok(validWeather(base));assert.ok(!validWeather({...base,time:'2026-02-30T12:00'}));assert.ok(!validWeather({...base,time:'2026-12-01T24:00'}));assert.ok(!validWeather({...base,days:[base.days[0],base.days[0]]}));
+ assert.deepEqual(summarizeHalf([{time:'2026-12-01T08:00',code:80,rain:-1},{time:'2026-12-01T09:00',code:73,rain:101}],'2026-12-01','am'),{code:73,rain:null});
+});
+test('concurrent budget checks are shared and JSON provider rate limits are explicit',async()=>{
+ let checks=0,calls=0;
+ const fetcher=async u=>{calls++;return stub(u);};
+ const upstreamLimiter={limit:async()=>{checks++;await Promise.resolve();return {success:true};}};
+ const deps={fetcher,cache:null,upstreamLimiter};
+ const both=await Promise.all([handle(req('lat=20&lon=20','/weather.json'),null,deps),handle(req('lat=20&lon=20&style=classic'),null,deps)]);
+ assert.ok(both.every(r=>r.status===200));assert.equal(checks,1);assert.equal(calls,2);
+ const limited=await handle(req('lat=0&lon=0','/weather.json'),null,{cache:null,fetcher:async()=>new Response('',{status:429})});
+ assert.equal(limited.status,429);assert.equal(limited.headers.get('access-control-allow-origin'),'*');
+});
