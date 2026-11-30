@@ -321,9 +321,15 @@ async function getWeather(options,fetcher=fetch){
   if(currentEpoch!==null)forecastHours.sort((a,b)=>(a.epoch??0)-(b.epoch??0));
   const hours=forecastHours.filter(h=>futureHour(h,{time,currentEpoch,utcOffsetSeconds:utcOffset})).slice(0,24);
   const half=(date,period)=>summarizeHalf(forecastHours,date,period);
+  // Polar day/night can be encoded as equal sunrise/sunset timestamps.
+  const solar=(date,i)=>{
+    const rise=d.sunrise?.[i],set=d.sunset?.[i];
+    if(rise!=null&&rise===set)return {sunrise:'—',sunset:'—'};
+    return {sunrise:sunClock(rise,date,zone,utcOffset),sunset:sunClock(set,date,zone,utcOffset)};
+  };
   // Open-Meteo does not include an issue time for these normalized fields.
   const source=value=>Number.isFinite(value)?{provider:'open-meteo'}:null;
-  return {utcOffsetSeconds:utcOffset,...(currentEpoch!==null?{currentEpoch}:{}),air:await airPromise,hours,forecastHours,wind:number(c.wind_speed_10m),direction:number(c.wind_direction_10m),uv:number(c.uv_index),rainAmount:number(c.rain),showers:number(c.showers),snowAmount:number(c.snowfall),sunrise:sunClock(d.sunrise?.[0],dates[0],zone,utcOffset),sunset:sunClock(d.sunset?.[0],dates[0],zone,utcOffset),temperature:c.temperature_2m,apparent:number(c.apparent_temperature),apparentSource:source(c.apparent_temperature),humidity:number(c.relative_humidity_2m),code:number(c.weather_code),day:c.is_day!==0,time,timezone:zone,days:dates.map((date,i)=>({date,am:half(date,'am'),pm:half(date,'pm'),sunrise:sunClock(d.sunrise?.[i],date,zone,utcOffset),sunset:sunClock(d.sunset?.[i],date,zone,utcOffset),code:number(d.weather_code?.[i]),high:number(d.temperature_2m_max?.[i]),low:number(d.temperature_2m_min?.[i]),highSource:source(d.temperature_2m_max?.[i]),lowSource:source(d.temperature_2m_min?.[i]),rain:probability(d.precipitation_probability_max?.[i])}))};
+  return {utcOffsetSeconds:utcOffset,...(currentEpoch!==null?{currentEpoch}:{}),air:await airPromise,hours,forecastHours,wind:number(c.wind_speed_10m),direction:number(c.wind_direction_10m),uv:number(c.uv_index),rainAmount:number(c.rain),showers:number(c.showers),snowAmount:number(c.snowfall),...solar(dates[0],0),temperature:c.temperature_2m,apparent:number(c.apparent_temperature),apparentSource:source(c.apparent_temperature),humidity:number(c.relative_humidity_2m),code:number(c.weather_code),day:c.is_day!==0,time,timezone:zone,days:dates.map((date,i)=>({date,am:half(date,'am'),pm:half(date,'pm'),...solar(date,i),code:number(d.weather_code?.[i]),high:number(d.temperature_2m_max?.[i]),low:number(d.temperature_2m_min?.[i]),highSource:source(d.temperature_2m_max?.[i]),lowSource:source(d.temperature_2m_min?.[i]),rain:probability(d.precipitation_probability_max?.[i])}))};
 }
 
 return {civilStamp,weatherEpoch,futureHour,sameForecastDay,summarizeHalf,validWeather,getWeather};

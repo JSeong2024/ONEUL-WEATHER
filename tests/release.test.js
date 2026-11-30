@@ -12,11 +12,11 @@ test('release version agrees across package, page and health endpoint',async()=>
  const r=await handle(new Request('https://example.test/health'),null,{cache:null});
  const data=await r.json();
  assert.equal(data.version,pkg.version);
- for(const flag of ['weatherJSON','advancedForecast','bannerPlacement'])assert.equal(data[flag],true);
+ for(const flag of ['weatherJSON','advancedForecast','bannerPlacement','weatherTimeEpoch'])assert.equal(data[flag],true);
 });
 test('deployment smoke checks reject outdated versions and stale weather',async()=>{
  const dates=Array.from({length:5},(_,i)=>'2026-12-0'+(i+1));
- const fixture={timezone:'Asia/Seoul',utc_offset_seconds:32400,current:{time:dates[0]+'T12:00',temperature_2m:8,is_day:1,weather_code:0},daily:{time:dates,weather_code:[0,1,2,3,0],temperature_2m_max:[10,11,12,13,14],temperature_2m_min:[0,1,2,3,4]}};
+ const fixture={timezone:'Asia/Seoul',utc_offset_seconds:32400,current:{time:Date.parse(dates[0]+'T12:00+09:00')/1000,temperature_2m:8,is_day:1,weather_code:0},daily:{time:dates.map(date=>Date.parse(date+'T00:00+09:00')/1000),weather_code:[0,1,2,3,0],temperature_2m_max:[10,11,12,13,14],temperature_2m_min:[0,1,2,3,4]}};
  const fetcher=async u=>Response.json(u.hostname.startsWith('air-quality')?{current:{pm10:10}}:fixture);
  const transport=async u=>handle(new Request(u),null,{cache:null,fetcher});
  const result=await smokeWorker('https://example.test',{fetcher:transport});

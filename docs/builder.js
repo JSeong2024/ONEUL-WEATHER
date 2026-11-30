@@ -3,7 +3,7 @@ import {widgetURL} from "./location.js?v=9";
 import {createPlaceLabelResolver} from "./place-labels.js?v=1";
 import {embedCode, publicEndpoint} from "./service.js?v=4";
 import {pageTranslations} from "./translations.js?v=15";
-import {localPreview} from "./preview.js?v=30";
+import {localPreview} from "./preview.js?v=31";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];

@@ -37,6 +37,9 @@ test('DST spring skips nonexistent civil hour; fractional offsets and date line 
 test('polar missing solar events stay unavailable; south and north solstice tracks differ',async()=>{
  const d=fixture('Europe/Oslo',3600,'2026-12-21T12:00Z',['2026-12-20T23:00Z','2026-12-21T23:00Z'],[],[null,0],[null,0]);
  const w=await get(d);assert.equal(w.sunrise,'—');assert.equal(w.sunset,'—');
+ const midnight=sec('2026-12-20T23:00Z');
+ const polar=await get({...d,daily:{...d.daily,sunrise:[midnight,0],sunset:[midnight,0]}});
+ assert.equal(polar.sunrise,'—');assert.equal(polar.sunset,'—');
  assert.deepEqual(cityBackgrounds(w,0,'auto',new Date('2026-12-21T12:00Z')),['clear-night']);
  const date=new Date('2026-12-21T12:00Z');
  const north=getSkyTrack({lat:78.22,lon:15.65},date),south=getSkyTrack({lat:-77.85,lon:166.67},date);

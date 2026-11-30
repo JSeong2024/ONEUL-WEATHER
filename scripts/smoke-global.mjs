@@ -27,5 +27,6 @@ for(const [name,lat,lon,zone] of cases){
  assert.ok(w.hours.every((h,i)=>Number.isSafeInteger(h.epoch)&&h.epoch*1000>weatherEpoch(w)&&(!i||h.epoch>w.hours[i-1].epoch)),name+' hourly order');
  assert.equal(w.days.length,3);assert.ok(w.days.every(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.date)));
  if(name!=='Seoul')assert.notEqual(w.kmaUsed,true);
+ if(name==='Longyearbyen'&&['11','12','01'].includes(w.days[0].date.slice(5,7))){assert.equal(w.sunrise,'—');assert.equal(w.sunset,'—');}
  console.log('GLOBAL_LIVE',name,w.timezone,w.utcOffsetSeconds,w.time,w.sunrise,w.sunset,w.hours.length);
 }
