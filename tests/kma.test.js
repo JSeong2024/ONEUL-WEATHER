@@ -105,3 +105,17 @@ test('complete KMA outage skips historical issue retries',async()=>{
  let calls=0;const result=await enrichKma(point,weather,{now,serviceKey:'key',fetcher:async()=>{calls++;return new Response('',{status:503});}});
  assert.equal(calls,3);assert.deepEqual(result,weather);
 });
+
+test('concurrent requests for a shared Korean grid reuse the same three issue requests',async()=>{
+ const calls=[];
+ const config={serviceKey:'secret',now,fetcher:async url=>{calls.push(url.pathname);await Promise.resolve();return responseFor(url);}};
+ const grid=gridCoordinates(point.lat,point.lon);
+ const [a,b]=await Promise.all([enrichKma({...point,kmaGrid:grid},weather,config),enrichKma({...point,lat:point.lat+.001,kmaGrid:grid},weather,config)]);
+ assert.equal(calls.length,3);assert.equal(a.kmaUsed,true);assert.equal(b.kmaUsed,true);
+});
+test('KMA previous-day observation does not replace the current model timestamp',async()=>{
+ const midnight=new Date('2026-11-29T15:05Z');
+ const input={...weather,time:'2026-11-30T00:00',days:[{date:'2026-11-30'},{date:'2026-12-01'}]};
+ const out=await enrichKma(point,input,{now:midnight,serviceKey:'key',fetcher:async url=>responseFor(url)});
+ assert.equal(out.time,input.time);assert.equal(out.temperature,input.temperature);assert.equal(out.currentSource,undefined);
+});

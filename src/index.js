@@ -47,7 +47,7 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
       const existing=pending.get(prefix);
       const recover=async err=>{
         if(err?.status===429)throw err;
-        for(let days=count;days<=5&&!weather;days++)weather=await readWeather(cache,new Request(weatherKey(url.origin,options,days).url+'&fallback=1'),count);
+        for(let days=count;days<=5&&!weather;days++)weather=await readWeather(cache,new Request(weatherKey(url.origin,options,days,Boolean(kmaServiceKey)).url+'&fallback=1'),count);
         if(!weather)throw err;stale=true;return weather;
       };
       if(existing&&existing.count>=count)weather=await existing.promise.catch(recover);

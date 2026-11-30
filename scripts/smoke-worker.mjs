@@ -17,12 +17,13 @@ export async function smokeWorker(origin,{fetcher=fetch}={}){
  const health=await (await get('/health','application/json')).json();
  assert.equal(health.version,pkg.version,'Worker version mismatch');
  assert.equal(health.status,'ok');
- for(const flag of ['weatherJSON','advancedForecast','bannerPlacement'])assert.equal(health[flag],true,flag);
+ for(const flag of ['weatherJSON','advancedForecast','bannerPlacement','weatherTimeEpoch'])assert.equal(health[flag],true,flag);
  const query='region=1165000000&lang=ko&days=5&dailyStyle=cards&dailyMode=split';
  const json=await get('/weather.json?'+query,'application/json');
  const data=await json.json();
  assert.ok(validWeather(data.weather)&&data.weather.days.length>=5,'Invalid or incomplete forecast');
  assert.equal(data.stale,false,'Worker returned stale weather');
+ assert.ok(Number.isSafeInteger(data.weather.currentEpoch),'Worker epoch data missing');
  const response=await get('/weather.svg?'+query+'&style=city&bannerOutside=weather,metrics','image/svg+xml');
  assert.match(response.headers.get('content-type')??'',/image\/svg\+xml/);
  const svg=await response.text();

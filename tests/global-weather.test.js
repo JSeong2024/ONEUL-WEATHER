@@ -57,3 +57,21 @@ test('KMA does not run for overseas or zero-coordinate placeholders even with a 
  assert.equal(await enrichKma(opts,w,{serviceKey:'key',fetcher:never}),w);
  assert.equal(await enrichKma({...opts,lat:0,lon:0},{...w,timezone:'Asia/Seoul'},{serviceKey:'key',fetcher:never}).then(x=>x.time),w.time);
 });
+
+import {handle} from '../src/index.js';
+test('normalized cache distinguishes configured KMA and Open-Meteo-only data',async()=>{
+ const data=fixture('Asia/Seoul',32400,'2026-12-01T03:00Z',['2026-11-30T15:00Z','2026-12-01T15:00Z'],[]);
+ // Legacy ISO records also exercise the cache independent of the CI clock.
+ data.current.time='2026-12-01T12:00';data.daily.time=['2026-12-01','2026-12-02'];
+ const keys=new Map();let requests=0;
+ const cache={match:async k=>keys.get(k.url)?.clone(),put:async(k,v)=>{keys.set(k.url,v.clone());}};
+ const fetcher=async url=>{requests++;return Response.json(url.hostname.startsWith('air-quality')?{current:{pm10:1}}:data);};
+ const req=new Request('https://example.test/weather.json?lat=0&lon=0');
+ const ctx={waitUntil:()=>{}};
+ assert.equal((await handle(req,ctx,{fetcher,cache})).status,200);
+ assert.equal((await handle(req,ctx,{fetcher,cache,kmaServiceKey:'secret'})).status,200);
+ assert.equal(requests,4);
+ assert.ok([...keys.keys()].some(k=>k.includes('kma=0'))&&[...keys.keys()].some(k=>k.includes('kma=1')));
+ assert.ok([...keys.keys()].every(k=>!k.includes('secret')));
+ assert.equal((await handle(req,ctx,{fetcher,cache,kmaServiceKey:'secret'})).status,200);assert.equal(requests,4);
+});
