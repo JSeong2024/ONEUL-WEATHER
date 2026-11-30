@@ -1,11 +1,6 @@
 name: Optimize artwork
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'scripts/optimize-artwork.py'
-      - '.github/workflows/optimize-artwork.yml'
 permissions:
   contents: write
 concurrency:
@@ -14,7 +9,7 @@ concurrency:
 jobs:
   optimize:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -26,16 +21,25 @@ jobs:
       - run: python -m pip install Pillow==11.3.0
       - name: Optimize PNG artwork and compare quality
         run: python scripts/optimize-artwork.py
+      - name: Check for artwork changes
+        id: changes
+        run: |
+          if git diff --quiet -- docs/assets; then echo 'changed=false' >> "$GITHUB_OUTPUT"; else echo 'changed=true' >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-node@v4
+        if: steps.changes.outputs.changed == 'true'
         with:
           node-version: '22'
-      - run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
-      - run: npm run check
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm run check
       - name: Regenerate scheduled SVGs
+        if: steps.changes.outputs.changed == 'true'
         run: node scripts/refresh.js
         env:
           KMA_SERVICE_KEY: ${{ secrets.KMA_SERVICE_KEY }}
       - name: Publish verified assets
+        if: steps.changes.outputs.changed == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -43,4 +47,9 @@ jobs:
           if git diff --cached --quiet; then exit 0; fi
           git add docs/live/weather*.svg docs/live/weather-data.json
           git commit -m "Optimize PNG artwork and refresh embedded assets"
+          git fetch --no-tags origin main
+          if [ "$(git rev-parse HEAD^)" != "$(git rev-parse FETCH_HEAD)" ]; then
+            echo '::warning::main changed during generation; refusing to publish outdated output. Run the workflow again.'
+            exit 1
+          fi
           git push origin HEAD:main

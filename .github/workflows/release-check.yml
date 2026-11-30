@@ -1,0 +1,32 @@
+name: Release benchmark
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/benchmark.mjs'
+      - '.github/workflows/release-check.yml'
+permissions:
+  contents: read
+concurrency:
+  group: release-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
+      - name: Prepare STEP 01 baseline and candidate artwork
+        run: |
+          git fetch --no-tags --depth=1 origin 93b59da019655feeb92e91dc78adf390573432c7
+          git worktree add --detach "$RUNNER_TEMP/oneul-baseline" FETCH_HEAD
+          ln -s "$PWD/node_modules" "$RUNNER_TEMP/oneul-baseline/node_modules"
+          node scripts/prepare-assets.js --strict
+          (cd "$RUNNER_TEMP/oneul-baseline" && node scripts/prepare-assets.js --strict)
+      - name: Compare same weather fixture
+        run: node scripts/benchmark.mjs "$RUNNER_TEMP/oneul-baseline"

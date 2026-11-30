@@ -91,7 +91,7 @@
 
 [예시: 날씨 정보와 부가 날씨 정보를 배너 밖에 표시](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=ko&style=city&bannerOutside=weather,metrics)
 
-> **배포 안내:** 이 브랜치에는 최신 설정 페이지와 Worker 소스가 포함되어 있습니다. 새 `/weather.json` 경로와 최신 렌더러를 사용하려면 Worker를 다시 배포해야 합니다. 배포 전에는 미리보기가 Open-Meteo로 대체될 수 있으며, 공개 SVG 예시에는 이전 렌더러가 적용될 수 있습니다.
+> **버전 호환성:** 설정 페이지와 Worker의 배포 버전이 다를 수 있습니다. 최신 기능은 Worker v1.2.0 이상에서 사용하세요. 이전 Worker에서는 미리보기가 Open-Meteo로 대체될 수 있습니다.
 
 ## GitHub 프로필에 위젯 넣기
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handle} from '../src/index.js';
 import {getWeather} from '../src/weather.js';
-import {endpointOrigin,embedCode,checkService,publicEndpoint,supportsForecastLayout} from '../docs/service.js';
+import {endpointOrigin,embedCode,checkService,publicEndpoint,supportsForecastLayout,serviceVersion} from '../docs/service.js';
 const request=(query='lat=0&lon=0',headers={})=>new Request('https://example.test/weather.svg?'+query,{headers});
 const fixture={timezone:'UTC',utc_offset_seconds:0,current:{time:'2026-11-29T01:00',temperature_2m:8,weather_code:0,is_day:1},daily:{time:['2026-11-29','2026-11-30','2026-12-01'],weather_code:[0,0,0]}};
 const fetcher=async url=>Response.json(url.hostname.startsWith('air-quality')?{current:{pm10:12,pm2_5:6}}:fixture);
@@ -30,7 +30,7 @@ test('health is a liveness endpoint with cross-origin access',async()=>{
   const r=await handle(new Request('https://example.test/health'),null,{limiter:deny,cache:null});
   assert.equal(r.status,200);assert.equal(r.headers.get('access-control-allow-origin'),'*');
   assert.equal((await r.clone().json()).cityLayout,true);
-  assert.deepEqual(await checkService('https://example.test',async()=>r),{version:'1.1.0',rateLimit:true,metricsTiles:true});
+  assert.deepEqual(await checkService('https://example.test',async()=>r),{version:serviceVersion,rateLimit:true,metricsTiles:true});
   const tooLong=await handle(request('name='+'a'.repeat(2049)),null,{cache:null});
   assert.equal(tooLong.status,414);
 });
@@ -52,6 +52,7 @@ test('public endpoint and embed helpers',async()=>{
 test('configurator uses the new forecast preview with compatible Workers',()=>{
   assert.equal(supportsForecastLayout('1.0.0'),false);
   assert.equal(supportsForecastLayout('1.1.0'),true);
+  assert.equal(supportsForecastLayout('1.2.0'),true);
   assert.equal(supportsForecastLayout('2.0.0'),true);
   assert.equal(supportsForecastLayout('unknown'),false);
 });

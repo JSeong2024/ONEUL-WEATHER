@@ -1,6 +1,6 @@
 {
   "name": "oneul-weather",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,7 +16,8 @@
     "verify:assets": "node scripts/prepare-assets.js --strict",
     "build:preview": "node scripts/build-preview.js",
     "verify:preview": "node scripts/build-preview.js --check",
-    "check": "npm run verify:assets && npm run verify:preview && node --test"
+    "check": "npm run verify:assets && npm run verify:preview && node --test",
+    "smoke:worker": "node scripts/smoke-worker.mjs"
   },
   "engines": {
     "node": ">=22"

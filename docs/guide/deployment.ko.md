@@ -11,6 +11,7 @@ npm install
 npm run check
 npx wrangler login
 npm run deploy
+npm run smoke:worker -- https://oneul-weather.oneul.workers.dev
 ```
 
 이미 설정된 로컬 저장소에서는 설치 및 검증 전에 `git pull --ff-only origin main`으로 최신 소스를 가져옵니다. 일반적인 배포에서는 추적 중인 미리보기 번들을 다시 생성할 필요가 없습니다. 공통 렌더러를 변경한 경우에만 `npm run build:preview`를 실행하고 생성 파일을 함께 커밋하세요.
@@ -22,7 +23,7 @@ curl -s "https://oneul-weather.oneul.workers.dev/health"
 curl -s "https://oneul-weather.oneul.workers.dev/weather.json?region=1165000000&lang=ko"
 ```
 
-직접 운영 시 예시 주소를 자신의 Worker 주소로 바꿉니다. 설정 페이지를 연결하려면 [`docs/service.js`](../service.js)의 `publicEndpoint`와 [`docs/index.html`](../index.html)의 CSP에 허용된 Worker 주소를 변경하세요. 현재 설정 페이지에는 Worker 주소 입력 기능이 없습니다. GitHub Pages 또는 HTTPS 정적 호스팅을 통해 `docs/`를 게시합니다. 로컬 Worker 개발에는 `npm run dev`를 사용합니다.
+직접 운영 시 예시 주소를 자신의 Worker 주소로 바꿉니다. `npm run smoke:worker -- https://자신의-Worker-주소`는 배포 버전, JSON, 고급 SVG 및 기존 URL 호환성을 검사합니다. 설정 페이지를 연결하려면 [`docs/service.js`](../service.js)의 `publicEndpoint`와 [`docs/index.html`](../index.html)의 CSP에 허용된 Worker 주소를 변경하세요. 현재 설정 페이지에는 Worker 주소 입력 기능이 없습니다. GitHub Pages 또는 HTTPS 정적 호스팅을 통해 `docs/`를 게시합니다. 로컬 Worker 개발에는 `npm run dev`를 사용합니다.
 
 ## 기상청 API 연동
 

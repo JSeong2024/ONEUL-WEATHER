@@ -11,6 +11,7 @@ npm install
 npm run check
 npx wrangler login
 npm run deploy
+npm run smoke:worker -- https://oneul-weather.oneul.workers.dev
 ```
 
 For an already configured local checkout, update with `git pull --ff-only origin main` before installing and verifying. Do not regenerate the tracked preview bundle during a routine deployment; use `npm run build:preview` only after changing shared renderer sources. Commit the resulting bundle with those changes.
@@ -22,7 +23,7 @@ curl -s "https://oneul-weather.oneul.workers.dev/health"
 curl -s "https://oneul-weather.oneul.workers.dev/weather.json?region=1165000000&lang=en"
 ```
 
-Replace the example origin with your own Worker origin for self-hosting. To connect a self-hosted configurator, set `publicEndpoint` in [`docs/service.js`](../service.js) and update the allowed Worker origin in the CSP of [`docs/index.html`](../index.html). The current configurator has no Worker address input. Publish `docs/` using GitHub Pages (or another static HTTPS host). Use `npm run dev` for local Worker development.
+Replace the example origin with your own Worker origin for self-hosting. Run `npm run smoke:worker -- <your-worker-origin>` to check the deployed version, JSON, advanced SVG and legacy URL compatibility. To connect a self-hosted configurator, set `publicEndpoint` in [`docs/service.js`](../service.js) and update the allowed Worker origin in the CSP of [`docs/index.html`](../index.html). The current configurator has no Worker address input. Publish `docs/` using GitHub Pages (or another static HTTPS host). Use `npm run dev` for local Worker development.
 
 ## KMA data
 

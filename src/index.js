@@ -1,4 +1,5 @@
 import {InputError,parseOptions} from './options.js';
+import pkg from '../package.json' with {type:'json'};
 import {getWeather,validWeather} from './weather.js';
 import {enrichKma} from './kma.js';
 import krData from '../docs/locations/kr.json' with {type:'json'};
@@ -20,7 +21,7 @@ function writeWeather(cache,ctx,key,weather,ttl){if(cache&&ctx?.waitUntil)try{ct
 export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default,limiter=null,upstreamLimiter=null,kmaServiceKey=''}={}) {
   const url=new URL(request.url);
   if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{allow:'GET'}});
-  if(url.pathname==='/health') return json({status:'ok',version:'1.1.0',rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true,skyTrackMinutes:20,tomorrowRow:true,advancedForecast:true,bannerPlacement:true,weatherJSON:true},200,{'access-control-allow-origin':'*'});
+  if(url.pathname==='/health') return json({status:'ok',version:pkg.version,rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true,skyTrackMinutes:20,tomorrowRow:true,advancedForecast:true,bannerPlacement:true,weatherJSON:true},200,{'access-control-allow-origin':'*'});
   const dataRequest=url.pathname==='/weather.json';
   const error=(data,status,headers={})=>json(data,status,{...(dataRequest?cors:{}),...headers});
   if(!dataRequest&&url.pathname!=='/weather.svg') return json({error:'Not found',endpoint:'/weather.svg'},404);

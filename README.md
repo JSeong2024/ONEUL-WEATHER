@@ -92,7 +92,7 @@ Choose which groups to show outside the banner: location name, current weather a
 
 [Example: current weather and supplemental information outside the banner](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&style=city&bannerOutside=weather,metrics)
 
-> **Deployment note:** This branch contains the current configurator and Worker source. The new `/weather.json` path and the latest renderer changes require a Worker redeployment. Until then, the configurator can fall back to Open-Meteo and the public SVG examples may use an older renderer.
+> **Version compatibility:** The configurator and deployed Worker may have different versions. The latest features require Worker v1.2.0 or later. Older Workers may fall back to an Open-Meteo preview.
 
 ## Add the widget to a GitHub profile
 

@@ -7,10 +7,17 @@ on:
       - 'docs/*.html'
       - 'docs/*.css'
       - 'docs/*.js'
+      - 'docs/assets/**'
+      - 'assets/city/**'
+      - 'src/**'
+      - 'package.json'
       - 'scripts/check-browser.mjs'
       - '.github/workflows/browser.yml'
 permissions:
   contents: read
+concurrency:
+  group: browser-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   browser:
     runs-on: ubuntu-24.04
@@ -20,7 +27,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --omit=dev --no-save --package-lock=false --ignore-scripts playwright-core@1.56.1
+      - run: npm install --omit=dev --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
       - name: Run browser checks with the runner's installed Chrome
         run: |
           export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
