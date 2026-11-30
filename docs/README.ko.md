@@ -6,20 +6,20 @@
 
 <p align="center">
   <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/docs/README.ko.md">
-    <img src="live/weather.city.ko.svg" width="480" alt="서울시 서초구 City 실시간 날씨 위젯">
+    <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=ko&amp;style=city" width="480" alt="서울시 서초구 City 실시간 날씨 위젯">
   </a>
 </p>
 
 ## 빠른 시작
 
-**서울시 서초구 날씨**를 표시하려면 아래 코드 중 하나를 복사해 README에 붙여 넣으세요. 위젯을 클릭하면 ONEUL WEATHER 저장소가 열립니다.
+**서울시 서초구 날씨**를 표시하려면 아래 코드 중 하나를 복사해 README에 붙여 넣으세요. 이 예시는 서울 서초구의 행정구역 코드를 사용하므로 위도와 경도가 주소에 직접 표시되지 않습니다.
 
 **다른 지역의 날씨**를 표시하려면 [위젯 설정 페이지](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)에서 지역과 디자인을 선택한 뒤 Markdown 또는 HTML을 복사하세요.
 
 ### Markdown
 
 ```markdown
-[![날씨](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg)](https://github.com/JSeong2024/ONEUL-WEATHER)
+[![날씨](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=ko&style=city)](https://github.com/JSeong2024/ONEUL-WEATHER)
 ```
 
 ### 중앙 정렬 HTML
@@ -27,10 +27,38 @@
 ```html
 <p align="center">
   <a href="https://github.com/JSeong2024/ONEUL-WEATHER">
-    <img src="https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg" alt="날씨" width="480">
+    <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=ko&amp;style=city" alt="날씨" width="480">
   </a>
 </p>
 ```
+
+## 스타일과 설정
+
+<table align="center">
+  <thead>
+    <tr>
+      <th>스타일</th>
+      <th>표시 내용</th>
+      <th>실시간 예시</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>City (2D)</strong></td>
+      <td>날씨와 시간대에 따라 바뀌는 손그림 강변 풍경</td>
+      <td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city">English</a> · <a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=ko&amp;style=city">한국어</a></td>
+    </tr>
+    <tr>
+      <td><strong>Classic</strong></td>
+      <td>간결한 날씨 아이콘과 기상 정보</td>
+      <td><a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=classic">English</a> · <a href="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=ko&amp;style=classic">한국어</a></td>
+    </tr>
+  </tbody>
+</table>
+
+- **지역** — 지명 검색, 국내 행정구역 선택, 지도 선택, 좌표 입력을 지원합니다.
+- **레이아웃** — Compact는 현재 날씨만, Standard는 오늘과 내일의 예보에 더해 앞으로 6시간의 시간별 예보를 표시합니다. Extended는 시간별 예보를 최대 24시간까지 표시합니다.
+- **디자인** — 한국어·영어·일본어, 섭씨·화씨, 테마를 선택할 수 있습니다. 장식 이미지와 애니메이션도 끌 수 있습니다.
 
 ## GitHub 프로필에 위젯 넣기
 
@@ -60,34 +88,6 @@
 
 </details>
 
-## 스타일과 설정
-
-<table align="center">
-  <thead>
-    <tr>
-      <th>스타일</th>
-      <th>표시 내용</th>
-      <th>실시간 예시</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>City (2D)</strong></td>
-      <td>날씨와 시간대에 따라 바뀌는 손그림 강변 풍경</td>
-      <td><a href="live/weather.city.svg">English</a> · <a href="live/weather.city.ko.svg">한국어</a></td>
-    </tr>
-    <tr>
-      <td><strong>Classic</strong></td>
-      <td>간결한 날씨 아이콘과 기상 정보</td>
-      <td><a href="live/weather.classic.svg">English</a> · <a href="live/weather.classic.ko.svg">한국어</a></td>
-    </tr>
-  </tbody>
-</table>
-
-- **지역** — 지명 검색, 국내 행정구역 선택, 지도 선택, 좌표 입력을 지원합니다.
-- **레이아웃** — Compact는 현재 날씨만, Standard는 오늘과 내일의 예보에 더해 앞으로 6시간의 시간별 예보를 표시합니다. Extended는 시간별 예보를 최대 24시간까지 표시합니다.
-- **디자인** — 한국어·영어·일본어, 섭씨·화씨, 테마를 선택할 수 있습니다. 장식 이미지와 애니메이션도 끌 수 있습니다.
-
 ## 참고
 
 <details>
@@ -95,9 +95,9 @@
 
 ### 브라우저에서 바로 보기
 
-[서울고속버스터미널 인근 위젯 열기](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false)
+[날씨 위젯 열기 (서울고속버스터미널)](https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false)
 
-다른 지역을 보려면 주소의 `lat`(위도)와 `lon`(경도)을 함께 바꾸세요. 이 예시는 한국어 City 위젯입니다. `showName=false`는 화면에서 지역명을 숨기며, 조회 좌표는 주소에 남습니다.
+주소의 `lat`(위도)와 `lon`(경도)을 함께 바꾸면 다른 지역을 볼 수 있습니다. `showName=false`는 위젯에서 지역명을 숨깁니다. 좌표는 주소에 남습니다.
 
 ```text
 https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=ko&style=city&showName=false
@@ -260,7 +260,7 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
 
 - **기상청** — 기상청 연동을 설정하면 지원하는 국내 지역의 실황과 예보를 우선 사용합니다. 오늘의 최고 또는 최저 예보가 빠져 있으면 최대 24시간 전까지 기상청이 발표한 예보를 확인하고, 그래도 값이 없으면 Open-Meteo로 보완합니다. 체감온도는 같은 관측의 기온·습도·풍속이 있을 때 계산합니다.
 - **Open-Meteo와 CAMS** — Open-Meteo는 누락된 기상 데이터를 보완하고 내일 날씨 아이콘에 필요한 정보, 자외선지수, 일출·일몰 시각을 제공합니다. 대기질 정보는 Open-Meteo를 통해 CAMS에서 가져옵니다.
-- **갱신 시각** — 위젯에 관측 또는 모델 시각을 표시합니다. GitHub 이미지 캐시나 예약 실행 지연으로 최신 데이터가 위젯에 늦게 표시될 수 있습니다. 자동 갱신 SVG에는 이미지 생성 시각이 표시되며, 오래된 데이터에는 안내가 붙습니다.
+- **갱신 시각** — Worker는 요청이 들어오면 SVG를 제공하며 캐시를 사용합니다. 위젯에는 관측 시각 또는 모델 데이터의 기준 시각이 표시됩니다. GitHub의 이미지 캐시 때문에 최신 데이터가 늦게 보일 수 있습니다.
 - **위치 정보** — 설정 페이지는 직접 선택한 지역을 사용합니다. 검색어와 좌표는 관련 데이터 제공처로 전송되며, 지도를 열면 지도 타일을 불러옵니다. 공개 위젯 URL에는 행정구역코드 또는 좌표가 포함됩니다.
 
 </details>
@@ -296,6 +296,10 @@ npx wrangler secret put KMA_SERVICE_KEY
 자동 갱신 SVG에도 기상청 자료를 사용하려면 저장소의 **Settings → Secrets and variables → Actions**에서 `KMA_SERVICE_KEY`를 등록합니다. 위젯 하단의 기상청 출처와 관측 시각으로 연동을 확인할 수 있습니다.
 
 ### 저장소 위젯 자동 갱신
+
+상단 미리보기와 빠른 시작은 Worker를 사용합니다. 저장소 위젯은 GitHub Actions가 SVG를 생성해 `main`에 커밋하면 갱신됩니다. 이 SVG에는 이미지 생성 시각도 표시됩니다.
+
+예약 갱신 SVG 예시 · [한국어 City](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.ko.svg) · [영어 City](https://jseong2024.github.io/ONEUL-WEATHER/live/weather.city.svg)
 
 GitHub Actions는 15분마다 City와 Classic 위젯의 한국어·영어 SVG를 갱신하도록 예약되어 있습니다. 예약 실행은 지연될 수 있으며, 갱신한 SVG를 `main`에 커밋하려면 워크플로에 쓰기 권한이 필요합니다.
 
