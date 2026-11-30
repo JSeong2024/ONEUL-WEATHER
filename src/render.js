@@ -48,6 +48,25 @@ function icon(code, day=true, motion=false, intensity=0) {
   if(k===7) return cloud+'<path d="M34 42l-9 10h8l-4 10 15-15h-9l4-5Z" fill="#F5B942"/>';
   return '<text x="32" y="40" text-anchor="middle" class="muted" font-size="26">—</text>';
 }
+// The compact forecast uses the same PNG artwork as the configurator.
+function weatherArtKey(code,day=true){
+  if(code===0)return day?'sunny':'night';
+  if(code===1)return day?'partly':'partly-night';
+  if(code===2)return day?'mostly':'mostly-night';
+  if(code===3)return 'cloudy';
+  if([45,48].includes(code))return day?'fog':'fog-night';
+  if([71,73,75,77,85,86].includes(code))return 'snow';
+  if([80,81,82].includes(code))return day?'showers':'showers-night';
+  if([95,96,99].includes(code))return 'thunder';
+  if([56,57,66,67].includes(code))return 'sleet';
+  if([51,53,55,61,63,65].includes(code))return 'rain';
+  return null;
+}
+function artworkDefs(body){
+  const keys=new Set([...body.matchAll(/href="#weather-art-([a-z-]+)"/g)].map(m=>m[1]));
+  return [...keys].filter(key=>cityAssets['weather-'+key]).map(key=>
+    '<image id="weather-art-'+key+'" width="64" height="64" href="'+cityAssets['weather-'+key]+'"/>').join('');
+}
 function short(s,n){return [...s].length>n?[...s].slice(0,n-1).join('')+'…':s;}
 function temp(v,unit,decimal=false){if(!Number.isFinite(v))return '—';const n=unit==='f'?v*9/5+32:v;return `${decimal?n.toFixed(1):Math.round(n)}°`;}
 function percent(v){return !Number.isFinite(v)?'—':`${Math.round(v)}%`;}
@@ -66,13 +85,13 @@ function forecastTime(time,lang,dateChanged){
 }
 const motionCss='.sun-spin{transform-origin:32px 30px;animation:spin 24s linear infinite}.cloud-drift{animation:drift 4s ease-in-out infinite alternate}.fog-drift{animation:drift 3s ease-in-out infinite alternate}.rain-fall{animation:rain 1s linear infinite}.snow-fall{animation:snow 2.4s linear infinite}.star{animation:twinkle 3s ease-in-out infinite}.bolt{animation:bolt 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@keyframes drift{from{transform:translateX(-2px)}to{transform:translateX(3px)}}@keyframes rain{0%{transform:translate(0,-4px);opacity:0}20%{opacity:1}85%{opacity:1}100%{transform:translate(-4px,18px);opacity:0}}@keyframes snow{0%{transform:translate(0,-3px);opacity:0}20%{opacity:1}50%{transform:translate(4px,8px)}90%{opacity:1}100%{transform:translate(-2px,18px);opacity:0}}@keyframes twinkle{50%{opacity:.35}}@keyframes bolt{0%,82%,100%{opacity:.35}85%,92%{opacity:1}}@media(prefers-reduced-motion:reduce){.sun-spin,.cloud-drift,.fog-drift,.rain-fall,.snow-fall,.star,.bolt{animation:none!important}}';
 function frame(o,body,title,height=248){
-  const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED',violet:'#5A35BA'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254',violet:'#CCB9FF'};
+  const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED',violet:'#7755F1'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254',violet:'#CCB9FF'};
   const p=o.theme==='custom'?{bg:o.bg,fg:o.fg,muted:o.fg,line:o.accent,violet:'#E8DFFF'}:o.theme==='dark'?dark:light;
-  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-date-text{fill:#FFF}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
+  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-divider{stroke:${p.line};stroke-opacity:.65}.banner-text{fill:#fff}.banner-high{fill:#ffb9ac}.banner-low{fill:#aadeff}.hour-date-text{fill:#FFF}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
   const motionGroups={celestial:'.px-star,.star,.sun-spin',clouds:'.px-cloud,.cloud-drift',precipitation:'.px-rain,.px-snow,.px-hail,.px-bolt,.rain-fall,.snow-fall,.bolt',atmosphere:'.px-fog,.px-dust,.fog-drift'};
   const disabled=Object.entries(motionGroups).filter(([key])=>o.motion&&!o.motion.includes(key)).map(([,selectors])=>selectors).join(',');
   const motion=o.animated&&o.style!=='city'?(o.style==='pixel'?pixelCss:motionCss)+(disabled?disabled+'{animation:none!important}':''):'';
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}" role="img" aria-labelledby="title"><title id="title">${escapeXml(title)}</title><style>text{font-family:Arial,'Noto Sans CJK KR','Noto Sans CJK JP',sans-serif}${css(p)}${o.theme==='auto'?`@media(prefers-color-scheme:dark){${css(dark)}}`:''}${motion}</style><defs><clipPath id="precip-clip"><rect x="8" y="43" width="48" height="23"/></clipPath>${o.style==='pixel'&&hasSprites?spriteDefs(body,'icon'):''}</defs><rect class="bg" x=".5" y=".5" width="479" height="${height-1}" rx="12"/>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="${height}" viewBox="0 0 480 ${height}" role="img" aria-labelledby="title"><title id="title">${escapeXml(title)}</title><style>text{font-family:Arial,'Noto Sans CJK KR','Noto Sans CJK JP',sans-serif}${css(p)}${o.theme==='auto'?`@media(prefers-color-scheme:dark){${css(dark)}}`:''}${motion}</style><defs><clipPath id="precip-clip"><rect x="8" y="43" width="48" height="23"/></clipPath>${o.style==='pixel'&&hasSprites?spriteDefs(body,'icon'):''}${artworkDefs(body)}</defs><rect class="bg" x=".5" y=".5" width="479" height="${height-1}" rx="12"/>${body}</svg>`;
 }
 function eclipseAnnotation(event,lang,y){
   if(!event)return '';
@@ -124,7 +143,12 @@ export function celestialMotion(weather, date, options) {
 export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   // Hide decorative scenes, not the forecast's compact weather icons or data.
   if(o.images===false)o={...o,style:'classic',animated:false};
-  const weatherIcon=(...args)=>o.style==='pixel'&&hasSprites?pixelIcon(args[0],args[1]):icon(...args);
+  const weatherIcon=(...args)=>{
+    if(o.style==='pixel'&&hasSprites)return pixelIcon(args[0],args[1]);
+    const key=weatherArtKey(args[0],args[1]);
+    if(o.images!==false&&key&&cityAssets['weather-'+key])return '<use data-weather-art="'+key+'" href="#weather-art-'+key+'"/>';
+    return icon(...args);
+  };
   const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
   const title=`${o.showName===false?'':o.name+': '}${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}, ${label(w.code)}`;
   const sections=o.sections??['details','daily','metrics','hourly'];
@@ -151,7 +175,8 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     const row=71+i*summaryStep;
     return '<text x="266" y="'+row+'" font-size="11" class="muted">'+label+'</text><text x="449" y="'+row+'" text-anchor="end" font-size="12" font-weight="600">'+value+'</text>';
   }).join(''):'';
-  let body=current+details,y=140;
+  const currentBlock=current+details;
+  let body=currentBlock,y=140;
   const line=()=>'<path class="line" d="M20 '+y+'H460"/>';
   if(enabled('hourly')&&(o.hours??6)>0){
     body+=line()+'<text x="20" y="'+(y+18)+'" class="muted" font-size="12">'+extraLabels.hourly+'</text>';
@@ -163,10 +188,10 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
       const timeClass=dateChanged?'hour-date-text':date>forecastDate?'hour-next':'muted';
       const startsTomorrow=dateChanged&&date===tomorrow?.date;
       const timeLabel=startsTomorrow?l.tomorrow:forecastTime(h.time,o.lang,dateChanged);
-      const badgeWidth=startsTomorrow&&o.lang==='en'?62:44;
+      const badgeWidth=startsTomorrow?(o.lang==='en'?62:30):44;
       const badge=dateChanged?'<rect class="hour-date" x="'+(30-badgeWidth/2)+'" y="-13" width="'+badgeWidth+'" height="18" rx="9"/>':'';
       const rainText=showRain?'<text x="30" y="61" text-anchor="middle" class="muted" font-size="10">'+percent(h.rain)+'</text>':'';
-      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+badge+
+      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(i%6?'<path class="hour-divider" d="M-7 -12V'+(showRain?65:51)+'"/>':'')+badge+
         '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(timeLabel)+'</text>'+
         '<g transform="translate(17 6) scale(.42)">'+weatherIcon(h.code,h.day)+'</g><text x="30" y="46" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
     }).join('');
@@ -216,7 +241,25 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
     const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime,astro.illumination);
     const annotation=eclipseAnnotation(astro.event,o.lang,286);
-    if(scene)return frame(o,header+scene+annotation+'<g transform="translate(0 260)">'+body+'</g>',title,height+260);
+    if(scene){
+      // City artwork is the actual current-weather banner, not a separate decorative panel.
+      const bannerHeader='<a href="https://github.com/JSeong2024/ONEUL-WEATHER"><text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted">ONEUL WEATHER</text></a>';
+      const place=o.showName===false?'':'<text class="banner-text" x="37" y="87" font-size="19" font-weight="800">'+escapeXml(short(o.name,24))+'</text>';
+      const readingY=o.showName===false?80:99;
+      const reading='<g transform="translate(37 '+readingY+') scale(1.12)">'+weatherIcon(w.code,w.day)+'</g><text x="120" y="'+(readingY+47)+'" class="banner-text" font-size="45" font-weight="800">'+temp(w.temperature,o.unit,true)+o.unit.toUpperCase()+'</text><text x="122" y="'+(readingY+69)+'" class="banner-text" font-size="15" font-weight="700">'+escapeXml(label(w.code))+'</text>'+
+        (enabled('details')?'<text x="122" y="'+(readingY+87)+'" class="banner-text" font-size="11" font-weight="600">'+l.feels+' '+temp(w.apparent,o.unit,true)+o.unit.toUpperCase()+' · '+l.humidity+' '+percent(w.humidity)+'</text>':'');
+      const air=Number.isFinite(w.air?.pm10)?Math.round(w.air.pm10):null;
+      const grade=air===null?'':({ko:['좋음','보통','나쁨','매우 나쁨'],en:['Good','Fair','Poor','Very poor'],ja:['良好','普通','悪い','非常に悪い']}[o.lang][air<=30?0:air<=80?1:air<=150?2:3]);
+      const cells=[[l.high,t(today?.high),'banner-high',76],[l.low,t(today?.low),'banner-low',76],[l.shortRain,percent(today?.rain),'banner-text',100],[extraLabels.pm10,air===null?'—':grade+' '+air+' µg/m³','banner-text',154]];
+      let left=37;
+      const summaryBar='<rect x="37" y="248" width="406" height="43" rx="8" fill="#fff" fill-opacity=".10" stroke="#fff" stroke-opacity=".22"/>'+cells.map(([name,value,cls,width],i)=>{
+        const x=left+width/2, divider=i?'<path d="M'+left+' 255V284" stroke="#fff" stroke-opacity=".22"/>':'';
+        left+=width;
+        return divider+'<text x="'+x+'" y="263" text-anchor="middle" class="'+cls+'" font-size="11" font-weight="700">'+escapeXml(name)+'</text><text x="'+x+'" y="280" text-anchor="middle" class="banner-text" font-size="'+(i===3?11:14)+'" font-weight="700">'+escapeXml(value)+'</text>';
+      }).join('');
+      const overlay='<defs><linearGradient id="city-banner-shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#07182e" stop-opacity=".38"/><stop offset=".45" stop-color="#07182e" stop-opacity=".10"/><stop offset="1" stop-color="#07182e" stop-opacity=".72"/></linearGradient><radialGradient id="city-reading-shade" cx=".2" cy=".34" r=".72"><stop stop-color="#07182e" stop-opacity=".74"/><stop offset="1" stop-color="#07182e" stop-opacity="0"/></radialGradient></defs><rect x="20" y="60" width="440" height="248" rx="6" fill="url(#city-banner-shade)"/><rect x="20" y="60" width="440" height="248" rx="6" fill="url(#city-reading-shade)"/>';
+      return frame(o,bannerHeader+scene+overlay+place+reading+summaryBar+eclipseAnnotation(astro.event,o.lang,310)+'<g transform="translate(0 '+(astro.event?190:168)+')">'+body.slice(currentBlock.length)+'</g>',title,height+(astro.event?190:168));
+    }
   }
   if(o.style==='pixel'){
     const astro=astronomy??getAstronomy(o,renderTime);

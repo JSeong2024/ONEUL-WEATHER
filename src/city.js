@@ -152,6 +152,7 @@ export function cityMoonPhase(phase) {
 function citySky(weather, kind, phase, assets, illumination) {
   if (weather.day !== false) {
     if (kind !== 0 && kind !== 1) return '';
+    if(assets['weather-sunny'])return '<g data-city-celestial="sun" transform="translate(92 53)" aria-hidden="true"><use href="#weather-art-sunny" transform="translate(-20 -20) scale(.625)"/></g>';
     return '<g data-city-celestial="sun" transform="translate(92 53)" aria-hidden="true"><defs><radialGradient id="city-sun-halo"><stop stop-color="#FFF1B6" stop-opacity=".7"/><stop offset="1" stop-color="#FFF1B6" stop-opacity="0"/></radialGradient><radialGradient id="city-sun-disc" cx=".42" cy=".38" r=".66"><stop stop-color="#FFFDF0"/><stop offset=".72" stop-color="#FFF3BC"/><stop offset="1" stop-color="#FFD986"/></radialGradient></defs><circle r="27" fill="url(#city-sun-halo)"/><circle r="12" fill="url(#city-sun-disc)"/></g>';
   }
   if (kind !== 0) return '';

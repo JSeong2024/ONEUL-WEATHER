@@ -39,10 +39,11 @@ const forecastTimeFormat = {
 const forecastDateFormat = new Intl.DateTimeFormat("en-US", {month:"short", day:"numeric", timeZone:"UTC"});
 const wetScenes = new Set(["rain", "showers", "snow", "sleet", "thunder"]);
 
-function forecastLabel(time, lang, dayChanged) {
+function forecastLabel(time, lang, dayChanged, startsTomorrow) {
   // Keep the forecast location's clock regardless of the browser's time zone.
   const date = new Date(time + "Z");
-  if (!dayChanged) return forecastTimeFormat[lang].format(date);
+  if(startsTomorrow)return pageTranslations.tomorrow[localeIndex[lang]];
+  if (!dayChanged) return lang==='ko'?date.getUTCHours()+'시':lang==='ja'?date.getUTCHours()+'時':forecastTimeFormat[lang].format(date);
   return lang === "en" ? forecastDateFormat.format(date) : `${date.getUTCMonth() + 1}/${date.getUTCDate()}`;
 }
 
@@ -83,19 +84,18 @@ function weatherScene(code, day) {
   return null;
 }
 
-const skyBodies = {
-  sunny:'<circle cx="20" cy="20" r="11" fill="#ffe682"/><circle cx="20" cy="20" r="15" fill="#ffe682" opacity=".24"/>',
-  night:'<path fill="#f9e7ad" d="M30 25A13 13 0 0 1 17 8a13 13 0 1 0 13 17Z"/>'
-};
-
+const cityArtwork = "https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/city/";
 function renderEffects(condition, motion) {
   const effects = [];
   const daytimeScene = sceneByDay(condition,true);
+  const night=nightScenes.has(condition);
   if (motion.includes("celestial") && ["sunny","partly","mostly"].includes(daytimeScene)) {
-    effects.push(`<div class="scene-celestial"><svg viewBox="0 0 40 40">${skyBodies[nightScenes.has(condition) ? "night" : "sunny"]}</svg></div>`);
+    const src=night?cityArtwork+"celestial/full.webp":"assets/weather/sunny.png";
+    effects.push(`<div class="scene-celestial"><img src="${src}" alt=""></div>`);
   }
   if (motion.includes("clouds") && ["partly","mostly","cloudy"].includes(daytimeScene)) {
-    effects.push(`<div class="scene-cloud"><svg viewBox="0 0 110 45" fill="#f6fbff"><path d="M15 35C-1 32 6 16 26 18c7-14 31-14 39 2 15-4 28 1 31 9 13 1 13 7 0 9-18 4-63 4-81-3Z"/></svg></div>`);
+    const period=night?"night":"day";
+    effects.push(`<div class="scene-cloud"><img src="${cityArtwork}effects/cloud-soft-${period}.webp" alt=""></div><div class="scene-cloud scene-cloud-wispy"><img src="${cityArtwork}effects/cloud-wispy-${period}.webp" alt=""></div>`);
   }
   if (motion.includes("precipitation") && ["rain","snow","showers","sleet","thunder"].includes(daytimeScene)) {
     const snow = daytimeScene === "snow" || daytimeScene === "sleet";
@@ -105,10 +105,10 @@ function renderEffects(condition, motion) {
       return snow ? `<circle cx="${x}" cy="${y}" r="${1 + i % 3 * .45}"/>` : `<path d="M${x} ${y}l-4 11"/>`;
     }).join("");
     effects.push(`<svg class="scene-precip ${snow ? "scene-snow" : "scene-rain"}" viewBox="0 0 480 450" aria-hidden="true">${Array.from({length:5}, (_, row) => `<g transform="translate(0 ${row * 90})">${particles}</g>`).join("")}</svg>`);
-    if (condition === "thunder") effects.push('<div class="scene-lightning"></div>');
+    if (condition === "thunder") effects.push(`<img class="scene-lightning" src="${cityArtwork}effects/lightning.webp" alt="">`);
   }
   if (motion.includes("atmosphere") && ["fog","dust"].includes(daytimeScene)) {
-    effects.push(`<div class="scene-atmosphere ${condition === "dust" ? "scene-dust" : ""}"></div>`);
+    effects.push(condition==="dust"?'<div class="scene-atmosphere scene-dust"></div>':`<img class="scene-atmosphere" src="${cityArtwork}effects/fog-ribbon.webp" alt="">`);
   }
   return effects.join("");
 }
@@ -168,7 +168,7 @@ export function renderWeatherPreview({weather, name, lang, style, settings}) {
     const futureDay = Boolean(forecastDate && date > forecastDate);
     return `
       <li class="${futureDay ? "hour-future" : ""}${dayChanged ? " hour-day-start" : ""}">
-        <time datetime="${xmlEscape(hour.time)}" title="${xmlEscape(hour.time.replace("T"," "))}">${forecastLabel(hour.time,lang,dayChanged)}</time>
+        <time datetime="${xmlEscape(hour.time)}" title="${xmlEscape(hour.time.replace("T"," "))}">${forecastLabel(hour.time,lang,dayChanged,dayChanged&&date===tomorrowForecast?.date)}</time>
         <span class="hour-icon" role="img" aria-label="${conditionLabel(hour.condition)}">${weatherIcon(hour.condition)}</span>
         <strong>${degrees(hour.temperature)}</strong>${showHourlyRain ? `<small aria-label="${label("rainShort")} ${rain(hour.rain)}">${rain(hour.rain)}</small>` : ""}
       </li>`;

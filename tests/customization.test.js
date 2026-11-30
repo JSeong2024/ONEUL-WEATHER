@@ -17,6 +17,7 @@ test('layout presets use the compact tomorrow summary and support extended forec
   assert.match(standard,/내일/);assert.doesNotMatch(standard,/12월 3일|>7시</);
   assert.match(extended,/내일/);assert.doesNotMatch(extended,/12월 3일/);assert.match(extended,/>23시</);
   assert.equal(height(render('layout=standard&style=pixel')),height(render('layout=standard&style=city')));
+  assert.equal(height(render('layout=standard&style=city')),580);
 });
 test('explicit sections and forecast lengths override presets',()=>{
   for(const days of [2,3,5,7]){
@@ -82,7 +83,7 @@ test('local rollover displays a purple tomorrow badge and purple later times in 
     ]);
     assert.equal((svg.match(/class="hour-date"/g)??[]).length,1);
     assert.match(svg,/\.hour-date\{fill:#7A59F1\}/);
-    assert.match(svg,/\.hour-next\{fill:#5A35BA\}/);
+    assert.match(svg,/\.hour-next\{fill:#7755F1\}/);
     assert.match(svg,/\.hour-next\{fill:#CCB9FF\}/);
     assert.match(svg,/>70%<\/text>/);
     assert.equal((svg.match(/>0%<\/text>/g)??[]).length,2);
@@ -105,4 +106,15 @@ test('image switch defaults on and has backward-compatible URL serialization',()
  assert.equal(widgetURL(base,{...point,images:true}).searchParams.has('images'),false);
  assert.equal(widgetURL(base,{...point,images:false}).searchParams.get('images'),'false');
  assert.equal(widgetURL(base,point).searchParams.has('images'),false);
+});
+
+test('City banner embeds original forecast PNGs and does not repeat the current weather below the scene',()=>{
+  const svg=render('style=city&animated=false&sections=details,daily,hourly,metrics&eclipse=off');
+  assert.match(svg,/data-style="city"/);
+  assert.match(svg,/id="weather-art-sunny" width="64" height="64" href="data:image\/png;base64,/);
+  assert.match(svg,/data-weather-art="sunny"/);
+  assert.match(svg,/id="city-banner-shade"/);
+  assert.equal((svg.match(/8\.0°C/g)??[]).length,2); // title and one visible reading
+  assert.doesNotMatch(svg,/오늘 최저 \/ 최고/);
+  assert.match(svg,/fill-opacity="\.10"/);
 });

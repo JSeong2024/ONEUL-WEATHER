@@ -47,7 +47,7 @@ test('legacy Pixel links render City and retain all weather metrics',async()=>{
   const classic=await handle(req('lat=0&lon=0&style=classic&lang=ko'),null,opts);
   assert.equal(pixel.status,200);assert.equal(classic.status,200);
   const p=await pixel.text(),c=await classic.text();
-  assert.match(p,/data-style="city"/);assert.match(p,/height="672"/);
+  assert.match(p,/data-style="city"/);assert.match(p,/height="580"/);
   assert.doesNotMatch(c,/data-style="pixel"/);
   assert.match(c,/height="412"/);
   for(const term of ['8.0°C','습도','미세먼지','시간별 예보','기상 데이터 시각']){assert.ok(p.includes(term));assert.ok(c.includes(term));}

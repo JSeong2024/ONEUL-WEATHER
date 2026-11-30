@@ -3,7 +3,7 @@ import {widgetURL} from "./location.js";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
 import {pageTranslations} from "./translations.js?v=5";
 import {previewWeather} from "./preview.js?v=15";
-import {renderWeatherPreview} from "./weather-preview.js?v=1";
+import {renderWeatherPreview} from "./weather-preview.js?v=2";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -146,7 +146,7 @@ function getWidget(settings, lang, name) {
     lat, lon, region, name, lang,
     style:widgetStyle,
     showName:settings.name, images:settings.images, animated:settings.animated,
-    days:settings.days, hours:settings.hours === "compact" ? 6 : settings.hours,
+    days:settings.days, hours:settings.hours === "compact" ? (widgetStyle==="city"&&settings.images?5:4) : settings.hours,
     sections:sections.join(",") || "none", motion:settings.motion.join(",") || "none"
   };
   const url = widgetURL(publicEndpoint, values, {regionCodes: true});
@@ -158,9 +158,33 @@ function updatePreviewStatus(message = previewMessage) {
   previewStatus.textContent = message ? t(message) : "";
 }
 
+// After the upgraded Worker is deployed, display its exact embed image.
+// Before deployment (or on an outage), retain live-data HTML preview.
+async function deployedPreview(widget,reload){
+  try{
+    const response=await fetch(new URL('/health',publicEndpoint),{cache:'no-store',signal:AbortSignal.timeout(3500)});
+    if(!response.ok||!(await response.json()).cityLayout)return null;
+    const img=new Image();
+    img.className='deployed-weather';
+    img.alt=widget.values.name;
+    // A new element revalidates the stable embed URL according to its cache headers.
+    img.src=widget.source;
+    await img.decode();
+    return img;
+  }catch{return null;}
+}
 async function showPreview(widget, revision, reload) {
   try {
     const {values, settings} = widget;
+    const deployed=await deployedPreview(widget,reload);
+    if(revision!==previewRevision)return;
+    if(deployed){
+      preview.lang=values.lang;
+      preview.replaceChildren(deployed);
+      preview.hidden=false;
+      updatePreviewStatus("");
+      return;
+    }
     const weather = await previewWeather(values, {refresh: reload});
     if (revision !== previewRevision) return;
     preview.lang = values.lang;
