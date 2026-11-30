@@ -1,0 +1,111 @@
+// Search is explicitly user initiated. No geolocation, persistent history or weather calls.
+import {countryCodes, searchPlaces} from './location.js?v=7';
+import {loadKoreanRegions, searchKoreanRegions} from './regions.js';
+
+function merge(local,global,limit=10){
+ const seen=new Set(),out=[];
+ // Reserve space for overseas matches even when a Korean district has many subareas.
+ const ordered=global.length?[...local.slice(0,6),...global,...local.slice(6)]:local;
+ for(const p of ordered){
+  const key=[p.countryCode,p.name,p.lat,p.lon].join('|');
+  if(seen.has(key))continue;seen.add(key);out.push(p);
+  if(out.length===limit)break;
+ }
+ return out;
+}
+export async function findPlaces(query,country,lang,{load=loadKoreanRegions,remote=searchPlaces,signal,onPartial}={}){
+ const q=String(query).trim().normalize('NFC');
+ if([...q].length<2||[...q].length>100)return {places:[],partial:false};
+ if(country&&!countryCodes.includes(country))throw Error('Invalid country');
+ let local=[],global=[],failed=0;
+ const tasks=[];
+ // The catalog is only useful for Korean names; KR filter still permits Latin searches via the provider.
+ if((!country||country==='KR')&&/[\uac00-\ud7a3]/u.test(q)){
+  tasks.push(Promise.resolve().then(()=>load()).then(rows=>{
+   signal?.throwIfAborted();local=searchKoreanRegions(rows,q);
+   if(local.length)onPartial?.(merge(local,global));
+  }).catch(error=>{if(signal?.aborted)throw error;failed++;}));
+ }
+ tasks.push(Promise.resolve().then(()=>remote(q,country,lang,undefined,signal)).then(items=>{
+  signal?.throwIfAborted();global=items.filter(p=>!country||p.countryCode===country);
+ }).catch(error=>{if(signal?.aborted)throw error;failed++;}));
+ await Promise.all(tasks);signal?.throwIfAborted();
+ if(failed===tasks.length)throw Error('Location search unavailable');
+ const places=merge(local,global);
+ if(failed&&!places.length)throw Error('Location search incomplete');
+ return {places,partial:failed>0};
+}
+
+export function mountPlaceSearch({t,selectedName,onChoose}){
+ const root=document.getElementById('place-search'),input=document.getElementById('location-search'),filter=document.getElementById('country-filter'),list=document.getElementById('location-results'),status=document.getElementById('location-status');
+ const cache=new Map();
+ let language='',message='',items=[],active=-1,timer,controller,revision=0,editing=false,composing=false;
+ function tell(key=''){message=key;status.textContent=key?t(key):'';}
+ function cancel(){clearTimeout(timer);controller?.abort();controller=undefined;++revision;}
+ function highlight(i){
+  active=i;for(const [n,el] of [...list.children].entries())el.setAttribute('aria-selected',String(n===i));
+  if(i>=0){input.setAttribute('aria-activedescendant','place-result-'+i);list.children[i]?.scrollIntoView({block:'nearest'});}
+  else input.removeAttribute('aria-activedescendant');
+ }
+ function render(places){
+  items=places;list.replaceChildren();active=-1;input.removeAttribute('aria-activedescendant');
+  for(const [i,p] of places.entries()){
+   const option=document.createElement('div');option.id='place-result-'+i;option.setAttribute('role','option');option.setAttribute('aria-selected','false');
+   const name=document.createElement('strong'),context=document.createElement('span');
+   name.textContent=p.name;context.textContent=p.context||p.countryCode;
+   option.append(name,context);option.addEventListener('pointerdown',e=>e.preventDefault());
+   option.addEventListener('click',()=>pick(i));list.append(option);
+  }
+  list.hidden=!places.length;input.setAttribute('aria-expanded',String(places.length>0));
+ }
+ function close(){cancel();editing=false;render([]);tell();input.value=selectedName();}
+ function pick(i){const p=items[i];if(!p)return;close();onChoose(p);input.value=selectedName();}
+ async function run(id,query,country,lang){
+  if(id!==revision||!editing)return;
+  const key=JSON.stringify([query,country,lang]),hit=cache.get(key);
+  if(hit&&Date.now()-hit.time<300000){render(hit.places);tell(hit.places.length?'':'searchEmpty');return;}
+  controller=new AbortController();const signal=controller.signal;
+  try{
+   const result=await findPlaces(query,country,lang,{signal,onPartial(places){if(id===revision&&!signal.aborted)render(places);}});
+   if(id!==revision||signal.aborted)return;
+   if(!result.partial){cache.set(key,{places:result.places,time:Date.now()});while(cache.size>30)cache.delete(cache.keys().next().value);}
+   render(result.places);tell(result.partial?'searchPartial':result.places.length?'':'searchEmpty');
+  }catch{if(id===revision&&!signal.aborted){render([]);tell('searchFailed');}}
+ }
+ function schedule(immediate=false){
+  cancel();render([]);tell();
+  if(composing||!editing)return;
+  const query=input.value.trim().normalize('NFC');
+  if([...query].length<2)return;
+  tell('searchLoading');const id=revision,country=filter.value,lang=language;
+  timer=setTimeout(()=>run(id,query,country,lang),immediate?0:400);
+ }
+ input.addEventListener('focus',()=>{if(!editing)input.select();});
+ input.addEventListener('input',()=>{editing=true;if(!composing)schedule();});
+ input.addEventListener('compositionstart',()=>{composing=true;cancel();render([]);tell();});
+ input.addEventListener('compositionend',()=>{composing=false;editing=true;schedule();});
+ input.addEventListener('keydown',e=>{
+  if(e.isComposing||composing)return;
+  if(e.key==='Escape'){e.preventDefault();close();}
+  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+   if(!items.length)return;e.preventDefault();const step=e.key==='ArrowDown'?1:-1;
+   highlight(active<0?(step>0?0:items.length-1):(active+step+items.length)%items.length);
+  }else if(e.key==='Enter'){e.preventDefault();if(items.length)pick(active<0?0:active);else if(editing)schedule(true);}
+ });
+ filter.addEventListener('change',()=>{if(editing)schedule();else input.focus();});
+ root.addEventListener('focusout',e=>{if(!root.contains(e.relatedTarget))close();});
+ document.addEventListener('pointerdown',e=>{if(!root.contains(e.target)&&editing)close();});
+ function translate(){
+  const next=document.documentElement.lang||'ko';
+  if(next!==language){
+   const selected=filter.value;language=next;
+   let names;try{names=new Intl.DisplayNames([language],{type:'region'});}catch{}
+   const labels=countryCodes.map(code=>[code,names?.of(code)||code]).sort((a,b)=>a[1].localeCompare(b[1],language));
+   filter.replaceChildren(new Option(t('allCountries'),''),...labels.map(([code,label])=>new Option(label,code)));
+   filter.value=selected;input.placeholder=t('placeSearch');
+   if(editing)schedule();else input.value=selectedName();
+  }
+  if(message)tell(message);
+ }
+ return {translate,sync:close};
+}

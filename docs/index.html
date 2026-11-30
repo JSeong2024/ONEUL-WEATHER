@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://oneul-weather.oneul.workers.dev https://unpkg.com https://tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://raw.githubusercontent.com https://oneul-weather.oneul.workers.dev; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://oneul-weather.oneul.workers.dev https://unpkg.com https://tile.openstreetmap.org; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://air-quality-api.open-meteo.com https://raw.githubusercontent.com https://oneul-weather.oneul.workers.dev; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f7f9fc">
   <title>위젯 만들기 | ONEUL WEATHER</title>
   <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
-  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="style.css?v=17">
   <link rel="stylesheet" href="weather-preview.css?v=7">
   <script defer src="https://unpkg.com/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
-  <script type="module" src="builder.js?v=24"></script>
+  <script type="module" src="builder.js?v=25"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -92,7 +92,16 @@
           <div class="field">
             <span id="region-label" class="field-label"><svg aria-hidden="true"><use href="#i-location"/></svg><span data-i18n="location">지역</span></span>
             <div class="location-controls" role="group" aria-labelledby="region-label">
-              <div class="location-tools"><span id="selected-place" aria-live="polite">서울시 서초구</span></div>
+              <div class="place-search" id="place-search">
+                <div class="place-search-input">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
+                  <input id="location-search" type="search" role="combobox" aria-autocomplete="list" aria-controls="location-results" aria-expanded="false" data-i18n-label="placeSearch" aria-label="지역명 검색" autocomplete="off" spellcheck="false" maxlength="100" value="서울시 서초구">
+                </div>
+                <select id="country-filter" data-i18n-label="countryFilter" aria-label="국가 필터"><option value="" data-i18n="allCountries">모든 국가</option></select>
+                <div id="location-results" role="listbox" data-i18n-label="placeSearch" aria-label="지역 검색 결과" hidden></div>
+                <p id="location-status" role="status" aria-live="polite"></p>
+                <span id="selected-place" class="place-announcement" aria-live="polite">서울시 서초구</span>
+              </div>
               <details id="regional-options" class="location-disclosure">
                 <summary data-i18n="findByRegion">국내 행정구역으로 찾기</summary>
                 <div class="location-fields">

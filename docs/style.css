@@ -192,8 +192,24 @@ html:not([lang="ko"]) .field { grid-template-columns: minmax(116px, .52fr) 1fr; 
   color: var(--ink); border: 1px solid #c8d6eb; background: #f2f6fc;
   border-radius: 7px; font-size: 13px; font-weight: 700; padding: 6px 9px;
 }
-.location-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 8px; margin-bottom: 8px; }
-#selected-place { font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.place-search{position:relative;display:grid;gap:6px;min-width:0;margin-bottom:8px}
+.place-search-input{display:flex;align-items:center;gap:8px;min-width:0;height:42px;padding:0 10px;border:1px solid #cdd8e9;border-radius:8px;background:#fbfcfe}
+.place-search-input:focus-within{border-color:#1971ff;box-shadow:0 0 0 1px #1971ff}
+.place-search-input svg{width:18px;height:18px;flex:none;color:var(--muted)}
+.place-search-input input{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:14px;outline:none}
+.place-search-input input:focus-visible{outline:none}
+#country-filter{height:34px;font-size:12px}
+#location-results{position:absolute;z-index:10;top:calc(100% - 4px);left:0;right:0;max-height:260px;overflow:auto;background:#fff;border:1px solid #cdd8e9;border-radius:8px;box-shadow:0 6px 18px #18345518}
+#location-results[hidden]{display:none}
+#location-results [role=option]{display:grid;gap:3px;padding:10px 12px;cursor:pointer;overflow-wrap:anywhere}
+#location-results [role=option]+[role=option]{border-top:1px solid #edf1f6}
+#location-results [role=option]:hover,#location-results [aria-selected=true]{background:#edf5ff}
+#location-results strong{font-size:13px;color:var(--ink)}
+#location-results span,#location-status{font-size:11px;color:var(--muted)}
+#location-status{margin:0;overflow-wrap:anywhere}
+#location-status:empty{display:none}
+.place-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
 .location-controls button:hover { background: #e5efff; }
 .forecast-controls { display: grid; gap: 3px; margin-block: 5px; }
 .forecast-controls label { justify-content: space-between; flex-wrap: wrap; }

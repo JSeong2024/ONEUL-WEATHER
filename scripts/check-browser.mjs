@@ -34,6 +34,12 @@ await page.route('https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/mai
  try{await route.fulfill({body:await readFile(resolve('assets',path)),contentType:types[extname(path)]??'application/octet-stream',headers:{'access-control-allow-origin':'*'}});}
  catch{await route.fulfill({status:404,headers:{'access-control-allow-origin':'*'}});}
 });
+let searchCalls=0;
+await page.route('https://geocoding-api.open-meteo.com/**',async route=>{
+ searchCalls++;const url=new URL(route.request().url()),q=url.searchParams.get('name'),country=url.searchParams.get('countryCode');
+ const places=q==='Cherrapunji'?[{name:'Cherrapunji',country_code:'IN',country:'India',admin1:'Meghalaya',latitude:25.3,longitude:91.7}]:q==='London'?[{name:'London',country_code:'GB',country:'United Kingdom',latitude:51.507,longitude:-0.128},{name:'London',country_code:'CA',country:'Canada',latitude:42.983,longitude:-81.233}]:[];
+ await route.fulfill({json:{results:places.filter(p=>!country||p.country_code===country)},headers:{'access-control-allow-origin':'*'}});
+});
 // No external network is needed; astronomy's built-in offline fallback is used.
 await page.route('https://unpkg.com/**',route=>route.abort());
 const widget=page.locator('#widget-preview svg.deployed-weather');
@@ -44,6 +50,23 @@ try{
  await page.goto(origin+'/?ui=ko');
  await visible();
  assert.equal(await page.locator('[data-copy-format]').allTextContents().then(a=>a.every(s=>s.trim()==='복사')),true);
+ const search=page.locator('#location-search'),country=page.locator('#country-filter');
+ const startRequests=requests;
+ await country.selectOption('IN');await search.fill('체라푼지');
+ await page.locator('#location-results [role="option"]').first().waitFor({state:'visible'});
+ assert.equal(requests,startRequests,'Search must not request weather before selection');
+ await search.press('ArrowDown');await search.press('Enter');await visible();
+ assert.equal(await search.inputValue(),'Cherrapunji');assert.ok(requests>startRequests);
+ await country.selectOption('KR');await search.fill('서원구');
+ await page.locator('#location-results [role="option"]').first().waitFor({state:'visible'});
+ await search.press('ArrowDown');await search.press('Enter');await visible();
+ assert.match(await page.locator('#embed-markdown').inputValue(),/region=4311200000/);
+ await country.selectOption('CA');await search.fill('London');
+ await page.locator('#location-results [role="option"]').first().waitFor({state:'visible'});
+ assert.equal(await page.locator('#location-results [role="option"]').count(),1);
+ assert.match(await page.locator('#location-results').innerText(),/Canada/);
+ await search.press('Escape');assert.match(await search.inputValue(),/서원구/);
+ await country.selectOption('');assert.ok(searchCalls>0);
  const original=await widget.getAttribute('viewBox');
  await tab('info');
  await page.locator('#show-metrics').uncheck();

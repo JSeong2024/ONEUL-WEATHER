@@ -1,4 +1,5 @@
-import {coordinates, coordinateLabel} from "./location.js";
+import {coordinates, coordinateLabel} from "./location.js?v=7";
+import {mountPlaceSearch} from "./place-search.js?v=1";
 import {loadKoreanRegions, regionName, nearestKoreanRegion} from "./regions.js";
 
 export const defaultPlace = {
@@ -67,6 +68,11 @@ export function mountLocationPicker({t, onSelect}) {
   let regionMessage = "";
   let mapMessage = "";
   let coordinateMessage = "";
+  const search=mountPlaceSearch({t,selectedName:()=>placeName(place,document.documentElement.lang),onChoose(result){
+    const {region,...point}=result;
+    choose(region?{...point,region:region.code}:point,region);
+    if(rows&&admin.open)syncRegions();
+  }});
 
   function translate() {
     if (rows) {
@@ -78,6 +84,7 @@ export function mountLocationPicker({t, onSelect}) {
     select("map-status").textContent = mapMessage ? t(mapMessage) : "";
     coordinateStatus.textContent = coordinateMessage ? t(coordinateMessage) : "";
     mapButton.textContent = t(mapPanel.hidden ? "openMap" : "closeMap");
+    search.translate();
   }
 
   function choose(nextPlace, region, center = true) {
@@ -91,6 +98,7 @@ export function mountLocationPicker({t, onSelect}) {
       marker.setLatLng(mapPoint(place));
       if (center) map.setView(marker.getLatLng(), Math.max(9, map.getZoom()));
     }
+    search.sync();
     onSelect(place);
   }
 
@@ -101,7 +109,7 @@ export function mountLocationPicker({t, onSelect}) {
     loadKoreanRegions().then(catalog => {
       if (chosen !== place) return;
       const near = nearestKoreanRegion(catalog, point);
-      if (near) onSelect({...point, name: regionName(near)});
+      if (near) {place={...point,name:regionName(near)};search.sync();onSelect(place);}
     }).catch(() => {});
   }
 

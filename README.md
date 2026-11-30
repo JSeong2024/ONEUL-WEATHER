@@ -68,7 +68,7 @@ To use the default example for Seocho-gu, Seoul, copy one of the snippets below.
   </tbody>
 </table>
 
-The page language and widget language can be changed independently. Use a Korean administrative area, a map point, or manually entered coordinates to select a location. The preview shows real weather for the selected location; style illustrations do not request weather data.
+The page language and widget language can be changed independently. Search for places worldwide using the optional country filter, or select a Korean administrative area, a map point, or manually enter coordinates. The preview shows real weather for the selected location; style illustrations do not request weather data.
 
 ### Forecast customization
 

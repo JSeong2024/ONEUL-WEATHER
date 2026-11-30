@@ -37,7 +37,7 @@ const aliases={
   JP:{東京:['東京都','Tokyo'],大阪:['大阪市','Osaka'],京都:['京都市','Kyoto'],札幌:['札幌市','Sapporo'],福岡:['福岡市','Fukuoka'],名古屋:['名古屋市','Nagoya'],横浜:['横浜市','Yokohama'],도쿄:['Tokyo'],오사카:['Osaka'],교토:['Kyoto'],후쿠오카:['Fukuoka']},
   CN:{北京:['北京市','Beijing'],上海:['上海市','Shanghai'],广州:['广州市','Guangzhou'],深圳:['深圳市','Shenzhen'],베이징:['Beijing'],상하이:['Shanghai']},
   US:{뉴욕:['New York'],시카고:['Chicago'],보스턴:['Boston']},
-  GB:{런던:['London']},FR:{파리:['Paris']}
+  GB:{런던:['London']},FR:{파리:['Paris']},IN:{체라푼지:['Cherrapunji','Sohra'],체라푼지이:['Cherrapunji']}
 };
 export function searchCandidates(query,country,lang){
   const q=String(query).trim().normalize('NFC');

@@ -48,7 +48,8 @@ test('configurator uses explicit weather-region selection without device geoloca
   assert.doesNotMatch(html,/id="locate"|Use current location/);
   assert.doesNotMatch(app,/navigator\s*\.\s*geolocation|getCurrentPosition\s*\(|watchPosition\s*\(|map\.locate\s*\(|selectionRevision/);
   assert.doesNotMatch(i18n,/\["(?:Use current location|Requesting device location…|Device location|Location permission denied\. Search or enter coordinates\.)",/);
-  assert.doesNotMatch(html,/id="location-search"/);
+  assert.match(html,/id="location-search" type="search" role="combobox"/);
+  assert.match(html,/id="country-filter"/);assert.match(html,/connect-src[^"]*https:\/\/geocoding-api\.open-meteo\.com/);
   assert.match(html,/id="regional-options"/);assert.match(html,/id="open-map"/);
   assert.match(html,/id="lat"/);assert.match(html,/id="lon"/);
   assert.match(app,/map\.on\("click"/);assert.match(app,/loadKoreanRegions\(/);
