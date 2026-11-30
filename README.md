@@ -14,7 +14,11 @@
   <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/docs/README.ko.md"><img src="https://img.shields.io/badge/한국어-8B5CF6?style=flat" alt="한국어"></a>
 </p>
 
-<p align="center"><a href="https://github.com/JSeong2024/ONEUL-WEATHER"><img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city" width="480" alt="Live City weather widget for Seocho-gu, Seoul"></a></p>
+<p align="center">
+  <a href="https://jseong2024.github.io/ONEUL-WEATHER/">
+    <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city" width="480" alt="Live City weather widget for Seocho-gu, Seoul">
+  </a>
+</p>
 
 ## Quick start
 
