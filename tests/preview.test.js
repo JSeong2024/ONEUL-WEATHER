@@ -71,9 +71,10 @@ test('City preview fetches only the matching background and reuses it',async()=>
 
 test('City renders the weather card when its artwork is unavailable',async()=>{
  const artworkFetcher=async()=>new Response(null,{status:404});
- const fetcher=async()=>new Response(null,{status:503});
+ const fixture={timezone:'UTC',current:{time:'2026-11-29T01:00',temperature_2m:8,weather_code:0,is_day:0},daily:{time:['2026-11-29','2026-11-30']}};
+ const fetcher=async()=>Response.json(fixture);
  const {svg}=await localPreview({lat:48,lon:48,style:'city'},{fetcher,artworkFetcher});
- assert.match(svg,/18\.0°C/);
+ assert.match(svg,/8\.0°C/);
  assert.doesNotMatch(svg,/data-style="city"|<image/);
 });
 
