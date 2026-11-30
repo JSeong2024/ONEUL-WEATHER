@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#f7f9fc">
   <title>위젯 만들기 | ONEUL WEATHER</title>
   <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
   <link rel="stylesheet" href="weather-preview.css?v=5">
   <script defer src="https://unpkg.com/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
-  <script type="module" src="builder.js?v=15"></script>
+  <script type="module" src="builder.js?v=16"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -166,6 +166,12 @@
           </fieldset>
           <details class="advanced-settings">
             <summary data-i18n="advancedStyle">고급 스타일</summary>
+            <fieldset id="banner-outside" class="banner-outside"><legend data-i18n="bannerOutside">배너 밖에 표시</legend>
+              <label><input type="checkbox" value="name"><span data-i18n="showName">지역명</span></label>
+              <label><input type="checkbox" value="weather"><span data-i18n="weatherData">날씨 정보</span></label>
+              <label><input type="checkbox" value="metrics"><span data-i18n="metrics">부가 날씨 정보</span></label>
+              <p class="muted" data-i18n="bannerOutsideHelp">City 스타일에서 선택한 정보를 배너 밖으로 이동합니다.</p>
+            </fieldset>
             <div class="forecast-controls">
               <label><span data-i18n="dailyStyle">일별 예보 스타일</span><select id="daily-style"><option value="summary" data-i18n="tomorrowOnly">내일</option><option value="cards" data-i18n="cardsStyle">카드형</option><option value="horizon" data-i18n="horizonStyle">심플형</option><option value="range" data-i18n="rangeStyle">기온 범위형</option><option value="flow" data-i18n="flowStyle">기온 추세형</option></select></label>
               <label><span data-i18n="dailyMode">날씨 표시 방식</span><select id="daily-mode"><option value="daily" data-i18n="representative">대표 날씨</option><option value="split" data-i18n="splitDay">오전·오후</option><option value="am" data-i18n="amOnly">오전만</option><option value="pm" data-i18n="pmOnly">오후만</option></select></label>

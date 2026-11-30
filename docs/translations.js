@@ -2,6 +2,8 @@
 
 // Each row contains Korean, English, and Japanese page copy, in that order.
 export const pageTranslations = {
+  bannerOutside:["배너 밖에 표시","Show outside banner","バナーの外に表示"],
+  bannerOutsideHelp:["City 스타일에서 선택한 정보를 배너 밖으로 이동합니다.","Move selected information outside the City banner.","City スタイルで選択した情報をバナーの外に移動します。"],
   threeDays: ["3일","3 days","3日"],
   fourDays: ["4일","4 days","4日"],
   fiveDays: ["5일","5 days","5日"],

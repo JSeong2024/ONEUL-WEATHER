@@ -1,8 +1,8 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
-import {widgetURL} from "./location.js";
+import {widgetURL} from "./location.js?v=6";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
-import {pageTranslations} from "./translations.js?v=7";
-import {localPreview} from "./preview.js?v=20";
+import {pageTranslations} from "./translations.js?v=8";
+import {localPreview} from "./preview.js?v=21";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -119,6 +119,8 @@ const displayControls = {
   images: select("#images"),
   animated: select("#animated"), dailyStyle:select("#daily-style"), dailyMode:select("#daily-mode"), hourStyle:select("#hour-style"), rainDisplay:select("#rain-display")
 };
+const bannerControls=select("#banner-outside");
+const bannerInputs=[...bannerControls.querySelectorAll("input")];
 const motionControls = select("#motion-controls");
 const motionInputs = [...motionControls.querySelectorAll("input")];
 let widgetStyle = "city";
@@ -128,12 +130,16 @@ function displaySettings() {
   animated.disabled = !images.checked;
   motionControls.disabled = !images.checked || !animated.checked;
   for (const button of styleButtons) button.disabled = !images.checked;
+  bannerControls.disabled=widgetStyle!=='city'||!images.checked;
+  bannerInputs.find(input=>input.value==='name').disabled=!name.checked;
+  bannerInputs.find(input=>input.value==='metrics').disabled=!metrics.checked;
+  const bannerOutside=bannerControls.disabled?[]:bannerInputs.filter(input=>input.checked&&!input.disabled).map(input=>input.value);
   const {dailyStyle,dailyMode,hourStyle,rainDisplay}=displayControls;
   if(Number(days.value)>2&&dailyStyle.value==='summary')dailyStyle.value='cards';
   dailyStyle.disabled=Number(days.value)===0;dailyMode.disabled=dailyStyle.disabled||dailyStyle.value==='summary';hourStyle.disabled=Number(hours.value)===0;
   select('#forecast-style-help').textContent=t(dailyStyle.value+'Help');
   return {
-    dailyStyle:dailyStyle.value,dailyMode:dailyMode.value,hourStyle:hourStyle.value,rainDisplay:rainDisplay.value,
+    bannerOutside,dailyStyle:dailyStyle.value,dailyMode:dailyMode.value,hourStyle:hourStyle.value,rainDisplay:rainDisplay.value,
     name:name.checked, days:Number(days.value), hours:hours.value === "compact" ? "compact" : Number(hours.value),
     details:details.checked, metrics:metrics.checked, images:images.checked, animated:animated.checked,
     motion:motionInputs.filter(input => input.checked).map(input => input.value)
@@ -153,6 +159,7 @@ function getWidget(settings, lang, name) {
     showName:settings.name, images:settings.images, animated:settings.animated,
     days:settings.days, hours:settings.hours === "compact" ? (widgetStyle==="city"&&settings.images?5:4) : settings.hours,
     ...(settings.dailyStyle!=="summary"?{dailyStyle:settings.dailyStyle,dailyMode:settings.dailyMode}:{}),...(settings.hourStyle!=="default"?{hourStyle:settings.hourStyle}:{}),...(settings.rainDisplay!=="auto"?{rainDisplay:settings.rainDisplay}:{}),
+    ...(settings.bannerOutside.length?{bannerOutside:settings.bannerOutside.join(",")}:{}),
     sections:sections.join(",") || "none", motion:settings.motion.join(",") || "none"
   };
   const url = widgetURL(publicEndpoint, values, {regionCodes: true});
@@ -226,7 +233,7 @@ for (const button of styleButtons) {
     updateSettings();
   });
 }
-for (const input of [languageControl, ...Object.values(displayControls), ...motionInputs]) {
+for (const input of [languageControl, ...Object.values(displayControls), ...motionInputs, ...bannerInputs]) {
   input.addEventListener("change", () => {
     feedback.textContent = "";
     updateSettings();

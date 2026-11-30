@@ -178,3 +178,25 @@ test('advanced provider requests five dates and derives distinct AM and PM weath
  });
  assert.equal(weather.days.length,5);assert.deepEqual(weather.days[0].am,{code:0,rain:0});assert.deepEqual(weather.days[0].pm,{code:61,rain:60});assert.equal(weather.hours.length,24);
 });
+
+test('City banner placement is independent and supplemental visibility controls both summary and tiles',()=>{
+  const groups=['name','weather','metrics'];
+  for(let mask=0;mask<8;mask++){
+    const outside=groups.filter((_,i)=>mask&(1<<i));
+    const svg=render('style=city&bannerOutside='+(outside.join(',')||'none'));
+    for(const group of groups){
+      assert.equal((svg.match(new RegExp('data-banner-group="'+group+'"','g'))??[]).length,1);
+      assert.ok(svg.includes('data-banner-group="'+group+'" data-placement="'+(outside.includes(group)?'outside':'inside')+'"'));
+    }
+    assert.equal((svg.match(/8\.0°/g)??[]).length,2);
+  }
+  for(const outside of ['none','metrics','name,weather,metrics']){
+    const svg=render('style=city&sections=details,daily,hourly&bannerOutside='+outside);
+    assert.doesNotMatch(svg,/data-banner-group="metrics"|data-metric=|미세먼지/);
+    assert.match(svg,/data-banner-group="weather"/);
+  }
+  const hidden=render('style=city&showName=false&bannerOutside=name');
+  assert.doesNotMatch(hidden,/data-banner-group="name"/);
+  assert.throws(()=>options('bannerOutside=invalid'));
+  assert.equal(widgetURL('https://example.workers.dev',{lat:0,lon:0,bannerOutside:'name,weather'}).searchParams.get('bannerOutside'),'name,weather');
+});
