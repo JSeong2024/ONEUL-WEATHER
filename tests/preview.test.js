@@ -28,7 +28,7 @@ test('browser renderer responds to layout, palette and forecast settings',()=>{
  const render=query=>engine.renderWeather(engine.parseOptions(new URLSearchParams('lat=0&lon=0&name=서울&lang=ko&'+query)),w);
  const compact=render('layout=compact&theme=custom&bg=%23112233&fg=%23FFFFFF&accent=%23ABCDEF');
  assert.match(compact,/height="178"/);assert.match(compact,/#112233/);assert.match(compact,/서울/);assert.doesNotMatch(compact,/시간별 예보/);
- const extended=render('layout=extended');assert.match(extended,/height="670"/);assert.match(extended,/시간별 예보/);
+ const extended=render('layout=extended');assert.match(extended,/height="648"/);assert.match(extended,/시간별 예보/);
 });
 test('standalone preview labels sample fallback and caches real weather for design changes',async()=>{
  const fixture={timezone:'UTC',current:{time:'2026-11-29T01:00',temperature_2m:8,weather_code:0,is_day:1},daily:{time:['2026-11-29','2026-11-30','2026-12-01']}};

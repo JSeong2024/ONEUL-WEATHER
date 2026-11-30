@@ -10,12 +10,12 @@ const times=Array.from({length:24},(_,i)=>dates[0]+'T'+String(i).padStart(2,'0')
 const w={temperature:8,apparent:6,humidity:45,day:true,code:0,time:times[0],timezone:'Asia/Seoul',utcOffsetSeconds:32400,days:dates.map(date=>({date,code:0,high:12,low:1,rain:0})),hours:times.map(time=>({time,temperature:8,code:0,rain:0,day:true})),wind:2,direction:45,uv:1,air:{pm10:10,pm25:5}};
 const render=q=>renderWeather(options(q),w,new Date('2026-12-01T00:00:00Z'));
 const height=svg=>Number(svg.match(/<svg[^>]* height="(\d+)"/)[1]);
-test('layout presets preserve standard sizing and support extended forecasts',()=>{
+test('layout presets use the compact tomorrow summary and support extended forecasts',()=>{
   const compact=render('layout=compact&style=classic'),standard=render('layout=standard&style=classic'),extended=render('layout=extended&style=classic');
-  assert.equal(height(standard),448);assert.equal(height(compact),178);assert.equal(height(extended),670);
+  assert.equal(height(standard),412);assert.equal(height(compact),178);assert.equal(height(extended),634);
   assert.doesNotMatch(compact,/시간별 예보|미세먼지|내일/);
-  assert.match(standard,/내일/);assert.doesNotMatch(standard,/12월 3일|>06:00</);
-  assert.match(extended,/내일/);assert.doesNotMatch(extended,/12월 3일/);assert.match(extended,/>23:00</);
+  assert.match(standard,/내일/);assert.doesNotMatch(standard,/12월 3일|>7시</);
+  assert.match(extended,/내일/);assert.doesNotMatch(extended,/12월 3일/);assert.match(extended,/>23시</);
   assert.equal(height(render('layout=standard&style=pixel')),height(render('layout=standard&style=city')));
 });
 test('explicit sections and forecast lengths override presets',()=>{
@@ -24,8 +24,8 @@ test('explicit sections and forecast lengths override presets',()=>{
     assert.match(render('layout=compact&days='+days),/내일/);
   }
   const svg=render('layout=extended&days=5&hours=12&sections=daily,hourly');
-  assert.match(svg,/내일/);assert.doesNotMatch(svg,/12월 3일|체감온도|미세먼지|>12:00</);
-  assert.match(svg,/>11:00</);assert.match(svg,/Open-Meteo/);
+  assert.match(svg,/내일/);assert.doesNotMatch(svg,/12월 3일|체감온도|미세먼지|>13시</);
+  assert.match(svg,/>12시</);assert.match(svg,/Open-Meteo/);
   assert.equal(height(render('sections=none&style=classic')),178);
   assert.doesNotMatch(render('days=0&hours=0'),/내일|시간별 예보/);
 });
@@ -45,15 +45,31 @@ test('provider requests two days and supports 24 hours across midnight',async()=
   const result=await getWeather(options('layout=extended'),fetcher);
   assert.equal(result.days.length,2);assert.equal(result.hours.length,24);assert.equal(result.hours[23].time,dates[1]+'T23:00');assert.equal(validWeather(result),true);assert.equal(validWeather(w),true);
 });
-test('daily panel shows a weather icon only for tomorrow',()=>{
-  const weather={...w,days:[{...w.days[0],code:3},{...w.days[1],code:61}]};
-  const svg=renderWeather(options('style=classic&sections=daily'),weather);
-  assert.match(svg,/오늘 예상 최고·최저<\/text><text/);
+test('today is in the current summary and tomorrow follows the hourly forecast',()=>{
+  const weather={...w,days:[{...w.days[0],code:3},{...w.days[1],code:61,rain:60}]};
+  const svg=renderWeather(options('style=classic&sections=details,daily,hourly,metrics'),weather);
+  assert.equal((svg.match(/오늘 최저 \/ 최고/g)??[]).length,1);
   assert.match(svg,/내일<\/text><g[^>]*><title>비<\/title>/);
-  const withDetails=renderWeather(options('style=classic&sections=details,daily'),weather);
-  const tomorrowX=withDetails.match(/translate\((\d+) \d+\)"><text class="muted" x="0" y="11" font-size="12">내일/)[1];
-  const detailXs=[...withDetails.matchAll(/<text x="(\d+)" y="\d+" font-size="\d+" class="muted">(?:체감온도|습도|강수확률 \(일 최대\))<\/text>/g)].map(match=>match[1]);
-  assert.deepEqual(detailXs,[tomorrowX,tomorrowX,tomorrowX]);
+  assert.match(svg,/최저 1° · 최고 12°/);
+  assert.match(svg,/강수 60%/);
+  assert.ok(svg.indexOf('시간별 예보')<svg.indexOf('내일'));
+  assert.ok(svg.indexOf('내일')<svg.indexOf('미세먼지'));
+});
+test('local rollover displays a purple date badge and purple later times in each locale',()=>{
+  const weather={...w,time:'2026-12-31T22:00',days:[{...w.days[0],date:'2026-12-31'},{...w.days[1],date:'2027-01-01'}],
+    hours:['2026-12-31T22:00','2026-12-31T23:00','2027-01-01T00:00','2027-01-01T01:00'].map((time,i)=>({...w.hours[0],time,rain:i===2?70:0}))};
+  for(const [lang,expected] of Object.entries({ko:['23시','1/1','1시'],en:['11 PM','Jan 1','1 AM'],ja:['23時','1/1','1時']})){
+    const svg=renderWeather({...options('style=classic&theme=auto&sections=hourly'),lang},weather);
+    assert.doesNotMatch(svg,/data-forecast-time="2026-12-31T22:00"/);
+    assert.deepEqual([...svg.matchAll(/class="(muted|hour-date-text|hour-next)" font-size="11" font-weight="700">([^<]+)/g)].map(match=>match.slice(1)),[
+      ['muted',expected[0]],['hour-date-text',expected[1]],['hour-next',expected[2]]
+    ]);
+    assert.equal((svg.match(/class="hour-date"/g)??[]).length,1);
+    assert.match(svg,/\.hour-next\{fill:#5A35BA\}/);
+    assert.match(svg,/\.hour-next\{fill:#CCB9FF\}/);
+    assert.match(svg,/>70%<\/text>/);
+    assert.equal((svg.match(/>0%<\/text>/g)??[]).length,2);
+  }
 });
 test('configurator serializes all customization options safely',()=>{
   const url=widgetURL('https://example.workers.dev',{lat:0,lon:0,layout:'extended',days:7,hours:24,sections:'daily,hourly',motion:'none',theme:'custom',bg:'#112233',fg:'#ffffff',accent:'#aabbcc'});

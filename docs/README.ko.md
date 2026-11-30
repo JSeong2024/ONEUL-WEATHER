@@ -2,7 +2,7 @@
 
 **GitHub 프로필**과 **README**에 현재 날씨와 예보를 표시하는 위젯입니다.
 
-**[위젯 만들기](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)** · [English](../README.md)
+**[위젯 만들기](https://jseong2024.github.io/ONEUL-WEATHER/?lang=ko)** · [English](../README.md) · [v1.1.0 릴리즈 노트](https://github.com/JSeong2024/ONEUL-WEATHER/releases/tag/v1.1.0)
 
 <p align="center">
   <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/docs/README.ko.md">
@@ -57,7 +57,8 @@
 </table>
 
 - **지역** — 지명 검색, 국내 행정구역 선택, 지도 선택, 좌표 입력을 지원합니다.
-- **레이아웃** — Compact는 현재 날씨만, Standard는 오늘과 내일의 예보에 더해 앞으로 6시간의 시간별 예보를 표시합니다. Extended는 시간별 예보를 최대 24시간까지 표시합니다.
+- **레이아웃** — Compact는 현재 날씨와 오늘 요약을 표시합니다. Standard는 앞으로 6시간의 예보와 내일 한 줄 예보를 더해 표시합니다. Extended는 시간별 예보를 최대 24시간까지 표시합니다.
+- **자정 전환** — 지역 현지 시각 기준으로 날짜가 바뀌는 첫 칸에는 보라색 배지에 날짜만 표시합니다. 한국어·일본어는 `12/1`, 영어는 `Dec 1` 형식을 사용합니다. 이후 시간도 보라색으로 표시하며, 표시 범위에 강수 가능성이 있으면 모든 칸의 강수확률을 보여 줍니다.
 - **디자인** — 한국어·영어·일본어, 섭씨·화씨, 테마를 선택할 수 있습니다. 장식 이미지와 애니메이션도 끌 수 있습니다.
 
 ## GitHub 프로필에 위젯 넣기
@@ -158,7 +159,7 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
     </tr>
     <tr>
       <td><code>days</code></td>
-      <td><code>0</code>(끄기), <code>2</code>(오늘·내일)</td>
+      <td><code>0</code>(끄기), <code>2</code>(내일 요약)</td>
       <td>레이아웃에 따름</td>
     </tr>
     <tr>
@@ -208,7 +209,7 @@ https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang=
 ![날씨](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=ko&style=city)
 ```
 
-기존 `style=pixel` 링크는 City 스타일로 표시됩니다. 기존 `days=3`, `5`, `7` 링크는 오늘·내일을 표시합니다.
+기존 `style=pixel` 링크는 City 스타일로 표시됩니다. 기존 `days=3`, `5`, `7` 링크도 내일 요약을 표시합니다.
 
 </details>
 

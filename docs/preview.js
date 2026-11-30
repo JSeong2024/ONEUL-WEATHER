@@ -1,4 +1,4 @@
-import {createPreviewEngine} from './preview-engine.js?v=10';
+import {createPreviewEngine} from './preview-engine.js?v=11';
 import {widgetURL} from './location.js?v=5';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
@@ -64,7 +64,7 @@ function weatherFor(o,fetcher){
 // Explicit demo data only if provider fetch fails. Never describe it as live weather.
 export function sampleWeather(date=new Date()){
  const dates=Array.from({length:2},(_,i)=>new Date(date.getTime()+i*86400000).toISOString().slice(0,10));
- return {temperature:18,apparent:17,humidity:60,code:1,day:true,time:dates[0]+'T12:00',timezone:'UTC',utcOffsetSeconds:0,wind:2,direction:90,uv:3,air:{pm10:12,pm25:6},sunrise:'06:30',sunset:'18:30',days:dates.map((d,i)=>({date:d,code:i%2,high:21+i%3,low:12+i%2,rain:10})),hours:Array.from({length:24},(_,i)=>({time:new Date(Date.parse(dates[0]+'T12:00Z')+i*3600000).toISOString().slice(0,16),temperature:18+i%4,code:1,rain:10,day:i<6||i>=18}))};
+ return {temperature:18,apparent:17,humidity:60,code:1,day:true,time:dates[0]+'T12:00',timezone:'UTC',utcOffsetSeconds:0,wind:2,direction:90,uv:3,air:{pm10:12,pm25:6},sunrise:'06:30',sunset:'18:30',days:dates.map((d,i)=>({date:d,code:i%2,high:21+i%3,low:12+i%2,rain:10})),hours:Array.from({length:24},(_,i)=>({time:new Date(Date.parse(dates[0]+'T12:00Z')+ (i+1)*3600000).toISOString().slice(0,16),temperature:18+i%4,code:1,rain:10,day:i<5||i>=17}))};
 }
 export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,date=new Date()}={}){
  const url=widgetURL('https://preview.invalid',values);
