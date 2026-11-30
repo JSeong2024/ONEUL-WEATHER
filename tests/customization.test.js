@@ -37,7 +37,7 @@ test('custom palette and per-group motion use validated values',()=>{
   assert.match(svg,/\.accent\{fill:#ABCDEF/);
   assert.match(svg,/\.px-star,\.star,\.sun-spin,\.px-rain/);
   assert.doesNotMatch(render('animated=false&motion=none'),/@keyframes/);
-  for(const query of ['bg=red','fg=%23fff','accent=%23FFFFFF%3Cscript%3E','layout=large','days=4','hours=48','sections=invalid','motion=clouds,clouds'])assert.throws(()=>options(query));
+  for(const query of ['bg=red','fg=%23fff','accent=%23FFFFFF%3Cscript%3E','layout=large','days=6','hours=48','sections=invalid','motion=clouds,clouds'])assert.throws(()=>options(query));
 });
 test('provider requests two days and supports 24 hours across midnight',async()=>{
   const hourly=[dates[0]+'T23:00',...times.map(time=>dates[1]+time.slice(10))];
@@ -156,4 +156,14 @@ test('temperature glyphs and hourly umbrella artwork are consistent across units
     assert.equal((svg.match(/href="#asset-umbrella"/g)??[]).length,(svg.match(/data-forecast-time=/g)??[]).length);
   }
   assert.doesNotMatch(render('style=classic&sections=hourly'),/id="asset-umbrella"/);
+});
+
+test('advanced forecast choices preserve old defaults and display 5 local dates',()=>{
+  const weather={...w,days:w.days.map(d=>({...d,am:{code:0,rain:0},pm:{code:61,rain:40}}))};
+  for(const dailyStyle of ['cards','horizon','range','flow'])for(const dailyMode of ['daily','split','am','pm']){
+    const o=options('style=classic&days=5&dailyStyle='+dailyStyle+'&dailyMode='+dailyMode+'&rainDisplay=always');
+    assert.equal(o.days,5);const svg=renderWeather(o,weather);
+    assert.match(svg,/data-section="daily-forecast"/);assert.doesNotMatch(svg,/data-section="tomorrow"/);assert.match(svg,/12\/5/);assert.match(svg,/data-weather-tooltip=/);
+  }
+  assert.equal(options('days=5').days,2);
 });

@@ -67,7 +67,7 @@ export function widgetURL(endpoint,values,{regionCodes=false}={}){
   const point=coordinates(values.lat,values.lon),url=new URL('/weather.svg',base.origin);
   const useRegion=regionCodes&&/^\d{10}$/.test(values.region??'');
   if(useRegion)url.searchParams.set('region',values.region);
-  for(const key of ['lat','lon','name','showName','lang','unit','theme','animated','images','style','scene','eclipse','layout','days','hours','sections','motion','bg','fg','accent']){
+  for(const key of ['lat','lon','name','showName','lang','unit','theme','animated','images','style','scene','eclipse','layout','days','hours','dailyStyle','dailyMode','hourStyle','rainDisplay','sections','motion','bg','fg','accent']){
     if(useRegion&&(key==='lat'||key==='lon'))continue;
     // Default images=true is implicit, so old Worker versions accept unchanged links.
     if((key==='images'||key==='showName')&&String(values[key])!=='false')continue;

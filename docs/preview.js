@@ -1,4 +1,4 @@
-import {createPreviewEngine} from './preview-engine.js?v=17';
+import {createPreviewEngine} from './preview-engine.js?v=18';
 import {widgetURL} from './location.js?v=5';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
@@ -54,7 +54,7 @@ async function cityEngine(currentWeather,options,astro,fetcher,date,forecastAsse
 }
 const cache=new Map();
 function weatherFor(o,fetcher,refresh){
- const key=o.lat+','+o.lon,now=Date.now(),old=cache.get(key);
+ const key=o.lat+','+o.lon+','+Math.max(2,o.days??2),now=Date.now(),old=cache.get(key);
  if(!refresh&&old&&now-old.time<600000)return old.promise;
  const promise=classic.getWeather(o,fetcher).catch(error=>{if(cache.get(key)?.promise===promise)cache.delete(key);throw error;});
  cache.set(key,{time:now,promise});

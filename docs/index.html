@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' https://unpkg.com; img-src 'self' blob: https://raw.githubusercontent.com https://oneul-weather.oneul.workers.dev https://unpkg.com https://tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://raw.githubusercontent.com https://oneul-weather.oneul.workers.dev; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://unpkg.com; style-src 'self' 'unsafe-inline' https://unpkg.com; img-src 'self' data: blob: https://raw.githubusercontent.com https://oneul-weather.oneul.workers.dev https://unpkg.com https://tile.openstreetmap.org; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com https://raw.githubusercontent.com https://oneul-weather.oneul.workers.dev; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" content="#f7f9fc">
   <title>위젯 만들기 | ONEUL WEATHER</title>
   <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
-  <link rel="stylesheet" href="style.css?v=9">
+  <link rel="stylesheet" href="style.css?v=10">
   <link rel="stylesheet" href="weather-preview.css?v=3">
   <script defer src="https://unpkg.com/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
-  <script type="module" src="builder.js?v=13"></script>
+  <script type="module" src="builder.js?v=14"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -149,6 +149,7 @@
                 <select id="days">
                   <option value="0" data-i18n="off">끄기</option>
                   <option value="2" data-i18n="tomorrowOnly" selected>내일</option>
+                  <option value="3" data-i18n="threeDays">3일</option><option value="4" data-i18n="fourDays">4일</option><option value="5" data-i18n="fiveDays">5일</option>
                 </select>
               </label>
               <label for="hours"><span data-i18n="hourly">시간별 예보</span>
@@ -164,6 +165,15 @@
             <label><input type="checkbox" id="show-details" checked><span data-i18n="details">체감온도·습도</span></label>
             <label><input type="checkbox" id="show-metrics" checked><span data-i18n="metrics">부가 날씨 정보</span></label>
           </fieldset>
+          <details class="advanced-settings">
+            <summary data-i18n="advancedStyle">고급 스타일</summary>
+            <div class="forecast-controls">
+              <label><span data-i18n="dailyStyle">일별 예보 스타일</span><select id="daily-style"><option value="summary" data-i18n="tomorrowOnly">내일</option><option value="cards" data-i18n="cardsStyle">카드형</option><option value="horizon" data-i18n="horizonStyle">심플형</option><option value="range" data-i18n="rangeStyle">기온 범위형</option><option value="flow" data-i18n="flowStyle">기온 추세형</option></select></label>
+              <label><span data-i18n="dailyMode">날씨 표시 방식</span><select id="daily-mode"><option value="daily" data-i18n="representative">대표 날씨</option><option value="split" data-i18n="splitDay">오전·오후</option><option value="am" data-i18n="amOnly">오전만</option><option value="pm" data-i18n="pmOnly">오후만</option></select></label>
+              <label><span data-i18n="hourStyle">시간별 예보 스타일</span><select id="hour-style"><option value="default" data-i18n="defaultStyle">기본형</option><option value="cards" data-i18n="cardsStyle">카드형</option><option value="flow" data-i18n="flowStyle">기온 추세형</option></select></label>
+              <label><span data-i18n="rainDisplay">강수확률 표시</span><select id="rain-display"><option value="auto" data-i18n="rainAuto">자동</option><option value="always" data-i18n="rainAlways">항상 표시</option><option value="never" data-i18n="off">끄기</option></select></label>
+            </div><p class="muted" id="forecast-style-help"></p>
+          </details>
           <fieldset class="options checklist">
             <legend data-i18n="widgetEffects">배경 및 시각 효과</legend>
             <label><input type="checkbox" id="images" checked><span data-i18n="useImages">배경 이미지</span></label>
@@ -207,7 +217,7 @@
           <button type="button" id="copy" class="primary" data-copy-format="html"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="copy">복사</span></button>
         </div>
         <p id="feedback" role="status" class="feedback"></p>
-        <div class="preview-weather" id="widget-preview" hidden></div>
+        <div class="preview-weather" id="widget-preview" hidden></div><div id="weather-legend" hidden><button type="button" id="weather-legend-toggle" aria-expanded="false" data-i18n="weatherLegend">ⓘ 날씨 아이콘</button><div id="weather-legend-content" hidden></div></div><div id="weather-tooltip" role="tooltip"></div>
       </section>
     </section>
   </div>

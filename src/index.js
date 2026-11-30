@@ -12,7 +12,7 @@ const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{stat
 export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default,limiter=null,upstreamLimiter=null,kmaServiceKey=''}={}) {
   const url=new URL(request.url);
   if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{allow:'GET'}});
-  if(url.pathname==='/health') return json({status:'ok',version:'1.1.0',rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true,skyTrackMinutes:20,tomorrowRow:true},200,{'access-control-allow-origin':'*'});
+  if(url.pathname==='/health') return json({status:'ok',version:'1.1.0',rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true,skyTrackMinutes:20,tomorrowRow:true,advancedForecast:true},200,{'access-control-allow-origin':'*'});
   if(url.pathname!=='/weather.svg') return json({error:'Not found',endpoint:'/weather.svg'},404);
   if(url.search.length>2048)return json({error:'Query too long'},414);
   let options;
@@ -27,7 +27,7 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
     if(limiter&&!(await limiter.limit({key:client})).success)return json({error:'Too many requests'},429,{'retry-after':'60'});
   }catch{return json({error:'Request limiter unavailable'},503,{'retry-after':'60'});}
   // Cache weather data independently of the display name, theme and language.
-  const key=new Request(`${url.origin}/__cache/weather-v9?lat=${options.lat}&lon=${options.lon}${options.kmaGrid?'&nx='+options.kmaGrid.nx+'&ny='+options.kmaGrid.ny:''}`);
+  const key=new Request(`${url.origin}/__cache/weather-v10?days=${Math.max(2,options.days)}&lat=${options.lat}&lon=${options.lon}${options.kmaGrid?'&nx='+options.kmaGrid.nx+'&ny='+options.kmaGrid.ny:''}`);
   let weather;
   try{
     try{const hit=await cache?.match(key);if(hit){const candidate=await hit.json();if(validWeather(candidate))weather=candidate;}}catch{/* Cache is optional. */}

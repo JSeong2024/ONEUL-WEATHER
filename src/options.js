@@ -1,6 +1,6 @@
 import {eclipseModes} from './astronomy.js';
 export class InputError extends Error {}
-const allowed = new Set(['region','lat','lon','name','showName','lang','unit','theme','animated','images','style','scene','eclipse','layout','days','hours','sections','motion','bg','fg','accent']);
+const allowed = new Set(['region','lat','lon','name','showName','lang','unit','theme','animated','images','style','scene','eclipse','layout','days','hours','dailyStyle','dailyMode','hourStyle','rainDisplay','sections','motion','bg','fg','accent']);
 const tracking=new Set(['utm_source','utm_medium','utm_campaign','utm_content','utm_term','utm_id','fbclid','gclid','msclkid']);
 export function parseOptions(params,lookup=null) {
   for (const key of params.keys()) {
@@ -32,10 +32,12 @@ export function parseOptions(params,lookup=null) {
   const defaults={compact:['0','0','details'],standard:['2','6','details,daily,metrics,hourly'],extended:['2','24','details,daily,metrics,hourly']}[layout];
   const list=(key,values,fallback)=>{const raw=params.get(key)??fallback;if(raw==='none')return [];const items=raw.split(',');if(items.some(v=>!values.includes(v))||new Set(items).size!==items.length)throw new InputError('Invalid '+key);return items;};
   const color=(key,fallback)=>{const v=params.get(key)??fallback;if(!/^#[0-9a-fA-F]{6}$/.test(v))throw new InputError('Invalid '+key);return v.toUpperCase();};
-  const days=Math.min(2,Number(choice('days',['0','2','3','5','7'],defaults[0]))),hours=Number(choice('hours',['0','4','5','6','12','24'],defaults[1]));
+  const dailyStyle=choice('dailyStyle',['summary','cards','horizon','range','flow'],'summary'),dailyMode=choice('dailyMode',['daily','split','am','pm'],'daily'),hourStyle=choice('hourStyle',['default','cards','flow'],'default'),rainDisplay=choice('rainDisplay',['auto','always','never'],'auto');
+  const requestedDays=Number(choice('days',['0','2','3','4','5','7'],defaults[0]));
+  const days=dailyStyle==='summary'?Math.min(2,requestedDays):Math.min(5,requestedDays),hours=Number(choice('hours',['0','4','5','6','12','24'],defaults[1]));
   const defaultSections=new Set(defaults[2].split(','));
   if(params.has('days')){if(days)defaultSections.add('daily');else defaultSections.delete('daily');}
   if(params.has('hours')){if(hours)defaultSections.add('hourly');else defaultSections.delete('hourly');}
   const style=choice('style',['classic','pixel','city'],'city');
-  return {lat,lon,name,...(choice('showName',['true','false'],'true')==='false'?{showName:false}:{}),...(region?{kmaGrid:{nx:region.nx,ny:region.ny}}:{}),layout,days,hours,sections:list('sections',['details','daily','metrics','hourly'],[...defaultSections].join(',')),motion:list('motion',['celestial','clouds','precipitation','atmosphere'],'celestial,clouds,precipitation,atmosphere'),bg:color('bg','#FFFFFF'),fg:color('fg','#182435'),accent:color('accent','#2763B8'),lang,unit:choice('unit',['c','f'],'c'),theme:choice('theme',['light','dark','auto','custom'],'auto'),animated:choice('animated',['true','false'],'true')==='true',images:choice('images',['true','false'],'true')==='true',style:style==='pixel'?'city':style,scene:choice('scene',['auto','dust'],'auto'),eclipse:choice('eclipse',eclipseModes,'auto')};
+  return {lat,lon,name,...(choice('showName',['true','false'],'true')==='false'?{showName:false}:{}),...(region?{kmaGrid:{nx:region.nx,ny:region.ny}}:{}),layout,days,hours,dailyStyle,dailyMode,hourStyle,rainDisplay,sections:list('sections',['details','daily','metrics','hourly'],[...defaultSections].join(',')),motion:list('motion',['celestial','clouds','precipitation','atmosphere'],'celestial,clouds,precipitation,atmosphere'),bg:color('bg','#FFFFFF'),fg:color('fg','#182435'),accent:color('accent','#2763B8'),lang,unit:choice('unit',['c','f'],'c'),theme:choice('theme',['light','dark','auto','custom'],'auto'),animated:choice('animated',['true','false'],'true')==='true',images:choice('images',['true','false'],'true')==='true',style:style==='pixel'?'city':style,scene:choice('scene',['auto','dust'],'auto'),eclipse:choice('eclipse',eclipseModes,'auto')};
 }

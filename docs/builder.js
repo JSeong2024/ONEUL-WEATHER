@@ -1,8 +1,8 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
 import {widgetURL} from "./location.js";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
-import {pageTranslations} from "./translations.js?v=5";
-import {localPreview} from "./preview.js?v=19";
+import {pageTranslations} from "./translations.js?v=6";
+import {localPreview} from "./preview.js?v=20";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -117,7 +117,7 @@ const displayControls = {
   details: select("#show-details"),
   metrics: select("#show-metrics"),
   images: select("#images"),
-  animated: select("#animated")
+  animated: select("#animated"), dailyStyle:select("#daily-style"), dailyMode:select("#daily-mode"), hourStyle:select("#hour-style"), rainDisplay:select("#rain-display")
 };
 const motionControls = select("#motion-controls");
 const motionInputs = [...motionControls.querySelectorAll("input")];
@@ -128,7 +128,12 @@ function displaySettings() {
   animated.disabled = !images.checked;
   motionControls.disabled = !images.checked || !animated.checked;
   for (const button of styleButtons) button.disabled = !images.checked;
+  const {dailyStyle,dailyMode,hourStyle,rainDisplay}=displayControls;
+  if(Number(days.value)>2&&dailyStyle.value==='summary')dailyStyle.value='cards';
+  dailyStyle.disabled=Number(days.value)===0;dailyMode.disabled=dailyStyle.disabled||dailyStyle.value==='summary';hourStyle.disabled=Number(hours.value)===0;
+  select('#forecast-style-help').textContent=t(dailyStyle.value+'Help');
   return {
+    dailyStyle:dailyStyle.value,dailyMode:dailyMode.value,hourStyle:hourStyle.value,rainDisplay:rainDisplay.value,
     name:name.checked, days:Number(days.value), hours:hours.value === "compact" ? "compact" : Number(hours.value),
     details:details.checked, metrics:metrics.checked, images:images.checked, animated:animated.checked,
     motion:motionInputs.filter(input => input.checked).map(input => input.value)
@@ -147,6 +152,7 @@ function getWidget(settings, lang, name) {
     style:widgetStyle,
     showName:settings.name, images:settings.images, animated:settings.animated,
     days:settings.days, hours:settings.hours === "compact" ? (widgetStyle==="city"&&settings.images?5:4) : settings.hours,
+    ...(settings.dailyStyle!=="summary"?{dailyStyle:settings.dailyStyle,dailyMode:settings.dailyMode}:{}),...(settings.hourStyle!=="default"?{hourStyle:settings.hourStyle}:{}),...(settings.rainDisplay!=="auto"?{rainDisplay:settings.rainDisplay}:{}),
     sections:sections.join(",") || "none", motion:settings.motion.join(",") || "none"
   };
   const url = widgetURL(publicEndpoint, values, {regionCodes: true});
@@ -158,63 +164,50 @@ function updatePreviewStatus(message = previewMessage) {
   previewStatus.textContent = message ? t(message) : "";
 }
 
-// After the upgraded Worker is deployed, display its exact embed image.
-// Before deployment (or on an outage), use the same SVG engine locally.
-async function deployedPreview(widget,reload){
-  try{
-    const response=await fetch(new URL('/health',publicEndpoint),{cache:'no-store',signal:AbortSignal.timeout(3500)});
-    if(!response.ok)return null;
-    const health=await response.json();
-    if(health.skyTrackMinutes!==20||health.tomorrowRow!==true)return null;
-    const img=new Image();
-    img.className='deployed-weather';
-    img.alt=widget.values.name;
-    // A new element revalidates the stable embed URL according to its cache headers.
-    img.src=widget.source;
-    await img.decode();
-    return img;
-  }catch{return null;}
+// Page-only weather legend and pointer tooltips; the embed remains a static SVG image.
+const tip=select('#weather-tooltip'),legend=select('#weather-legend'),legendContent=select('#weather-legend-content'),legendToggle=select('#weather-legend-toggle');
+let hovered=null;
+function hideTooltip(){hovered=null;tip.classList.remove('visible');}
+preview.addEventListener('pointermove',event=>{
+  const node=event.target.closest?.('[data-weather-tooltip]');
+  if(!node){hideTooltip();return;}
+  if(hovered!==node){hovered=node;tip.textContent=node.dataset.weatherTooltip;tip.classList.add('visible');}
+  tip.style.left=Math.min(event.clientX+10,innerWidth-tip.offsetWidth-6)+'px';
+  tip.style.top=Math.min(event.clientY+14,innerHeight-tip.offsetHeight-6)+'px';
+});
+preview.addEventListener('pointerleave',hideTooltip);
+legendToggle.addEventListener('click',()=>{legendContent.hidden=!legendContent.hidden;legendToggle.setAttribute('aria-expanded',String(!legendContent.hidden));});
+function showLegend(svg){
+  const items=new Map();
+  for(const node of svg.querySelectorAll('[data-weather-tooltip]')){
+    const name=node.dataset.weatherTooltip;if(items.has(name))continue;
+    const artwork=node.querySelector('[data-weather-art]');items.set(name,artwork?.getAttribute('data-weather-art')??null);
+    node.querySelectorAll('title').forEach(title=>title.remove());
+  }
+  legendContent.replaceChildren();
+  for(const [name,art] of items){
+    const row=document.createElement('div');if(art&&/^[a-z-]+$/.test(art)){const img=document.createElement('img');img.src='assets/weather/'+art+'.png';img.alt='';row.append(img);}const span=document.createElement('span');span.textContent=name;row.append(span);legendContent.append(row);
+  }
+  legend.hidden=!items.size;
 }
-async function showPreview(widget, revision, reload) {
-  try {
-    const {values} = widget;
-    const deployed=await deployedPreview(widget,reload);
-    if(revision!==previewRevision)return;
-    if(deployed){
-      preview.lang=values.lang;
-      preview.replaceChildren(deployed);
-      preview.hidden=false;
-      updatePreviewStatus("");
-      return;
-    }
+async function showPreview(widget,revision,reload){
+  try{
+    const {values}=widget;
     const {svg}=await localPreview(values,{refresh:reload,forecastArtworkFetcher:fetch});
     if(revision!==previewRevision)return;
-    const src=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
-    const img=new Image();
-    img.className='deployed-weather';
-    img.alt=values.name;
-    img.src=src;
-    try{await img.decode();}catch(error){URL.revokeObjectURL(src);throw error;}
-    if(revision!==previewRevision){URL.revokeObjectURL(src);return;}
-    previewBlobURL=src;
-    preview.lang=values.lang;
-    preview.replaceChildren(img);
-    preview.hidden = false;
-    updatePreviewStatus("");
-  } catch {
-    if (revision === previewRevision) updatePreviewStatus("previewFailed");
-  } finally {
-    if (revision === previewRevision) {
-      refresh.disabled = false;
-      preview.removeAttribute("aria-busy");
-    }
-  }
+    const doc=new DOMParser().parseFromString(svg,'image/svg+xml');
+    if(doc.querySelector('parsererror'))throw Error('Invalid preview SVG');
+    const node=document.importNode(doc.documentElement,true);
+    node.classList.add('deployed-weather');showLegend(node);
+    preview.lang=values.lang;preview.replaceChildren(node);preview.hidden=false;updatePreviewStatus('');
+  }catch{if(revision===previewRevision)updatePreviewStatus('previewFailed');}
+  finally{if(revision===previewRevision){refresh.disabled=false;preview.removeAttribute('aria-busy');}}
 }
 
 function queuePreview(reload = false) {
   clearTimeout(previewTimer);
   const revision = ++previewRevision;
-  preview.hidden = true;
+  preview.hidden = true;hideTooltip();legend.hidden=true;
   preview.replaceChildren();
   if(previewBlobURL){URL.revokeObjectURL(previewBlobURL);previewBlobURL=null;}
   refresh.disabled = true;

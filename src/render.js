@@ -89,11 +89,69 @@ function forecastTime(time,lang,dateChanged){
   if(minute!=='00')return clock;
   return clock+(lang==='ko'?'시':'時');
 }
+
+function rainVisible(o,items){return o.rainDisplay==='always'||(o.rainDisplay!=='never'&&items.some(h=>h.rain>0||condition(h.code)>=4));}
+function rainMark(value,x,y,size=10){
+  const v=percent(value),w=12+v.length*size*.56;
+  return '<g transform="translate('+(x-w/2)+' '+(y-9)+')"><use href="#asset-umbrella" transform="scale(.8)" aria-hidden="true"/><text x="12" y="9" class="muted" font-size="'+size+'">'+v+'</text></g>';
+}
+function forecastIcon(draw,code,day,label,x,y,scale){
+  return '<g data-weather-tooltip="'+escapeXml(label(code))+'" transform="translate('+x+' '+y+') scale('+scale+')"><title>'+escapeXml(label(code))+'</title>'+draw(code,day)+'</g>';
+}
+function dayForecast(o,days,draw,label,t,y){
+  const mode=o.dailyMode??'daily',style=o.dailyStyle??'cards',split=mode==='split';
+  const selected=days.slice(0,o.days??2),n=selected.length;if(!n)return {body:'',height:0};
+  const words={ko:['일별 예보','오늘','내일','오전','오후','일','월','화','수','목','금','토'],en:['Daily forecast','Today','Tomorrow','AM','PM','Sun','Mon','Tue','Wed','Thu','Fri','Sat'],ja:['日別予報','今日','明日','午前','午後','日','月','火','水','木','金','土']}[o.lang];
+  const info=selected.map((d,i)=>({d,i,day:i<2?words[i+1]:words[5+new Date(d.date+'T12:00:00Z').getUTCDay()],date:Number(d.date.slice(5,7))+'/'+Number(d.date.slice(8,10)),parts:mode==='split'?[d.am??{},d.pm??{}]:[mode==='am'?d.am??{}:mode==='pm'?d.pm??{}:d]}));
+  const rain=rainVisible(o,info.flatMap(v=>v.parts));
+  const all=selected.flatMap(d=>[d.low,d.high]).filter(Number.isFinite),min=all.length?Math.min(...all):0,max=all.length?Math.max(...all):1,span=Math.max(1,max-min);
+  const flow=style==='flow',range=style==='range',step=440/n;
+  const H=range?54+42*n:flow?(rain?224:204):(rain?158:140);
+  const graphY=v=>136-(v-min)/span*44;
+  const tag=(x,y,txt,cls='',size=11,anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" class="'+cls+'">'+escapeXml(txt)+'</text>';
+  let body='<g data-section="daily-forecast" data-daily-style="'+style+'" data-daily-mode="'+mode+'" transform="translate(0 '+y+')"><path class="line" d="M20 0H460"/>'+tag(20,18,words[0],'muted',12,'start');
+  if(range){
+    body+=info.map(({d,i,day,date,parts})=>{
+      const row=28+i*42;let s='<g transform="translate(20 '+row+')"><rect class="'+(i===0?'forecast-today':i===1?'forecast-tomorrow':'forecast-card')+'" width="440" height="38" rx="7"/>'+tag(24,15,day,i===1?'hour-next':'',11)+tag(24,29,date,'muted',9);
+      parts.forEach((h,j)=>{const cx=split?66+j*36:84;s+=forecastIcon(draw,h.code,true,label,cx-12,split?1:6,.38);if(split)s+=tag(cx,34,words[3+j],'muted',8);});
+      s+=tag(148,23,t(d.low),'tomorrow-low',12)+tag(339,23,t(d.high),'tomorrow-high',12)+'<rect x="170" y="15" width="145" height="6" rx="3" class="forecast-track"/>';
+      if(Number.isFinite(d.low)&&Number.isFinite(d.high))s+='<rect x="'+(170+(d.low-min)/span*145)+'" y="15" width="'+Math.max(2,(d.high-d.low)/span*145)+'" height="6" rx="3" class="forecast-range"/>';
+      if(rain)parts.forEach((h,j)=>{s+=rainMark(h.rain,397,split?13+j*16:23,9)});
+      return s+'</g>';
+    }).join('');
+  }else{
+    body+=info.map(({d,i,day,date,parts})=>{
+      const cx=20+(i+.5)*step,x=20+i*step+2,cardH=H-38;
+      let s='<g data-forecast-date="'+d.date+'">'+(style==='horizon'?(i?'<path class="hour-divider" d="M'+(x-2)+' 32V'+(H-8)+'"/>':''):'<rect x="'+x+'" y="28" width="'+(step-4)+'" height="'+cardH+'" rx="8" class="'+(i===0?'forecast-today':i===1?'forecast-tomorrow':'forecast-card')+'"/>');
+      s+=tag(cx,46,day,i===1?'hour-next':'',12)+tag(cx,61,date,'muted',10);
+      parts.forEach((h,j)=>{const ix=split?cx+(j-.5)*step*.48:cx;
+        if(split||mode==='am'||mode==='pm')s+=tag(ix,73,words[split?3+j:mode==='am'?3:4],'muted',8);
+        const scale=split?.39:.56;s+=forecastIcon(draw,h.code,true,label,ix-32*scale,split?74:70,scale);
+        if(rain)s+=rainMark(h.rain,ix,flow?H-22:137,split?8:10);
+      });
+      if(!flow)s+=tag(cx-4,118,t(d.low),'tomorrow-low',12,'end')+tag(cx,118,'/','muted',10)+tag(cx+4,118,t(d.high),'tomorrow-high',12,'start');
+      return s+'</g>';
+    }).join('');
+    if(flow){
+      for(const [key,cls] of [['high','tomorrow-high'],['low','tomorrow-low']]){
+        let prev=null;
+        selected.forEach((d,i)=>{
+          if(!Number.isFinite(d[key])){prev=null;return;}
+          const x=20+(i+.5)*step,py=graphY(d[key])+28;
+          if(prev)body+='<path d="M'+prev[0]+' '+prev[1]+'L'+x+' '+py+'" class="forecast-line '+cls+'"/>';
+          body+='<circle cx="'+x+'" cy="'+py+'" r="3" class="'+cls+'"/>'+tag(x,py+(key==='high'?-7:13),t(d[key]),cls,10);prev=[x,py];
+        });
+      }
+    }
+  }
+  return {body:body+'</g>',height:H};
+}
+
 const motionCss='.sun-spin{transform-origin:32px 30px;animation:spin 24s linear infinite}.cloud-drift{animation:drift 4s ease-in-out infinite alternate}.fog-drift{animation:drift 3s ease-in-out infinite alternate}.rain-fall{animation:rain 1s linear infinite}.snow-fall{animation:snow 2.4s linear infinite}.star{animation:twinkle 3s ease-in-out infinite}.bolt{animation:bolt 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@keyframes drift{from{transform:translateX(-2px)}to{transform:translateX(3px)}}@keyframes rain{0%{transform:translate(0,-4px);opacity:0}20%{opacity:1}85%{opacity:1}100%{transform:translate(-4px,18px);opacity:0}}@keyframes snow{0%{transform:translate(0,-3px);opacity:0}20%{opacity:1}50%{transform:translate(4px,8px)}90%{opacity:1}100%{transform:translate(-2px,18px);opacity:0}}@keyframes twinkle{50%{opacity:.35}}@keyframes bolt{0%,82%,100%{opacity:.35}85%,92%{opacity:1}}@media(prefers-reduced-motion:reduce){.sun-spin,.cloud-drift,.fog-drift,.rain-fall,.snow-fall,.star,.bolt{animation:none!important}}';
 function frame(o,body,title,height=248){
   const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED',violet:'#7755F1',tomorrowDay:'#182435',tomorrowMuted:'#64748B',tomorrowLow:'#07549C',tomorrowHigh:'#C04444',tomorrowRain:'#233B68'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254',violet:'#CCB9FF',tomorrowDay:'#E9F0FA',tomorrowMuted:'#A9B8CA',tomorrowLow:'#83C8FF',tomorrowHigh:'#FF9A91',tomorrowRain:'#DCE8FF'};
   const p=o.theme==='custom'?{bg:o.bg,fg:o.fg,muted:o.fg,line:o.accent,violet:'#E8DFFF',tomorrowDay:o.fg,tomorrowMuted:o.fg,tomorrowLow:o.accent,tomorrowHigh:o.fg,tomorrowRain:o.fg}:o.theme==='dark'?dark:light;
-  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.umbrella-stroke{stroke:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-divider{stroke:${p.line};stroke-opacity:.65}.banner-text{fill:#fff}.banner-high{fill:#ffb9ac}.banner-low{fill:#aadeff}.hour-date-text{fill:#FFF}.tomorrow-day{fill:${p.tomorrowDay}}.tomorrow-condition,.tomorrow-label{fill:${p.tomorrowMuted}}.tomorrow-low{fill:${p.tomorrowLow}}.tomorrow-high{fill:${p.tomorrowHigh}}.tomorrow-rain{fill:${p.tomorrowRain}}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
+  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.umbrella-stroke{stroke:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-divider{stroke:${p.line};stroke-opacity:.65}.forecast-card{fill:${p.line};fill-opacity:.36}.forecast-today{fill:#438BCE;fill-opacity:.15;stroke:#438BCE;stroke-opacity:.35}.forecast-tomorrow{fill:#9272EC;fill-opacity:.16;stroke:#9272EC;stroke-opacity:.4}.forecast-track{fill:${p.line};fill-opacity:.65}.forecast-range{fill:${p.tomorrowLow}}.forecast-line{fill:none;stroke-width:1.8;stroke-linecap:round}.forecast-line.tomorrow-low{stroke:${p.tomorrowLow}}.forecast-line.tomorrow-high{stroke:${p.tomorrowHigh}}.banner-text{fill:#fff}.banner-high{fill:#ffb9ac}.banner-low{fill:#aadeff}.hour-date-text{fill:#FFF}.tomorrow-day{fill:${p.tomorrowDay}}.tomorrow-condition,.tomorrow-label{fill:${p.tomorrowMuted}}.tomorrow-low{fill:${p.tomorrowLow}}.tomorrow-high{fill:${p.tomorrowHigh}}.tomorrow-rain{fill:${p.tomorrowRain}}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
   const motionGroups={celestial:'.px-star,.star,.sun-spin',clouds:'.px-cloud,.cloud-drift',precipitation:'.px-rain,.px-snow,.px-hail,.px-bolt,.rain-fall,.snow-fall,.bolt',atmosphere:'.px-fog,.px-dust,.fog-drift'};
   const disabled=Object.entries(motionGroups).filter(([key])=>o.motion&&!o.motion.includes(key)).map(([,selectors])=>selectors).join(',');
   const motion=o.animated&&o.style!=='city'?(o.style==='pixel'?pixelCss:motionCss)+(disabled?disabled+'{animation:none!important}':''):'';
@@ -180,8 +238,9 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
   }[o.lang];
   const num=(v,suffix='',digits=1)=>Number.isFinite(v)?v.toFixed(digits)+suffix:'—';
   const header='<a href="https://github.com/JSeong2024/ONEUL-WEATHER" aria-label="ONEUL WEATHER on GitHub"><text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted" text-decoration="underline">ONEUL WEATHER</text></a>'+(o.showName===false?'':'<text x="20" y="49" font-size="18" font-weight="600">'+escapeXml(short(o.name,24))+'</text>');
-  const current='<g transform="translate(17 59) scale(1.15)">'+weatherIcon(w.code,w.day,o.animated&&o.style==='classic',Math.max(w.rainAmount??0,w.showers??0,w.snowAmount??0))+'</g><text x="100" y="100" font-size="31" font-weight="700" class="accent">'+temp(w.temperature,o.unit,true)+'</text><text x="102" y="122" font-size="14" class="muted">'+escapeXml(label(w.code))+'</text>';
-  const showTomorrow=enabled('daily')&&o.days!==0&&tomorrow;
+  const current='<g data-weather-tooltip="'+escapeXml(label(w.code))+'" transform="translate(17 59) scale(1.15)">'+weatherIcon(w.code,w.day,o.animated&&o.style==='classic',Math.max(w.rainAmount??0,w.showers??0,w.snowAmount??0))+'</g><text x="100" y="100" font-size="31" font-weight="700" class="accent">'+temp(w.temperature,o.unit,true)+'</text><text x="102" y="122" font-size="14" class="muted">'+escapeXml(label(w.code))+'</text>';
+  const dailyAdvanced=enabled('daily')&&o.days!==0&&o.dailyStyle&&o.dailyStyle!=='summary';
+  const showTomorrow=enabled('daily')&&o.days!==0&&tomorrow&&!dailyAdvanced;
   const summary=[];
   if(today&&(enabled('details')||showTomorrow))summary.push([l.today,t(today.low)+' / '+t(today.high)]);
   if(enabled('details'))summary.push([l.feels,temp(w.apparent,o.unit,true)],[l.humidity,percent(w.humidity)],[l.rain,percent(today?.rain)]);
@@ -197,10 +256,13 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
   const line=()=>'<path class="line" d="M20 '+y+'H460"/>';
   if(enabled('hourly')&&(o.hours??6)>0){
     body+=line()+'<text x="20" y="'+(y+18)+'" class="muted" font-size="12">'+extraLabels.hourly+'</text>';
-    const showRain=hours.some(h=>h.rain>0||condition(h.code)>=4);
+    const showRain=rainVisible(o,hours),hourFlow=o.hourStyle==='flow',hourCards=o.hourStyle==='cards';
+    const values=hours.map(h=>h.temperature).filter(Number.isFinite),lo=values.length?Math.min(...values):0,hi=values.length?Math.max(...values):0;
+    const hourY=v=>Number.isFinite(v)?65-(v-lo)/Math.max(1,hi-lo)*18:65;
+    const pitch=hourFlow?104:74;
     const columns=Math.min(6,Math.max(1,o.hours??6)),step=440/columns;
     body+=hours.map((h,i)=>{
-      const x=20+(i%columns)*step+(step-60)/2,row=y+38+Math.floor(i/columns)*74;
+      const x=20+(i%columns)*step+(step-60)/2,row=y+38+Math.floor(i/columns)*pitch;
       const date=h.time.slice(0,10),priorDate=i?hours[i-1].time.slice(0,10):forecastDate;
       const dateChanged=date!==priorDate;
       const timeClass=dateChanged?'hour-date-text':date>forecastDate?'hour-next':'muted';
@@ -209,18 +271,21 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
       const badgeWidth=startsTomorrow?(o.lang==='en'?62:30):44;
       const badge=dateChanged?'<rect class="hour-date" x="'+(30-badgeWidth/2)+'" y="-13" width="'+badgeWidth+'" height="18" rx="9"/>':'';
       const rainValue=percent(h.rain),rainX=30-(15+rainValue.length*6)/2;
-      const rainText=showRain?'<g transform="translate('+rainX+' 51)"><use href="#asset-umbrella" aria-hidden="true"/><text x="15" y="10" class="muted" font-size="10">'+rainValue+'</text></g>':'';
-      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(i%columns?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
+      const rainText=showRain?rainMark(h.rain,30,hourFlow?86:61):'';
+      const hy=hourFlow?hourY(h.temperature):46;
+      const link=hourFlow&&i%columns&&Number.isFinite(h.temperature)&&Number.isFinite(hours[i-1].temperature)?'<path d="M'+(30-step)+' '+hourY(hours[i-1].temperature)+'L30 '+hy+'" class="forecast-line tomorrow-low"/>':'';
+      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(hourCards?'<rect x="-4" y="-13" width="68" height="'+(showRain?80:66)+'" rx="7" class="'+(date>forecastDate?'forecast-tomorrow':'forecast-card')+'"/>':'')+(i%columns&&!hourCards&&!hourFlow?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
         '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(timeLabel)+'</text>'+
-        '<g transform="translate(17 6) scale(.42)">'+weatherIcon(h.code,h.day)+'</g><text x="30" y="46" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
+        forecastIcon(weatherIcon,h.code,h.day,label,17,6,.42)+link+(hourFlow?'<circle cx="30" cy="'+hy+'" r="2.5" class="tomorrow-low"/>':'')+'<text x="30" y="'+(hourFlow?hy-5:hy)+'" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
     }).join('');
-    y+=(showRain?110:96)+Math.max(0,Math.ceil(hours.length/columns)-1)*74;
+    y+=(hourFlow?(showRain?137:122):(showRain?110:96))+Math.max(0,Math.ceil(hours.length/columns)-1)*pitch;
   }
+  if(dailyAdvanced){const daily=dayForecast(o,w.days,weatherIcon,label,t,y);body+=daily.body;y+=daily.height;}
   if(showTomorrow){
     const row=y+29;
     const iconX=o.lang==='en'?88:52;
     const icon=condition(tomorrow.code)>=0
-      ? '<g transform="translate('+iconX+' '+(row-14)+') scale(.28)"><title>'+escapeXml(label(tomorrow.code))+'</title>'+weatherIcon(tomorrow.code,true)+'</g>':'';
+      ? forecastIcon(weatherIcon,tomorrow.code,true,label,iconX,row-14,.28):'';
     const rainLabel={ko:'강수확률',en:'Rain chance',ja:'降水確率'}[o.lang];
     const field=(x,key,name,value)=>'<text x="'+x+'" y="'+row+'" text-anchor="end" font-size="10.5" class="tomorrow-label">'+escapeXml(name)+' <tspan class="tomorrow-'+key+'" font-size="12" font-weight="750">'+escapeXml(value)+'</tspan></text>';
     body+=line()+'<g data-section="tomorrow"><text x="20" y="'+row+'" class="tomorrow-day" font-size="12" font-weight="750">'+l.tomorrow+'</text>'+icon+
@@ -268,7 +333,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
       const bannerHeader='<a href="https://github.com/JSeong2024/ONEUL-WEATHER"><text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted">ONEUL WEATHER</text></a>';
       const place=o.showName===false?'':'<text class="banner-text" x="37" y="87" font-size="19" font-weight="800">'+escapeXml(short(o.name,24))+'</text>';
       const readingY=o.showName===false?80:99;
-      const reading='<g transform="translate(37 '+readingY+') scale(1.12)">'+weatherIcon(w.code,w.day)+'</g><text x="120" y="'+(readingY+47)+'" class="banner-text" font-size="45" font-weight="800">'+temp(w.temperature,o.unit,true)+'</text><text x="122" y="'+(readingY+69)+'" class="banner-text" font-size="15" font-weight="700">'+escapeXml(label(w.code))+'</text>'+
+      const reading='<g data-weather-tooltip="'+escapeXml(label(w.code))+'" transform="translate(37 '+readingY+') scale(1.12)">'+weatherIcon(w.code,w.day)+'</g><text x="120" y="'+(readingY+47)+'" class="banner-text" font-size="45" font-weight="800">'+temp(w.temperature,o.unit,true)+'</text><text x="122" y="'+(readingY+69)+'" class="banner-text" font-size="15" font-weight="700">'+escapeXml(label(w.code))+'</text>'+
         (enabled('details')?'<text x="122" y="'+(readingY+87)+'" class="banner-text" font-size="11" font-weight="600">'+l.feels+' '+temp(w.apparent,o.unit,true)+' · '+l.humidity+' '+percent(w.humidity)+'</text>':'');
       const air=Number.isFinite(w.air?.pm10)?Math.round(w.air.pm10):null;
       const grade=air===null?'':({ko:['좋음','보통','나쁨','매우 나쁨'],en:['Good','Fair','Poor','Very poor'],ja:['良好','普通','悪い','非常に悪い']}[o.lang][air<=30?0:air<=80?1:air<=150?2:3]);
