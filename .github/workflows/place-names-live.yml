@@ -1,0 +1,33 @@
+name: Place name live check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/place-names-live.yml'
+      - 'docs/place-labels.js'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check selected GeoNames identity
+        run: |
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {createPlaceLabelResolver} from './docs/place-labels.js';
+          const resolve=createPlaceLabelResolver();
+          for(const place of [{geonameId:1816670,countryCode:'CN',requestedLanguage:'en',name:'Beijing'},{geonameId:1850147,countryCode:'JP',requestedLanguage:'en',name:'Tokyo'}]){
+            for(const lang of ['ko','ja']){
+              const label=await resolve(place,lang);
+              assert.ok(label?.name,place.name+' '+lang+' lookup failed');
+              console.log('GEONAMES',place.geonameId,lang,JSON.stringify(label));
+            }
+          }
+          JS
