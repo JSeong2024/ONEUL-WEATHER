@@ -9,19 +9,12 @@ test('coordinate privacy notice is visible and associated with both inputs',asyn
   const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
   const section=html.slice(html.indexOf('<section aria-labelledby="coordinate-title"'),html.indexOf('</section>',html.indexOf('<section aria-labelledby="coordinate-title"')));
   assert.ok(section.includes(notice));
-  assert.match(section,/<p class="hint" id="coordinate-privacy-notice">/);
+  assert.match(section,/<p class="hint" id="coordinate-privacy-notice" data-i18n="coordinatePrivacy">/);
   for(const id of ['lat','lon'])assert.match(section,new RegExp('id="'+id+'" aria-describedby="coordinate-privacy-notice" type="number"'));
 });
 test('coordinate privacy notice is translated for all supported interface languages',async()=>{
-  const previous=Object.getOwnPropertyDescriptor(globalThis,'location');
-  try{
-    for(const [lang,expected] of Object.entries(translations)){
-      Object.defineProperty(globalThis,'location',{value:{search:'?ui='+lang},configurable:true});
-      const module=await import('../docs/i18n.js?coordinate-notice='+lang);
-      assert.equal(module.language,lang);
-      assert.equal(module.t(notice),expected);
-    }
-  }finally{
-    if(previous)Object.defineProperty(globalThis,'location',previous);else delete globalThis.location;
+  const {pageTranslations}=await import('../docs/translations.js');
+  for(const [index,lang] of ['ko','en','ja'].entries()){
+    assert.equal(pageTranslations.coordinatePrivacy[index],translations[lang]);
   }
 });
