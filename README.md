@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://jseong2024.github.io/ONEUL-WEATHER/">
+  <a href="https://jseong2024.github.io/ONEUL-WEATHER/?ui=en">
     <img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;name=Seocho-gu&amp;style=city" width="480" alt="Live City weather widget for Seocho-gu, Seoul">
   </a>
 </p>
