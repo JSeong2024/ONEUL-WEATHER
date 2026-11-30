@@ -1,10 +1,10 @@
-import {localPreview} from './preview.js?v=11';
+import {localPreview} from './preview.js?v=12';
 import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast,supportsForecastLayout} from './service.js?v=3';
-import {language,t,matches,translatePage} from './i18n.js?v=7';
+import {language,t,matches,translatePage} from './i18n.js?v=8';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js?v=5';
 import {loadKoreanRegions,regionName,searchKoreanRegions,nearestKoreanRegion} from './regions.js';
 const el=id=>document.getElementById(id);
-const fields=['lat','lon','name','showName','lang','unit','theme','animated','images','style','scene','eclipse','layout','days','hours','bg','fg','accent'];
+const fields=['lat','lon','name','showName','lang','unit','theme','animated','images','style','eclipse','layout','days','hours','bg','fg','accent'];
 const checkValues=name=>[...document.querySelectorAll('input[name="'+name+'"]:checked')].map(input=>input.value).join(',')||'none';
 const setChecks=(name,values)=>{for(const input of document.querySelectorAll('input[name="'+name+'"]'))input.checked=values.includes(input.value);};
 const presets={compact:[0,0,['details']],standard:[2,6,['details','daily','metrics','hourly']],extended:[2,24,['details','daily','metrics','hourly']]};
@@ -14,7 +14,6 @@ function syncControls(){
   el('custom-colors').hidden=el('theme').value!=='custom';
   el('style').disabled=!images;
   el('eclipse').disabled=!images||style==='classic';
-  el('scene').disabled=!images||style==='classic';
   el('animated').disabled=!images;
   el('motion-controls').disabled=!images||el('animated').value!=='true';
 }
@@ -41,7 +40,7 @@ el('worker-options').hidden=!!configured;
 el('endpoint').value=configured;
 el('service-mode').textContent=configured?'Public service configured':'Self-hosted mode';
 translatePage();
-el('preview').alt=t('Weather widget preview.');
+el('preview').alt=t('Weather for the selected location');
 const names=new Intl.DisplayNames([language],{type:'region'});
 for(const [code,name] of countryCodes.map(code=>[code,names.of(code)]).sort((a,b)=>a[1].localeCompare(b[1]))) {
   const option=document.createElement('option');option.value=code;option.textContent=name+' ('+code+')';el('country').append(option);
@@ -57,10 +56,16 @@ function updateEmbed(source=''){
   el('output').value=source?embedCode(source,el('format').value):'';
   for(const id of ['copy','copy-format'])el(id).disabled=!source;
 }
+function hideWeather(){
+  el('preview-stage').hidden=true;
+  el('preview').removeAttribute('src');
+  if(previewObjectURL){URL.revokeObjectURL(previewObjectURL);previewObjectURL=null;}
+}
 function invalidate(){
   clearTimeout(previewTimer);previewRevision++;updateEmbed();
+  el('retry-weather').hidden=true;
   el('status').textContent='';
-  el('preview-note').textContent=t('Updating preview…');
+  el('preview-note').textContent=t('Loading weather data…');
   previewTimer=setTimeout(generate,configured?900:350);
 }
 function updateMarker(point,zoom=false){
@@ -78,7 +83,7 @@ function selectLocation(point,name,context='',zoom=true,isDefault=false){
   el('name').value=label;
   defaultLocation=isDefault;
   renderSelection(label,context);
-  updateMarker(p,zoom);invalidate();
+  updateMarker(p,zoom);hideWeather();invalidate();
   for(const button of el('places').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.point===coordinateLabel(p)));
 }
 async function choosePoint(point,context,zoom=true){
@@ -228,6 +233,7 @@ for(const id of ['lat','lon'])el(id).addEventListener('change',()=>{
 });
 for(const id of [...fields,'endpoint'])el(id).addEventListener('input',()=>{
   if(id==='lat'||id==='lon'||id==='name')locationEpoch++;
+  if(id==='lat'||id==='lon')hideWeather();
   if(id==='lang'&&defaultLocation){
     el('name').value=defaultPlaceName();
     renderSelection(el('name').value);
@@ -242,7 +248,7 @@ el('layout').addEventListener('change',()=>{applyPreset();invalidate();});
 for(const id of ['theme','animated','images','style'])el(id).addEventListener('change',syncControls);
 for(const input of document.querySelectorAll('input[name="sections"],input[name="motion"]'))input.addEventListener('change',invalidate);
 for(const [id,group] of [['days','daily'],['hours','hourly']])el(id).addEventListener('change',()=>{document.querySelector('input[name="sections"][value="'+group+'"]').checked=el(id).value!=='0';});
-el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',showName:'true',style:'city',unit:'c',scene:'auto',eclipse:'auto',animated:'true',images:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});
+el('reset-design').addEventListener('click',()=>{for(const [id,value] of Object.entries({layout:'standard',theme:'auto',showName:'true',style:'city',unit:'c',eclipse:'auto',animated:'true',images:'true',bg:'#ffffff',fg:'#182435',accent:'#2763b8'}))el(id).value=value;applyPreset();setChecks('motion',['celestial','clouds','precipitation','atmosphere']);syncControls();invalidate();});
 const initialLang=new URLSearchParams(location.search).get('lang');el('lang').value=['en','ko','ja'].includes(initialLang)?initialLang:language;
 el('name').value=defaultPlaceName();
 renderSelection(el('name').value);
@@ -251,6 +257,8 @@ if(location.hash==='#design-title'||location.hash==='#location-title')requestAni
 async function generate(){
   clearTimeout(previewTimer);
   const revision=++previewRevision;
+  el('retry-weather').hidden=true;
+  el('preview-note').textContent=t('Loading weather data…');
   if(initialServiceCheck){
     await initialServiceCheck;
     if(revision!==previewRevision)return;
@@ -262,16 +270,15 @@ async function generate(){
   try{
     if(endpoint()){
       const compatible={...values};
-      if(values.images==='false'&&!imageToggle)Object.assign(compatible,{images:'true',style:'classic',animated:'false',eclipse:'off',scene:'auto'});
+      if(values.images==='false'&&!imageToggle)Object.assign(compatible,{images:'true',style:'classic',animated:'false',eclipse:'off'});
       if(!twoDayForecast&&values.days==='2')compatible.days='3';
       src=widgetURL(endpoint(),compatible,{regionCodes}).toString();
       updateEmbed(src);
     }
   }
   catch(error){el('status').textContent=t(error.message);}
-  if(!endpoint())el('status').textContent=t('Preview works without a Worker. Set a Worker URL to copy a live widget.');
+  if(!endpoint())el('status').textContent=t('Set a Worker URL to copy the widget code.');
   else if(src)el('status').textContent='';
-  el('preview-note').textContent=t('Loading weather data…');
   try{
     if(configured&&src&&forecastLayout){
       const image=new Image();
@@ -291,7 +298,7 @@ async function generate(){
       if(loaded){const old=el('preview');image.id='preview';image.alt=old.alt;image.width=480;old.replaceWith(image);
       el('preview-stage').hidden=false;
       if(previewObjectURL){URL.revokeObjectURL(previewObjectURL);previewObjectURL=null;}
-      el('preview-note').textContent=t('Weather widget preview.');return;}
+      el('preview-note').textContent='';return;}
     }
     const result=await localPreview(values);
     if(revision!==previewRevision)return;
@@ -300,9 +307,15 @@ async function generate(){
     el('preview').src=objectURL;
     el('preview-stage').hidden=false;
     if(oldURL)URL.revokeObjectURL(oldURL);
-    el('preview-note').textContent=t(result.sample?'Sample data · Weather provider unavailable.':'Local preview · Weather data from Open-Meteo.'); 
-  }catch(error){if(revision===previewRevision)el('preview-note').textContent=t('Preview could not be updated. Check coordinates, network and artwork.');}
+    el('preview-note').textContent=t('Weather data from Open-Meteo.');
+  }catch{
+    if(revision!==previewRevision)return;
+    hideWeather();
+    el('retry-weather').hidden=false;
+    el('preview-note').textContent=t('Could not load weather for this location. Try again.');
+  }
 }
+el('retry-weather').addEventListener('click',generate);
 el('settings').addEventListener('submit',event=>{event.preventDefault();generate();});
 el('format').addEventListener('change',()=>updateEmbed(lastSource));
 el('endpoint').addEventListener('input',()=>{regionCodes=false;imageToggle=false;twoDayForecast=false;forecastLayout=false;serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});

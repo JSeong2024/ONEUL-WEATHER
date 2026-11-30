@@ -7,7 +7,7 @@
 <title>ONEUL WEATHER · Widget configurator</title>
 <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
 <link rel="stylesheet" href="style.css?v=4">
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </head>
 <body><main>
 <header class="page-header">
@@ -61,16 +61,17 @@
   </section>
 
   <section class="panel preview-panel" aria-labelledby="preview-title">
-    <h2 id="preview-title">Preview</h2>
+    <h2 id="preview-title">Live weather</h2>
     <div class="preview-selection">
       <p id="selected-location" class="selection" role="status"><span id="location-kind">Default example</span><strong id="location-name">Seoul · Seocho-gu</strong><small id="location-context" hidden></small></p>
       <button id="copy" type="button" disabled>Copy Markdown</button>
     </div>
     <p id="status" role="status"></p>
     <div class="preview-stage" id="preview-stage" hidden>
-      <img id="preview" width="480" alt="Weather widget preview">
+      <img id="preview" width="480" alt="Weather for the selected location">
     </div>
     <p id="preview-note" role="status">Loading weather data…</p>
+    <button id="retry-weather" type="button" class="secondary" hidden>Retry weather request</button>
     <details class="disclosure" id="embed-options">
       <summary>Embed code and format</summary>
       <div class="detail-body">
@@ -99,14 +100,14 @@
         <summary>Images and effects</summary>
         <div class="detail-body">
           <div class="pair"><label>Use images<select id="images"><option value="true">On</option><option value="false">Off</option></select></label><label>Animation<select id="animated"><option value="true">On</option><option value="false">Off</option></select></label></div>
-          <div class="pair"><label>Scene<select id="scene"><option value="auto">Automatic</option><option value="dust">Dust (visual preview)</option></select></label><label>Eclipse (City)<select id="eclipse"><option value="auto">Automatic</option><option value="off">Off</option><option value="solar-partial">Partial solar eclipse (preview)</option><option value="solar-total">Total solar eclipse (preview)</option><option value="solar-annular">Annular solar eclipse (preview)</option><option value="solar-diamond-in">Diamond ring — ingress (preview)</option><option value="solar-diamond-out">Diamond ring — egress (preview)</option><option value="lunar-penumbral">Penumbral lunar eclipse (preview)</option><option value="lunar-partial">Partial lunar eclipse (preview)</option><option value="lunar-total">Total lunar eclipse (preview)</option></select></label></div>
+          <label>Eclipse (City)<select id="eclipse"><option value="auto">Automatic</option><option value="off">Off</option></select></label>
           <fieldset id="motion-controls"><legend>Animated effects</legend><label class="check"><input type="checkbox" name="motion" value="celestial" checked> Celestial</label><label class="check"><input type="checkbox" name="motion" value="clouds" checked> Clouds</label><label class="check"><input type="checkbox" name="motion" value="precipitation" checked> Precipitation / lightning</label><label class="check"><input type="checkbox" name="motion" value="atmosphere" checked> Fog / dust</label></fieldset>
         </div>
       </details>
       <details class="disclosure" id="worker-options" hidden>
         <summary>Worker endpoint</summary>
         <div class="detail-body"><p id="service-mode" class="hint"></p><label id="endpoint-field">Worker URL<input id="endpoint" type="url" placeholder="https://your-worker.workers.dev"></label><button type="button" class="secondary" id="check-service">Check service</button><p id="service-status" role="status"></p>
-<p class="hint" id="self-host-hint">Preview works without a Worker. Set a Worker URL to copy a live widget.</p></div>
+<p class="hint" id="self-host-hint">Set a Worker URL to copy the widget code.</p></div>
       </details>
       <button type="button" class="secondary reset-button" id="reset-design">Reset widget settings</button>
     </section>
