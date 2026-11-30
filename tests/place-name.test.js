@@ -29,3 +29,23 @@ test('long names keep the locality and parent within the existing URL length lim
  const svg=engine.renderWeather(o,w);
  assert.ok(svg.includes('>'+name+'</text>'));assert.match(svg,/data-location-name="true"/);
 });
+
+import {koreanNodeNames} from '../docs/korean-names.js';
+test('verified Korean names use codes rather than ambiguous district strings',()=>{
+ const p={countryCode:'KR',regionRow:{code:'1165000000',province:'서울특별시',district:'서초구',town:''}};
+ assert.equal(placeName(p,'en'),'Seoul · Seocho-gu');assert.equal(placeName(p,'ja'),'ソウル · 瑞草区');
+ assert.equal(placeName({...p,regionRow:{...p.regionRow,code:'2614000000',province:'부산광역시',district:'중구'}},'en'),'Busan · 중구');
+ const cheongju={countryCode:'KR',regionRow:{code:'4311200000',province:'충청북도',district:'청주시서원구',town:''}};
+ assert.equal(placeName(cheongju,'en'),'Cheongju-si · Seowon-gu');
+ assert.equal(placeName(cheongju,'ja'),'清州 · 서원구');
+ assert.equal(placeName({...cheongju,regionRow:{...cheongju.regionRow,code:'4311253000',town:'사창동'}},'en'),'Cheongju-si Seowon-gu · 사창동');
+ assert.deepEqual(koreanNodeNames(p.regionRow),{local:'서초구',ko:'서초구',en:'Seocho-gu',ja:'瑞草区'});
+ assert.deepEqual(koreanNodeNames({...p.regionRow,code:'1114000000'}),{local:'서초구',ko:'서초구'});
+});
+test('provider labels follow language without changing the original coordinates or identity',()=>{
+ const p={...ca,geonameId:123,requestedLanguage:'en',providerNames:{ko:{name:'할리우드',adminAreas:['캘리포니아']}}};
+ assert.equal(placeName(p,'ko'),'캘리포니아 · 할리우드');
+ assert.equal(placeName(p,'en'),'California · Hollywood');
+ assert.equal(placeName(p,'ja'),'California · Hollywood');
+ assert.equal(widgetURL('https://example.test',{...p,name:placeName(p,'ko')}).searchParams.get('lat'),'34.1');
+});

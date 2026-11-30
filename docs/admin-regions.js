@@ -1,4 +1,5 @@
 import {loadKoreanRegions,nearestKoreanRegion,regionName} from './regions.js';
+import {koreanNodeNames} from './korean-names.js?v=1';
 
 // Only countries with an installed, verified catalog are enabled.
 const level=(key,ko,en,ja)=>Object.freeze({key,labels:Object.freeze({ko,en,ja})});
@@ -108,9 +109,8 @@ export function koreanAdminIndex(rows){
       level==='district'?paths.get(pathKey(row.province)):null;
     if(level!=='province'&&!parent)throw Error('Missing KMA parent');
     const id=koreanId(row.code),parentId=parent?koreanId(parent.code):null;
-    const label=row.town||row.district||row.province;
     const node={id,countryCode:'KR',parentId,level,code:row.code,
-      names:Object.freeze({local:label,ko:label}),aliases:Object.freeze([]),
+      names:Object.freeze(koreanNodeNames(row)),aliases:Object.freeze([]),
       point:Object.freeze({lat:row.lat,lon:row.lon}),hasChildren:false,
       source:kmaSource,legacyRow:row};
     if(byId.has(id))throw Error('Duplicate KMA code');

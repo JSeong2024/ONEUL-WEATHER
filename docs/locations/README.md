@@ -21,3 +21,9 @@ The root file, 47 prefecture files and 20 designated-city ward files are fetched
 ## Catalog maintenance
 
 See [catalog format and development notes](../../.github/development/v1.3.0-step02.md). The common catalog format is retained for maintenance. Country chunks contain only immediate children and are loaded on demand. Official codes, original names, verified translations and source/license information are retained separately. No original country dump is required at runtime.
+
+## Display names
+
+The Korean short-name table in `docs/korean-names.js` is keyed by the original code and Korean label. Sources: [Seoul districts (English)](https://english.seoul.go.kr/city-hall/organization-chart/5-districts/), [Seoul districts (Japanese)](https://japanese.seoul.go.kr/family-site/), [Study in Korea regional guide](https://www.studyinkorea.go.kr/ko/life/regionsIntro.do), [VISITKOREA Japanese regional guide](https://japanese.visitkorea.or.kr/svc/whereToGo/allRgn/allRegionList.do), [Cheongju City](https://www.cheongju.go.kr/english/index.do) and [Cheongju Museum of Art](https://cmoa.cheongju.go.kr/english/index.do). Unlisted names retain their original Korean spelling. The catalog and grid values are unchanged.
+
+For global search results, Open-Meteo's GeoNames ID lookup supplies names in the selected language when available. Its canonical fallback is retained when a translation is missing. The lookup does not alter coordinates, administrative codes or the selected identity. No persistent search or translation history is stored.

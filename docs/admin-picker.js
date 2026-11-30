@@ -1,4 +1,4 @@
-import {adminCountries,availableAdminCountries,adminStore,adminName,adminPlace} from './admin-regions.js?v=4';
+import {adminCountries,availableAdminCountries,adminStore,adminName,adminPlace} from './admin-regions.js?v=5';
 import {mountSearchableSelect} from './searchable-select.js?v=4';
 
 const byId=id=>document.getElementById(id);

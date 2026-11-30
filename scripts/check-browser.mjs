@@ -36,9 +36,15 @@ await page.route('https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/mai
  try{await route.fulfill({body:await readFile(resolve('assets',path)),contentType:types[extname(path)]??'application/octet-stream',headers:{'access-control-allow-origin':'*'}});}
  catch{await route.fulfill({status:404,headers:{'access-control-allow-origin':'*'}});}
 });
-let searchCalls=0;
+let searchCalls=0,labelCalls=0;
 await page.route('https://geocoding-api.open-meteo.com/**',async route=>{
- searchCalls++;const url=new URL(route.request().url()),q=url.searchParams.get('name'),country=url.searchParams.get('countryCode');
+ const url=new URL(route.request().url()),q=url.searchParams.get('name'),country=url.searchParams.get('countryCode');
+ if(url.pathname==='/v1/get'){
+  labelCalls++;const lang=url.searchParams.get('language');
+  assert.equal(url.searchParams.get('id'),'1816670');
+  return route.fulfill({json:{id:1816670,name:lang==='ja'?'北京':lang==='ko'?'베이징':'Beijing',country_code:'CN',latitude:39.9,longitude:116.4},headers:{'access-control-allow-origin':'*'}});
+ }
+ searchCalls++;
  const places=q==='Hollywood'?[{name:'Hollywood',country_code:'US',country:'United States',admin1:'California',latitude:34.1,longitude:-118.3},{name:'Hollywood',country_code:'US',country:'United States',admin1:'Florida',latitude:26,longitude:-80.1}]:q==='Beijing'?[{id:1816670,name:'Beijing',country_code:'CN',country:'China',latitude:39.904,longitude:116.407}]:q==='Cherrapunji'?[{name:'Cherrapunji',country_code:'IN',country:'India',admin1:'Meghalaya',latitude:25.3,longitude:91.7}]:q==='London'?[{name:'London',country_code:'GB',country:'United Kingdom',latitude:51.507,longitude:-0.128},{name:'London',country_code:'CA',country:'Canada',latitude:42.983,longitude:-81.233}]:[];
  await route.fulfill({json:{results:places.filter(p=>!country||p.country_code===country)},headers:{'access-control-allow-origin':'*'}});
 });
@@ -157,6 +163,19 @@ try{
  assert.match(await page.locator('#embed-markdown').inputValue(),/lat=39\.904&lon=116\.407/);
  assert.doesNotMatch(await page.locator('#embed-markdown').inputValue(),/region=/);
  assert.equal(catalogRequests.length,chinaCatalogs);
+ const chinaWeather=requests,chinaSearch=searchCalls,chinaLabels=labelCalls;
+ await page.locator('#language').selectOption('ja');
+ await page.waitForFunction(()=>document.querySelector('#widget-preview').shadowRoot.querySelector('[data-location-name]')?.textContent?.endsWith('北京'));
+ await visible();
+ assert.equal(requests,chinaWeather);assert.equal(searchCalls,chinaSearch);assert.equal(labelCalls,chinaLabels+1);
+ assert.match(await search.inputValue(),/Beijing/);
+ await page.locator('#page-language').selectOption('ja');
+ await page.waitForFunction(()=>document.querySelector('#location-search').value.endsWith('北京'));
+ assert.equal(labelCalls,chinaLabels+1);
+ assert.equal(requests,chinaWeather);
+ await page.locator('#page-language').selectOption('ko');
+ await page.locator('#language').selectOption('ko');await visible();
+ assert.equal(requests,chinaWeather);assert.equal(labelCalls,chinaLabels+1);
  await page.locator('#regional-options summary').click();
  await page.waitForFunction(()=>document.querySelector('#admin-country').value===''&&!document.querySelector('#admin-level-0-picker'));
  assert.equal(await adminCountry.inputValue(),'');assert.equal(await page.locator('#admin-level-0-picker').count(),0);

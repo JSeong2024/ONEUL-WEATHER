@@ -1,9 +1,9 @@
 import {coordinates} from "./location.js?v=9";
-import {placeName} from "./place-name.js?v=3";
+import {placeName} from "./place-name.js?v=4";
 export {placeName};
-import {mountPlaceSearch} from "./place-search.js?v=8";
-import {mountAdminPicker} from "./admin-picker.js?v=3";
-import {resolveCoordinatePlace,isKoreanCoordinateCandidate} from "./admin-regions.js?v=4";
+import {mountPlaceSearch} from "./place-search.js?v=9";
+import {mountAdminPicker} from "./admin-picker.js?v=4";
+import {resolveCoordinatePlace,isKoreanCoordinateCandidate} from "./admin-regions.js?v=5";
 
 export const defaultPlace = {
   lat: 37.506,
@@ -167,6 +167,6 @@ export function mountLocationPicker({t, onSelect}) {
     }
   });
 
-  return {resizeMap, translate};
+  return {resizeMap, translate,refreshName:search.refreshName};
 }
 

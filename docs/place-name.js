@@ -1,5 +1,6 @@
 // Keep the selected locality and its parent distinct. No reverse geocoding or guessed translations.
 import {coordinateLabel,displayName} from './location.js?v=9';
+import {koreanLocalizedParts} from './korean-names.js?v=1';
 const clean=value=>displayName(value);
 const identity=value=>value.normalize('NFKC').toLocaleLowerCase().replace(/[\s·.,]/gu,'');
 function distinct(parts){
@@ -39,7 +40,7 @@ export function placeName(place,lang,mode='standard'){
   return fitPlaceParts(mode==='simple'?[parts.leaf]:mode==='full'?[country,parts.parent,parts.leaf]:[parts.parent,parts.leaf]);
  }
  if(place.regionRow){
-  const {leaf,parent,province,city}=koreanParts(place.regionRow);
+  const {leaf,parent,province,city}=koreanLocalizedParts(place.regionRow,lang,koreanParts(place.regionRow));
   return fitPlaceParts(mode==='simple'?[leaf]:mode==='full'?[country||countryName({countryCode:'KR'},lang),province,city,parent,leaf]:[parent,leaf]);
  }
  if(place.adminPath?.length){
@@ -47,11 +48,12 @@ export function placeName(place,lang,mode='standard'){
   const leaf=parts.at(-1),parent=parts.at(-2)||country;
   return fitPlaceParts(mode==='simple'?[leaf]:mode==='full'?[country,...parts]:[parent,leaf]);
  }
- const leaf=clean(place.labels?.[lang]||place.name);
+ const provider=place.providerNames?.[lang];
+ const leaf=clean(place.labels?.[lang]||provider?.name||place.name);
  if(!leaf)return coordinateLabel(place);
  // Prefer the first-level administrative area (state/province). If it matches
  // the locality, use the country rather than a smaller subordinate area.
- const admin=distinct(place.adminAreas??[]);
+ const admin=distinct(provider?.adminAreas??place.adminAreas??[]);
  const parent=admin[0]&&identity(admin[0])!==identity(leaf)?admin[0]:country;
  return fitPlaceParts(mode==='simple'?[leaf]:mode==='full'?[country,parent,leaf]:[parent,leaf]);
 }

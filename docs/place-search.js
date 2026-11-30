@@ -139,5 +139,5 @@ export function mountPlaceSearch({t,selectedName,onChoose}){
   }
   syncFilter();if(message)tell(message);
  }
- return {translate,sync:close};
+ return {translate,sync:close,refreshName(){if(!editing)input.value=selectedName();}};
 }

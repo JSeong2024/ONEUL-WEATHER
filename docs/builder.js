@@ -1,5 +1,6 @@
-import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=9";
+import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=10";
 import {widgetURL} from "./location.js?v=9";
+import {createPlaceLabelResolver} from "./place-labels.js?v=1";
 import {embedCode, publicEndpoint} from "./service.js?v=4";
 import {pageTranslations} from "./translations.js?v=15";
 import {localPreview} from "./preview.js?v=29";
@@ -7,14 +8,36 @@ import {localPreview} from "./preview.js?v=29";
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 let selectedPlace = defaultPlace;
+const resolvePlaceLabel=createPlaceLabelResolver();
+const pendingLabels=new WeakMap();
 const locationPicker = mountLocationPicker({
   t,
   onSelect(place) {
     selectedPlace = place;
     updateSelectedPlace();
     updateSettings();
+    refreshPlaceNames();
   }
 });
+
+function refreshPlaceNames(){
+  const place=selectedPlace;
+  let pending=pendingLabels.get(place);
+  if(!pending){pending=new Set();pendingLabels.set(place,pending);}
+  for(const lang of new Set([pageLanguage,languageControl.value])){
+    if(pending.has(lang))continue;
+    const request=resolvePlaceLabel(place,lang);
+    if(!request)continue;
+    pending.add(lang);
+    request.then(label=>{
+      pending.delete(lang);
+      if(!label||selectedPlace!==place)return;
+      (place.providerNames??={})[lang]=label;
+      if(lang===pageLanguage){locationPicker.refreshName();updateSelectedPlace();}
+      if(lang===languageControl.value)updateSettings();
+    });
+  }
+}
 
 function updateSelectedPlace() {
   select("#selected-place").textContent = selectedPlace===defaultPlace?"":placeName(selectedPlace, pageLanguage);
@@ -271,6 +294,7 @@ for (const input of [languageControl, ...Object.values(displayControls), ...moti
   input.addEventListener("change", () => {
     feedback.textContent = "";
     updateSettings();
+    if(input===languageControl)refreshPlaceNames();
   });
 }
 refresh.addEventListener("click", () => queuePreview(true));
@@ -325,6 +349,7 @@ function updatePageLanguage() {
   feedback.textContent = "";
   embedFeedback.textContent = "";
   updateSettings();
+  refreshPlaceNames();
 }
 
 pageLanguageControl.addEventListener("change", () => {
