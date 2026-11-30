@@ -71,10 +71,13 @@ test('README coordinate examples use only the public Seoul terminal location',as
 });
 
 test('detailed documentation also uses only public coordinate examples',async()=>{
+ const jp=JSON.parse(await readFile(new URL('../docs/locations/jp/13.json',import.meta.url),'utf8'));
+ const point=jp.nodes.find(n=>n.id==='JP:13104').point;
+ const overseas='https://oneul-weather.oneul.workers.dev/weather.svg?lat='+point.lat.toFixed(3)+'&lon='+point.lon.toFixed(3)+'&name=Shinjuku&lang=en&style=city';
  for(const lang of ['en','ko']){
   const content=await readFile(new URL('../docs/guide/parameters'+(lang==='ko'?'.ko':'')+'.md',import.meta.url),'utf8');
   const example='https://oneul-weather.oneul.workers.dev/weather.svg?lat=37.506&lon=127.006&lang='+lang+'&style=city&showName=false';
-  assert.ok(content.includes(example));
-  assert.doesNotMatch(content.replaceAll(example,''),/lat=-?\d|lon=-?\d|36\.625|127\.461/);
+  assert.ok(content.includes(example));assert.ok(content.includes(overseas));
+  assert.doesNotMatch(content.replaceAll(example,'').replaceAll(overseas,''),/lat=-?\d|lon=-?\d|36\.625|127\.461/);
  }
 });
