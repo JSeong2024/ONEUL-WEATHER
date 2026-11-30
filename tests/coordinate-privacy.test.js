@@ -7,7 +7,7 @@ const translations={"en":"Coordinates specify the region for weather queries. Ge
 
 test('coordinate privacy notice is visible and associated with both inputs',async()=>{
   const html=await readFile(new URL('../docs/index.html',import.meta.url),'utf8');
-  const section=html.slice(html.indexOf('<section aria-labelledby="coordinate-title"'),html.indexOf('<section aria-labelledby="design-title"'));
+  const section=html.slice(html.indexOf('<section aria-labelledby="coordinate-title"'),html.indexOf('</section>',html.indexOf('<section aria-labelledby="coordinate-title"')));
   assert.ok(section.includes(notice));
   assert.match(section,/<p class="hint" id="coordinate-privacy-notice">/);
   for(const id of ['lat','lon'])assert.match(section,new RegExp('id="'+id+'" aria-describedby="coordinate-privacy-notice" type="number"'));
