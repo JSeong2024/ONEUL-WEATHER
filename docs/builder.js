@@ -1,7 +1,7 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
 import {widgetURL} from "./location.js";
 import {checkService, embedCode, publicEndpoint, supportsForecastLayout} from "./service.js?v=2";
-import {pageTranslations} from "./translations.js?v=2";
+import {pageTranslations} from "./translations.js?v=3";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
