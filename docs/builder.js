@@ -1,7 +1,7 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=11";
 import {widgetURL} from "./location.js?v=9";
 import {createPlaceLabelResolver} from "./place-labels.js?v=1";
-import {embedCode, publicEndpoint} from "./service.js?v=4";
+import {embedCode, publicEndpoint} from "./service.js?v=5";
 import {pageTranslations} from "./translations.js?v=16";
 import {localPreview} from "./preview.js?v=32";
 

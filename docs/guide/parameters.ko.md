@@ -113,3 +113,15 @@ https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=ko&st
 ## 기존 URL 호환성
 
 기존 `style=pixel` 링크는 City로 연결됩니다. 이전 버전의 `days=7`은 허용되며 `summary`에서는 최대 2일, 고급 일별 스타일에서는 최대 5일로 제한됩니다. 고급 스타일이 지정되지 않은 기존 `days=3`, `4`, `5` 링크도 내일 요약을 사용합니다.
+
+## 기상 JSON과 현지 시각
+
+`GET /weather.json`은 SVG와 동일한 위치 및 예보 기간 옵션을 사용하며 정규화된 `weather`와 이전 데이터 사용 여부인 `stale`을 반환합니다. `weather.time`과 시간별 `time`은 기존 현지 시각 문자열을 유지하며, `weather.currentEpoch` 및 시간별 `epoch`는 제공 가능한 경우 Unix 초를 반환합니다. 서머타임 전환 구간의 실제 시각 비교에는 epoch를 사용하세요. `timezone`은 현지 시간대이며 `utcOffsetSeconds`는 공급자의 UTC 시차로, 미래의 모든 예보에 동일하게 적용된다는 뜻은 아닙니다. 일별 집계는 공급자 자료를 따릅니다. 일출·일몰 정보가 없으면 `—`로 표시합니다.
+
+일본 등 해외 위젯은 좌표를 지정합니다. 예를 들어 다음과 같이 사용할 수 있습니다.
+
+```text
+https://oneul-weather.oneul.workers.dev/weather.svg?lat=35.694&lon=139.703&name=Shinjuku&lang=en&style=city
+```
+
+URL의 `name`을 직접 지정하면 입력한 이름을 그대로 표시합니다. `lang`만 변경한다고 사용자 지정 지역명이 번역되지는 않습니다. 설정 페이지에서는 코드 생성 전에 사용 가능한 다국어 명칭을 반영합니다.

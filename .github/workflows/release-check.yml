@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'package.json'
       - 'scripts/benchmark.mjs'
       - '.github/workflows/release-check.yml'
 permissions:
@@ -23,7 +24,7 @@ jobs:
       - run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
       - name: Prepare STEP 01 baseline and candidate artwork
         run: |
-          git fetch --no-tags --depth=1 origin 93b59da019655feeb92e91dc78adf390573432c7
+          git fetch --no-tags --depth=1 origin 2fc0a8961251c615f666ac24f5b501684724ce61
           git worktree add --detach "$RUNNER_TEMP/oneul-baseline" FETCH_HEAD
           ln -s "$PWD/node_modules" "$RUNNER_TEMP/oneul-baseline/node_modules"
           node scripts/prepare-assets.js --strict

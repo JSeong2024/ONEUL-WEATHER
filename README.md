@@ -23,7 +23,7 @@
 ## Quick start
 
 1. Open the [widget configurator](https://jseong2024.github.io/ONEUL-WEATHER/?ui=en&lang=en).
-2. Select a location, choose the widget style, and customize the displayed information.
+2. Enter a location, choose the widget style, and customize the displayed information. The initial preview uses Seocho-gu, Seoul; the search field starts empty.
 3. Open **Embed code**, click **Copy** next to Markdown or HTML, and paste the code into your README.
 
 To use the default example for Seocho-gu, Seoul, copy one of the snippets below. Both use its administrative code instead of coordinates.
@@ -68,7 +68,9 @@ To use the default example for Seocho-gu, Seoul, copy one of the snippets below.
   </tbody>
 </table>
 
-The page language and widget language can be set independently. Search for a place worldwide, narrow the search with the country filter, or choose a point on the map or enter coordinates directly. The **Find by administrative area** menu offers detailed lists for South Korea and Japan only. Other countries use the same global search and map tools. The preview shows real weather for the selected location; style illustrations do not request weather data.
+The page and widget can each use Korean, English or Japanese. Search for a place worldwide and use the filter button beside the search field to narrow results by country. Alternatively, choose a point on the map or enter coordinates. **Find by administrative area** offers detailed lists for South Korea and Japan; choose the country and area, then select **Apply location**. Other countries use the global search, map and coordinate tools. Administrative lists load only when needed. Location names use available translations or the original name when a translation is missing.
+
+The preview shows real weather for the selected location. Changing the search filter or browsing administrative lists does not change the widget until a location is selected.
 
 ### Forecast customization
 
@@ -92,7 +94,7 @@ Choose which groups to show outside the banner: location name, current weather a
 
 [Example: current weather and supplemental information outside the banner](https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&name=Seocho-gu&style=city&bannerOutside=weather,metrics)
 
-> **Version compatibility:** The configurator and deployed Worker may have different versions. The latest features require Worker v1.2.0 or later. Older Workers may fall back to an Open-Meteo preview.
+> **Version compatibility:** The configurator and deployed Worker may have different versions. Use Worker v1.3.0 with the v1.3.0 configurator. Older Workers may still display existing widgets; the configurator can fall back to Open-Meteo if the shared weather endpoint is unavailable.
 
 ## Add the widget to a GitHub profile
 
@@ -147,6 +149,7 @@ City uses local sunrise, sunset and Moon illumination, along with weather-depend
 ## Weather data and updates
 
 - For supported Korean regions, KMA data takes priority when the service key is configured. Open-Meteo fills unavailable fields and provides global forecasts. Air quality comes from CAMS via Open-Meteo.
+- Hourly forecasts use actual timestamps and local time zones, including daylight saving changes and fractional-hour offsets. Unavailable polar sunrise or sunset times are not shown as midnight.
 - The Worker returns cached weather when available. The configurator uses the shared data endpoint when supported and falls back to Open-Meteo if necessary. Older cached data is identified when used for outage recovery.
 - Repository SVGs are scheduled to refresh every 15 minutes; GitHub Actions and image caching can delay visible updates.
 - Public widget URLs expose a location code or coordinates even when the location name is hidden. Avoid using coordinates that identify your home or another private location. Map tiles are requested when the map is opened.
@@ -159,6 +162,7 @@ See the [deployment guide](docs/guide/deployment.md) for Worker deployment, API 
 
 - [KMA](https://www.data.go.kr/data/15084084/openapi.do) — Observations and short-term forecasts (KOGL Type 1).
 - [Open-Meteo](https://open-meteo.com/) — Global weather and forecasts.
+- [GeoNames](https://www.geonames.org/) — Place search and multilingual names via [Open-Meteo Geocoding](https://open-meteo.com/en/docs/geocoding-api).
 - [CAMS](https://atmosphere.copernicus.eu/) — Air quality via Open-Meteo.
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) — Map data and tiles.
 - [Japan Digital Agency ABR](https://www.digital.go.jp/policies/base_registry_address) — Japanese administrative codes and representative points; see the [catalog notes](docs/locations/README.md) for attribution and terms.

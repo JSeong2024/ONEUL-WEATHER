@@ -16,7 +16,7 @@ npm run smoke:worker -- https://oneul-weather.oneul.workers.dev
 
 이미 설정된 로컬 저장소에서는 설치 및 검증 전에 `git pull --ff-only origin main`으로 최신 소스를 가져옵니다. 일반적인 배포에서는 추적 중인 미리보기 번들을 다시 생성할 필요가 없습니다. 공통 렌더러를 변경한 경우에만 `npm run build:preview`를 실행하고 생성 파일을 함께 커밋하세요.
 
-배포 후 Wrangler가 출력한 HTTPS 주소의 `/health`를 열어 배포 버전과 `weatherJSON`, `advancedForecast`, `bannerPlacement` 지원 여부를 확인합니다. 유효한 지역으로 `/weather.svg` 및 `/weather.json`을 확인하세요. JSON 경로는 정규화된 기상 데이터와 이전 데이터 사용 여부를 반환하며 Worker의 기상 캐시와 요청 제한을 공유합니다.
+배포 후 Wrangler가 출력한 HTTPS 주소의 `/health`를 열어 배포 버전과 `weatherJSON`, `advancedForecast`, `bannerPlacement`, `weatherTimeEpoch` 지원 여부를 확인합니다. 유효한 지역으로 `/weather.svg` 및 `/weather.json`을 확인하세요. JSON 경로는 정규화된 기상 데이터와 이전 데이터 사용 여부를 반환하며 Worker의 기상 캐시와 요청 제한을 공유합니다.
 
 ```bash
 curl -s "https://oneul-weather.oneul.workers.dev/health"
@@ -69,9 +69,13 @@ npx wrangler secret put KMA_SERVICE_KEY
 
 [Browser UI 워크플로](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/browser.yml)는 고정 기상 데이터를 사용해 Chromium에서 반응형 레이아웃과 조작 기능을 검사합니다. [Optimize artwork 워크플로](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/optimize-artwork.yml)는 PNG 경량화 및 품질 검사용 개발 도구이며 실행 환경 의존성이 아닙니다. 최적화한 에셋을 main에 커밋할 수 있습니다.
 
+## 정식 배포 검증
+
+공식 Worker를 배포한 뒤 `npm run smoke:worker`와 `node scripts/smoke-global.mjs --worker`를 실행합니다. 수동 [Release 검증 및 공개 워크플로](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/publish-release.yml)는 자동 테스트, 브라우저 회귀 검사, 운영 Worker와 Pages 검증을 수행합니다. 기본값은 검증만 수행하는 방식입니다. 공개 옵션을 명시적으로 선택하고 모든 검사가 성공한 경우에만 Release를 생성합니다. 워크플로에서 Worker를 자동 배포하지 않습니다.
+
 ## 서비스 한도 및 이용 조건
 
-현재 Worker 설정은 Cloudflare 위치별로 클라이언트 요청을 60초당 30회, 외부 기상 조회 작업을 60초당 20회로 제한합니다. 정상 기상 데이터는 일반적으로 10분(대기질 누락 시 1분) 캐시합니다. 장애 시 최대 30분 동안 이전 조회 자료를 사용하며 이전 데이터임을 표시합니다. SVG 캐시 헤더는 일반적으로 5분이며 상황에 따라 더 짧아질 수 있습니다. GitHub 이미지 캐시로 표시가 지연될 수 있습니다.
+현재 Worker 설정은 Cloudflare 위치별로 클라이언트 요청을 60초당 30회, 외부 기상 조회 작업을 60초당 20회로 제한합니다. 정상 기상 데이터는 일반적으로 10분(대기질 누락 시 1분) 캐시합니다. 장애 시 같은 현지 예보 날짜의 이전 조회 자료를 최대 30분 동안 사용하며 이전 데이터임을 표시합니다. SVG 캐시 헤더는 일반적으로 5분이며 상황에 따라 더 짧아질 수 있습니다. GitHub 이미지 캐시로 표시가 지연될 수 있습니다.
 
 공개 운영 전에 관련 이용 조건을 확인하세요:
 

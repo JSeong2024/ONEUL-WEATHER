@@ -113,3 +113,15 @@ https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&lang=en&st
 ## Compatibility
 
 Existing `style=pixel` links are mapped to City. The legacy `days=7` value is accepted and capped at two days for `summary`, or five for advanced daily styles. Existing `days=3`, `4`, and `5` links without an advanced style still use the tomorrow summary.
+
+## Weather JSON and local time
+
+`GET /weather.json` accepts the same location and forecast duration options as the SVG endpoint. It returns normalized `weather` data and a `stale` flag. The `weather.time` and hourly `time` strings remain local civil time; `weather.currentEpoch` and hourly `epoch` provide Unix seconds when available. Use the epoch fields to compare instants across daylight saving transitions. `timezone` identifies the local time zone; `utcOffsetSeconds` is the provider offset, not a guarantee that every future forecast hour uses that offset. Daily aggregates follow the provider's daily data. Unavailable sunrise and sunset are represented by `—`.
+
+For Japanese and other overseas widgets use coordinates, for example:
+
+```text
+https://oneul-weather.oneul.workers.dev/weather.svg?lat=35.694&lon=139.703&name=Shinjuku&lang=en&style=city
+```
+
+An explicit `name` is displayed as supplied; changing `lang` alone does not translate a custom URL name. The configurator resolves available localized names before generating the URL.

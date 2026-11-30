@@ -28,3 +28,13 @@ test('deployment smoke checks reject outdated versions and stale weather',async(
    return response;
  }}),/stale/);
 });
+
+import {buildPreview} from '../scripts/build-preview.js';
+test('browser bundle generation is independent of checkout line endings',async()=>{
+ const files=['astronomy','options','weather','sprites','pixel','city','render-format','render-forecast','render'];
+ const sources=Object.fromEntries(await Promise.all(files.map(async name=>[name,await readFile(new URL('../src/'+name+'.js',import.meta.url),'utf8')])));
+ const windows=Object.fromEntries(Object.entries(sources).map(([name,source])=>[name,source.replace(/\r?\n/g,'\r\n')]));
+ assert.equal(buildPreview(windows),buildPreview(sources));
+ const tracked=await readFile(new URL('../docs/preview-engine.js',import.meta.url),'utf8');
+ assert.equal(buildPreview(sources),tracked.replace(/\r\n/g,'\n'));
+});

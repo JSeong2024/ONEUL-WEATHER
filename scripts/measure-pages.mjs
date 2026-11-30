@@ -1,5 +1,9 @@
 import {chromium} from 'playwright-core';
 import {performance} from 'node:perf_hooks';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const expected=process.argv[2];
+const expectedBuilder=expected?(await readFile(new URL('../docs/index.html',import.meta.url),'utf8')).match(/src="(builder\.js\?v=\d+)"/)?.[1]:null;
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH});
 const samples=[];
 try{
@@ -19,6 +23,14 @@ try{
     if(!response?.ok())throw Error('Pages HTTP '+response?.status());
     await page.locator('#widget-preview svg.deployed-weather').waitFor({state:'visible',timeout:45000});
     await page.waitForFunction(()=>!document.querySelector('#widget-preview').hasAttribute('aria-busy'),{},{timeout:10000});
+    if(expected){
+     assert.equal(await page.locator('.version').textContent(),'v'+expected);
+     assert.equal(await page.locator('script[type=module][src^="builder.js"]').getAttribute('src'),expectedBuilder);
+     const worker= [...requests.values()].filter(x=>x.url.includes('oneul-weather.oneul.workers.dev/weather.json'));
+     assert.equal(worker.length,1,'Expected one Worker weather request');assert.equal(worker[0].status,200);
+     assert.equal([...requests.values()].filter(x=>/open-meteo\.com\//.test(x.url)).length,0,'Unexpected direct weather fallback');
+     assert.equal([...requests.values()].filter(x=>/\/locations\/.*\.json(?:\?|$)/.test(x.url)).length,0);
+    }
     previewReady=true;
    }finally{
     const urls=[...requests.values()],elapsedMs=Math.round(performance.now()-start);

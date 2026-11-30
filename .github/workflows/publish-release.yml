@@ -1,0 +1,73 @@
+name: Release verification and publication
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the release only after every check passes
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: official-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -s ".github/release-notes/v$version.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: npm install --omit=dev --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - run: npm run check
+      - name: Browser regression tests
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          node scripts/check-browser.mjs
+      - name: Verify live Worker
+        run: |
+          npm run smoke:worker
+          node scripts/smoke-global.mjs --worker
+          node scripts/smoke-japan.mjs
+      - name: Verify deployed Pages
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          node scripts/measure-pages.mjs "$VERSION"
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && inputs.publish == true
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish verified source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          # Refuse if source changed during verification (generated weather files may change).
+          git fetch --no-tags origin main
+          git diff --exit-code "$GITHUB_SHA" FETCH_HEAD -- . ':!docs/live/**'
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag"; then
+            echo "Tag already exists; refusing to overwrite it."
+            exit 1
+          else
+            status=$?
+            test "$status" -eq 2
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --title "ONEUL WEATHER $tag" --notes-file ".github/release-notes/$tag.md" --latest

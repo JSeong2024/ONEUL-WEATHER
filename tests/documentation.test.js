@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {parseOptions} from '../src/options.js';
 import krData from '../docs/locations/kr.json' with {type:'json'};
 import {catalogRows,regionName} from '../docs/regions.js';
-const docs=['README.md','docs/README.ko.md','docs/guide/parameters.md','docs/guide/parameters.ko.md','docs/guide/deployment.md','docs/guide/deployment.ko.md'];
+const docs=['README.md','docs/README.ko.md','docs/guide/parameters.md','docs/guide/parameters.ko.md','docs/guide/deployment.md','docs/guide/deployment.ko.md','.github/release-notes/v1.3.0.md','docs/locations/README.md'];
 const regions=new Map(catalogRows(krData).map(r=>[r.code,{...r,name:regionName(r)}]));
 const load=p=>readFile(new URL('../'+p,import.meta.url),'utf8');
 const localLinks=s=>[...s.matchAll(/\]\(([^\s)]+)\)|href="([^"]+)"/g)].map(m=>m[1]??m[2]).filter(u=>!/^https?:|^#|^mailto:/.test(u));

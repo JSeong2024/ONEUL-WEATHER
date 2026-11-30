@@ -16,7 +16,7 @@ npm run smoke:worker -- https://oneul-weather.oneul.workers.dev
 
 For an already configured local checkout, update with `git pull --ff-only origin main` before installing and verifying. Do not regenerate the tracked preview bundle during a routine deployment; use `npm run build:preview` only after changing shared renderer sources. Commit the resulting bundle with those changes.
 
-After deployment, open `/health` at the HTTPS origin shown by Wrangler. Check the deployed version and the `weatherJSON`, `advancedForecast`, and `bannerPlacement` flags. Test `/weather.svg` and `/weather.json` with a valid location. The JSON endpoint returns normalized weather and a stale-data flag; it shares the Worker’s weather cache and request limits.
+After deployment, open `/health` at the HTTPS origin shown by Wrangler. Check the deployed version and the `weatherJSON`, `advancedForecast`, `bannerPlacement`, and `weatherTimeEpoch` flags. Test `/weather.svg` and `/weather.json` with a valid location. The JSON endpoint returns normalized weather and a stale-data flag; it shares the Worker’s weather cache and request limits.
 
 ```bash
 curl -s "https://oneul-weather.oneul.workers.dev/health"
@@ -69,9 +69,13 @@ To refresh manually, open [Update weather](https://github.com/JSeong2024/ONEUL-W
 
 The [Browser UI workflow](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/browser.yml) also runs Chromium interaction and responsive-layout checks using fixture weather. The [Optimize artwork workflow](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/optimize-artwork.yml) is a development tool for resizing and quality-checking PNGs; it is not a runtime dependency and can commit optimized assets to main.
 
+## Release verification
+
+For the official deployment, run `npm run smoke:worker` and `node scripts/smoke-global.mjs --worker` after deploying. The manual [Release verification and publication workflow](https://github.com/JSeong2024/ONEUL-WEATHER/actions/workflows/publish-release.yml) runs automated tests, browser regression checks, live Worker checks and Pages checks. Its default mode is verification only. Publication requires explicitly selecting the publish option; the workflow creates the release only if all checks pass. It never deploys the Worker.
+
 ## Service limits and provider terms
 
-The current Worker configuration limits clients to 30 requests per 60 seconds and upstream lookup work to 20 per 60 seconds, per Cloudflare location. Weather data is normally cached for 10 minutes (one minute when air quality is unavailable). Previous successful data may be reused for up to 30 minutes during an outage; the response indicates stale data. SVG cache headers are usually five minutes, with shorter caching in some conditions. GitHub’s own image cache can delay updates.
+The current Worker configuration limits clients to 30 requests per 60 seconds and upstream lookup work to 20 per 60 seconds, per Cloudflare location. Weather data is normally cached for 10 minutes (one minute when air quality is unavailable). Previous successful data for the same local forecast date may be reused for up to 30 minutes during an outage; the response indicates stale data. SVG cache headers are usually five minutes, with shorter caching in some conditions. GitHub’s own image cache can delay updates.
 
 Review the applicable terms before public operation:
 
