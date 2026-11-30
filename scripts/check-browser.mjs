@@ -1,0 +1,96 @@
+// Real Chromium regression checks with deterministic fixture weather and local artwork.
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {chromium} from 'playwright';
+
+const root=resolve('docs'),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
+const server=createServer(async(req,res)=>{
+ try{
+  const path=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));
+  const file=path===root?resolve(root,'index.html'):path;
+  if(!file.startsWith(root+sep))throw Error('Invalid path');
+  const data=await readFile(file);res.writeHead(200,{'content-type':types[extname(file)]??'application/octet-stream'});res.end(data);
+ }catch{res.writeHead(404);res.end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const origin='http://127.0.0.1:'+server.address().port;
+const days=Array.from({length:5},(_,i)=>({date:'2026-12-0'+(i+1),code:i%2?73:0,high:10-i,low:-3-i,rain:60,am:{code:0,rain:0},pm:{code:73,rain:100},sunrise:'07:30',sunset:'17:20'}));
+const weather={temperature:8,apparent:6,humidity:50,wind:2,direction:90,uv:1,air:{pm10:20,pm25:10},sunrise:'07:30',sunset:'17:20',code:0,day:true,time:'2026-12-01T10:00',timezone:'Asia/Seoul',utcOffsetSeconds:32400,days,hours:Array.from({length:24},(_,i)=>({time:new Date(Date.UTC(2026,11,1,11+i)).toISOString().slice(0,16),code:i%2?73:0,day:i<6,temperature:8-i%5,rain:i%2?60:0})),kmaUsed:true};
+const browser=await chromium.launch({headless:true});
+const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce',locale:'ko-KR',permissions:['clipboard-read','clipboard-write']});
+const page=await context.newPage(),errors=[];
+page.on('pageerror',err=>errors.push(String(err)));
+let fail=false,requests=0,delay=0;
+await page.route('https://oneul-weather.oneul.workers.dev/**',async route=>{
+ if(!route.request().url().includes('/weather.json'))return route.abort();
+ requests++;if(delay)await new Promise(resolve=>setTimeout(resolve,delay));
+ if(fail)return route.fulfill({status:429,headers:{'access-control-allow-origin':'*'},body:'{}'});
+ return route.fulfill({json:{weather,stale:false},headers:{'access-control-allow-origin':'*'}});
+});
+await page.route('https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/**',async route=>{
+ const path=route.request().url().split('/main/assets/')[1];
+ try{await route.fulfill({body:await readFile(resolve('assets',path)),contentType:types[extname(path)]??'application/octet-stream',headers:{'access-control-allow-origin':'*'}});}
+ catch{await route.fulfill({status:404,headers:{'access-control-allow-origin':'*'}});}
+});
+// No external network is needed; astronomy's built-in offline fallback is used.
+await page.route('https://unpkg.com/**',route=>route.abort());
+const widget=page.locator('#widget-preview svg.deployed-weather');
+const visible=async()=>{await widget.waitFor({state:'visible'});await page.waitForFunction(()=>!document.querySelector('#widget-preview').hasAttribute('aria-busy'));};
+const tab=id=>page.locator('#tab-'+id).click();
+const state=async selector=>page.locator(selector).count();
+try{
+ await page.goto(origin+'/?ui=ko');
+ await visible();
+ assert.equal(await page.locator('[data-copy-format]').allTextContents().then(a=>a.every(s=>s.trim()==='복사')),true);
+ const original=await widget.getAttribute('viewBox');
+ await tab('info');
+ await page.locator('#show-metrics').uncheck();
+ assert.equal(await widget.isVisible(),true,'Previous SVG must stay visible during update');
+ await visible();
+ assert.equal(await state('#widget-preview [data-banner-group="metrics"]'),0);
+ await page.locator('#show-metrics').check();await visible();
+ await page.locator('#days').selectOption('5');await tab('advanced');await visible();
+ assert.ok(await page.locator('[data-forecast-select="daily-style"][data-value="summary"]').isDisabled());
+ assert.equal(await page.locator('[data-forecast-select="daily-style"][data-value="cards"]').getAttribute('aria-pressed'),'true');
+ await page.locator('[data-forecast-select="daily-style"][data-value="flow"]').click();
+ await page.locator('#daily-mode').selectOption('split');await visible();
+ assert.equal(await page.locator('#widget-preview [data-section="daily-forecast"]').getAttribute('data-daily-mode'),'split');
+ for(let mask=0;mask<8;mask++){
+   for(const [i,k] of ['name','weather','metrics'].entries())await page.locator('#banner-outside input[value="'+k+'"]').setChecked(Boolean(mask&(1<<i)));
+   await visible();
+   for(const [i,k] of ['name','weather','metrics'].entries())assert.equal(await page.locator('#widget-preview [data-banner-group="'+k+'"]').getAttribute('data-placement'),mask&(1<<i)?'outside':'inside');
+ }
+ await tab('info');await page.locator('#days').selectOption('0');await page.locator('#hours').selectOption('0');await tab('advanced');await visible();
+ assert.ok(await page.locator('#daily-mode').isDisabled());assert.ok(await page.locator('#rain-display').isDisabled());assert.ok(await page.locator('[data-forecast-select="hour-style"][data-value="flow"]').isDisabled());
+ await tab('basic');await page.locator('[data-style="classic"]').click();await tab('advanced');await visible();
+ assert.ok(await page.locator('#banner-outside input[value="weather"]').isDisabled());
+ const icon=page.locator('#widget-preview [data-weather-tooltip]').first();await icon.focus();assert.equal(await page.locator('#weather-tooltip').evaluate(n=>n.classList.contains('visible')),true);
+ await page.keyboard.press('Escape');assert.equal(await page.locator('#weather-tooltip').evaluate(n=>n.classList.contains('visible')),false);
+ // Failure after a successful preview must preserve its SVG.
+ const prior=await widget.getAttribute('viewBox');fail=true;delay=350;
+ await page.locator('#refresh').click();assert.ok(await widget.isVisible());await visible();
+ assert.equal(await widget.getAttribute('viewBox'),prior);assert.match(await page.locator('#preview-status').innerText(),/이전 미리보기/);
+ fail=false;delay=0;
+ await page.locator('#refresh').click();await visible();
+ await tab('embed');await page.locator('[data-copy-format="markdown"]').click();
+ assert.equal(await page.locator('#embed-feedback').innerText(),'복사 완료');
+ assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),await page.locator('#embed-markdown').inputValue());
+ for(const lang of ['ko','en','ja']){
+   await page.locator('#page-language').selectOption(lang);
+   const expected={ko:'복사',en:'Copy',ja:'コピー'}[lang];
+   assert.ok((await page.locator('[data-copy-format]').allTextContents()).every(s=>s.trim()===expected));
+   for(const width of [320,360,390,430,610,768,1024,1440]){
+    await page.setViewportSize({width,height:900});
+    for(const id of ['basic','info','advanced','embed']){
+      await tab(id);
+      const bounds=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,actions:document.querySelector('.preview-actions').getBoundingClientRect().width,preview:document.querySelector('#widget-preview').getBoundingClientRect().width}));
+      assert.ok(bounds.scroll<=bounds.width+1,lang+' '+width+' '+id+' horizontal overflow '+JSON.stringify(bounds));
+      assert.ok(Math.abs(bounds.actions-bounds.preview)<1,lang+' '+width+' preview alignment');
+    }
+   }
+ }
+ assert.deepEqual(errors,[]);
+ console.log('Chromium: 96 responsive tab/language/viewport combinations passed; 8 banner placements, disabled controls, copy, tooltip and retained preview passed. Worker fixture requests:',requests,'initial viewBox:',original);
+}finally{await context.close();await browser.close();await new Promise(resolve=>server.close(resolve));}
