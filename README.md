@@ -1,5 +1,15 @@
-# ONEUL WEATHER
+<p align="center">
+  <img src="https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/.github/assets/oneul-weather-logo.png" width="50%" alt="ONEUL WEATHER">
+</p>
 
+<h3 align="center">Weather for your everyday.</h3>
+
+<p align="center">
+  Live weather and forecasts for your
+  <strong>GitHub profile</strong> or <strong>README</strong>.
+</p>
+
+# ONEUL WEATHER
 Live weather and forecasts for your **GitHub profile** or **README**.
 
 **[Create a widget](https://jseong2024.github.io/ONEUL-WEATHER/)** · [한국어](docs/README.ko.md) · [v1.1.0 release notes](https://github.com/JSeong2024/ONEUL-WEATHER/releases/tag/v1.1.0)
