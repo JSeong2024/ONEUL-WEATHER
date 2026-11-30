@@ -21,7 +21,7 @@ export async function checkService(origin,fetcher=fetch,signal=AbortSignal.timeo
   if(!r.ok)throw Error('Service unavailable');
   const data=await r.json();
   if(data?.status!=='ok'||typeof data.version!=='string')throw Error('Unexpected service response');
-  return {version:data.version,rateLimit:data.rateLimit===true};
+  return {version:data.version,rateLimit:data.rateLimit===true,...(data.metricsTiles===true?{metricsTiles:true}:{})};
 }
 
 // Keep coordinate URLs until the deployed Worker advertises region-code support.

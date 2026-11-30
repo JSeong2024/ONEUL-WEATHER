@@ -53,7 +53,23 @@ test('today is in the current summary and tomorrow follows the hourly forecast',
   assert.match(svg,/최저 1° · 최고 12°/);
   assert.match(svg,/강수 60%/);
   assert.ok(svg.indexOf('시간별 예보')<svg.indexOf('내일'));
-  assert.ok(svg.indexOf('내일')<svg.indexOf('미세먼지'));
+  assert.ok(svg.indexOf('내일')<svg.indexOf('초미세먼지'));
+});
+test('extra weather uses six equal tiles and independent daylight times',()=>{
+  const weather={...w,sunrise:'07:24',sunset:'17:15'};
+  const svg=renderWeather(options('style=classic&sections=metrics'),weather);
+  const tiles=[...svg.matchAll(/data-metric="([^"]+)" transform="translate\((\d+) (\d+)\)"/g)];
+  assert.deepEqual(tiles.map(([,key])=>key),['wind','direction','uv','pm25','sunrise','sunset']);
+  assert.deepEqual(tiles.map(([, ,x,y])=>[x,y]),[['20','148'],['168','148'],['316','148'],['20','186'],['168','186'],['316','186']]);
+  assert.equal((svg.match(/class="metric-tile" width="144" height="34"/g)??[]).length,6);
+  assert.match(svg,/일출<\/text>[^>]*>07:24<\/text>/);
+  assert.match(svg,/일몰<\/text>[^>]*>17:15<\/text>/);
+  assert.match(svg,/>미세먼지<\/text>[^>]*>10\.0 µg\/m³<\/text>/);
+  assert.doesNotMatch(render('style=classic&sections=none'),/data-metric=/);
+  for(const [lang,label] of [['en','Sunrise'],['ja','日の出']]){
+    const localized=renderWeather({...options('style=classic&sections=metrics'),lang},{...weather,sunrise:null});
+    assert.match(localized,new RegExp(label+'</text>[^>]*>—</text>'));
+  }
 });
 test('local rollover displays a purple tomorrow badge and purple later times in each locale',()=>{
   const weather={...w,time:'2026-12-31T22:00',days:[{...w.days[0],date:'2026-12-31'},{...w.days[1],date:'2027-01-01'}],

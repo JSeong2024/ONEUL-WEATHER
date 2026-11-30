@@ -677,7 +677,7 @@ const motionCss='.sun-spin{transform-origin:32px 30px;animation:spin 24s linear 
 function frame(o,body,title,height=248){
   const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED',violet:'#5A35BA'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254',violet:'#CCB9FF'};
   const p=o.theme==='custom'?{bg:o.bg,fg:o.fg,muted:o.fg,line:o.accent,violet:'#E8DFFF'}:o.theme==='dark'?dark:light;
-  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-date-text{fill:#FFF}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
+  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-date-text{fill:#FFF}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
   const motionGroups={celestial:'.px-star,.star,.sun-spin',clouds:'.px-cloud,.cloud-drift',precipitation:'.px-rain,.px-snow,.px-hail,.px-bolt,.rain-fall,.snow-fall,.bolt',atmosphere:'.px-fog,.px-dust,.fog-drift'};
   const disabled=Object.entries(motionGroups).filter(([key])=>o.motion&&!o.motion.includes(key)).map(([,selectors])=>selectors).join(',');
   const motion=o.animated&&o.style!=='city'?(o.style==='pixel'?pixelCss:motionCss)+(disabled?disabled+'{animation:none!important}':''):'';
@@ -741,23 +741,29 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   const [today,tomorrow]=w.days;
   const forecastDate=today?.date??w.time.slice(0,10);
   const hours=(w.hours??[]).filter(h=>h.time>w.time).slice(0,o.hours??6);
-  const extraLabels={en:['Wind','UV index','PM10','PM2.5','Sunrise / sunset','Hourly forecast','Wind direction'],ko:['풍속','자외선지수','미세먼지','초미세먼지','일출 / 일몰','시간별 예보','풍향'],ja:['風速','UV指数','PM10','PM2.5','日の出 / 日の入り','時間別予報','風向']}[o.lang];
+  const extraLabels={
+    en:{wind:'Wind speed',direction:'Wind direction',uv:'UV index',pm10:'PM10',pm25:'PM2.5',sunrise:'Sunrise',sunset:'Sunset',hourly:'Hourly forecast'},
+    ko:{wind:'풍속',direction:'풍향',uv:'자외선지수',pm10:'미세먼지',pm25:'초미세먼지',sunrise:'일출',sunset:'일몰',hourly:'시간별 예보'},
+    ja:{wind:'風速',direction:'風向',uv:'UV指数',pm10:'PM10',pm25:'PM2.5',sunrise:'日の出',sunset:'日の入り',hourly:'時間別予報'}
+  }[o.lang];
   const num=(v,suffix='',digits=1)=>Number.isFinite(v)?v.toFixed(digits)+suffix:'—';
-  const metrics=[[extraLabels[0],num(w.wind,' m/s')],[extraLabels[6],num(w.direction,'°',0)],[extraLabels[1],num(w.uv)],[extraLabels[2],num(w.air?.pm10,' µg/m³')],[extraLabels[3],num(w.air?.pm25,' µg/m³')],[extraLabels[4],(w.sunrise??'—')+' / '+(w.sunset??'—')]];
   const header='<a href="https://github.com/JSeong2024/ONEUL-WEATHER" aria-label="ONEUL WEATHER on GitHub"><text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted" text-decoration="underline">ONEUL WEATHER</text></a>'+(o.showName===false?'':'<text x="20" y="49" font-size="18" font-weight="600">'+escapeXml(short(o.name,24))+'</text>');
   const current='<g transform="translate(17 59) scale(1.15)">'+weatherIcon(w.code,w.day,o.animated&&o.style==='classic',Math.max(w.rainAmount??0,w.showers??0,w.snowAmount??0))+'</g><text x="100" y="100" font-size="31" font-weight="700" class="accent">'+temp(w.temperature,o.unit,true)+o.unit.toUpperCase()+'</text><text x="102" y="122" font-size="14" class="muted">'+escapeXml(label(w.code))+'</text>';
   const showTomorrow=enabled('daily')&&o.days!==0&&tomorrow;
   const summary=[];
   if(today&&(enabled('details')||showTomorrow))summary.push([l.today,t(today.low)+' / '+t(today.high)]);
   if(enabled('details'))summary.push([l.feels,temp(w.apparent,o.unit,true)],[l.humidity,percent(w.humidity)],[l.rain,percent(today?.rain)]);
-  const details=summary.length?'<rect class="summary-bg" x="254" y="57" width="206" height="'+(15+summary.length*15)+'" rx="7"/>'+summary.map(([label,value],i)=>{
-    const row=71+i*15;
+  if(enabled('metrics'))summary.push([extraLabels.pm10,num(w.air?.pm10,' µg/m³')]);
+  const summaryStep=summary.length>4?12:15;
+  const summaryHeight=15+summary.length*summaryStep;
+  const details=summary.length?'<rect class="summary-bg" x="254" y="57" width="206" height="'+summaryHeight+'" rx="7"/>'+summary.map(([label,value],i)=>{
+    const row=71+i*summaryStep;
     return '<text x="266" y="'+row+'" font-size="11" class="muted">'+label+'</text><text x="449" y="'+row+'" text-anchor="end" font-size="12" font-weight="600">'+value+'</text>';
   }).join(''):'';
   let body=current+details,y=140;
   const line=()=>'<path class="line" d="M20 '+y+'H460"/>';
   if(enabled('hourly')&&(o.hours??6)>0){
-    body+=line()+'<text x="20" y="'+(y+18)+'" class="muted" font-size="12">'+extraLabels[5]+'</text>';
+    body+=line()+'<text x="20" y="'+(y+18)+'" class="muted" font-size="12">'+extraLabels.hourly+'</text>';
     const showRain=hours.some(h=>h.rain>0||condition(h.code)>=4);
     body+=hours.map((h,i)=>{
       const x=20+(i%6)*75,row=y+38+Math.floor(i/6)*74;
@@ -786,8 +792,19 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
     y+=48;
   }
   if(enabled('metrics')){
-    body+=line();
-    body+=metrics.map(([k,v],i)=>{const x=20+(i%3)*150,row=y+20+Math.floor(i/3)*38;return '<text x="'+x+'" y="'+row+'" class="muted" font-size="10">'+escapeXml(k)+'</text><text x="'+x+'" y="'+(row+16)+'" font-size="13" font-weight="600">'+escapeXml(v)+'</text>';}).join('');
+    const metrics=[
+      ['wind',num(w.wind,' m/s')],
+      ['direction',num(w.direction,'°',0)],
+      ['uv',num(w.uv)],
+      ['pm25',num(w.air?.pm25,' µg/m³')],
+      ['sunrise',w.sunrise??'—'],
+      ['sunset',w.sunset??'—']
+    ];
+    body+=line()+metrics.map(([key,value],index)=>{
+      const x=20+index%3*148;
+      const top=y+8+Math.floor(index/3)*38;
+      return `<g data-metric="${key}" transform="translate(${x} ${top})"><rect class="metric-tile" width="144" height="34" rx="5"/><text x="6" y="13" class="muted" font-size="10">${extraLabels[key]}</text><text x="6" y="27" font-size="13" font-weight="600">${escapeXml(value)}</text></g>`;
+    }).join('');
     y+=90;
   }
   const attribution=(w.kmaUsed?(o.lang==='ko'?'기상청 · ':'KMA · '):'')+'Open-Meteo'+(w.air?' · CAMS ENSEMBLE':'');

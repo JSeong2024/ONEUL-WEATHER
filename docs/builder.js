@@ -1,6 +1,6 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
 import {widgetURL} from "./location.js";
-import {checkService, embedCode, publicEndpoint, supportsForecastLayout} from "./service.js?v=2";
+import {checkService, embedCode, publicEndpoint, supportsForecastLayout} from "./service.js?v=3";
 import {pageTranslations} from "./translations.js?v=4";
 
 const select = (selector) => document.querySelector(selector);
@@ -100,9 +100,7 @@ const weatherLabels = { ko: "날씨", en: "Weather", ja: "天気" };
 const preview = select("#widget-preview");
 const previewStatus = select("#preview-status");
 const refresh = select("#refresh");
-const canUseWorker = checkService(publicEndpoint)
-  .then(({version}) => supportsForecastLayout(version))
-  .catch(() => false);
+const workerStatus = checkService(publicEndpoint).catch(() => null);
 let previewMessage = "";
 let currentWidget;
 let previewTimer;
@@ -153,7 +151,7 @@ function getWidget(settings, lang, name) {
     sections:sections.join(",") || "none", motion:settings.motion.join(",") || "none"
   };
   const url = widgetURL(publicEndpoint, values, {regionCodes: true});
-  return {values, source:url.href, alt:`${settings.name ? name + " " : ""}${weatherLabels[lang]}`};
+  return {values, metrics:settings.metrics, source:url.href, alt:`${settings.name ? name + " " : ""}${weatherLabels[lang]}`};
 }
 
 function updatePreviewStatus(message = previewMessage) {
@@ -188,16 +186,16 @@ function loadImage(source) {
 async function showPreview(widget, revision, reload) {
   let objectURL;
   try {
-    const useWorker = await canUseWorker;
+    const service = await workerStatus;
     if (revision !== previewRevision) return;
     let image;
-    if (useWorker) {
+    if (supportsForecastLayout(service?.version) && (!widget.metrics || service.metricsTiles)) {
       const url = new URL(widget.source);
       // The Worker ignores tracking parameters when calculating forecast options.
       if (reload) url.searchParams.set("utm_content", "preview-" + Date.now());
       image = await loadImage(url.href);
     } else {
-      const {localPreview} = await import("./preview.js?v=13");
+      const {localPreview} = await import("./preview.js?v=14");
       if (revision !== previewRevision) return;
       const {svg} = await localPreview(widget.values, {refresh: reload});
       if (revision !== previewRevision) return;
