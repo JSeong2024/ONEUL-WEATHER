@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-01",
+  "inputs": {
+    "mt_pref": {
+      "url": "https://gov-csv-export-public.s3.ap-northeast-1.amazonaws.com/mt_pref/mt_pref_all.csv.zip",
+      "sha256": "abbd87846872ce6688c569d9aa3378c4f66a0c2f0ef9b0ce83f1ff1d5349a69e",
+      "rows": 47
+    },
+    "mt_pref_pos": {
+      "url": "https://gov-csv-export-public.s3.ap-northeast-1.amazonaws.com/mt_pref_pos/mt_pref_pos_all.csv.zip",
+      "sha256": "90f25d517e9ee12221344a7ea8dc83b8c3aeefc06e9c1d4128f3a8a94185f318",
+      "rows": 47
+    },
+    "mt_city": {
+      "url": "https://gov-csv-export-public.s3.ap-northeast-1.amazonaws.com/mt_city/mt_city_all.csv.zip",
+      "sha256": "c719e7394489907c6192f58837d7f61274c05feb72ebec2543995d0d6cb08b5e",
+      "rows": 1918
+    },
+    "mt_city_pos": {
+      "url": "https://gov-csv-export-public.s3.ap-northeast-1.amazonaws.com/mt_city_pos/mt_city_pos_all.csv.zip",
+      "sha256": "bf4e26629cec4de3ccb1744963120174655f9e910894c4691d424ad6b80d269a",
+      "rows": 1918
+    }
+  },
+  "prefectures": 47,
+  "municipalityRows": 1918,
+  "municipalities": 1747,
+  "wards": 171,
+  "chunks": 68,
+  "bytes": 406930,
+  "missingCoordinates": []
+}

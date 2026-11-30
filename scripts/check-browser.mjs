@@ -82,10 +82,42 @@ try{
  assert.equal(catalogRequests.length,0,'An overseas coordinate must not load a Korean catalog');
  await coordinateDisclosure.locator('summary').click();
  await page.locator('#regional-options summary').click();
- await page.locator('#admin-level-0-picker').waitFor({state:'visible'});
- assert.equal(await page.locator('#admin-country').inputValue(),'KR');
- assert.equal(await page.locator('#admin-country option').count(),1);
- assert.equal(catalogRequests.length,1);assert.match(catalogRequests[0],/\/locations\/kr\.json$/);
+ const adminCountry=page.locator('#admin-country'),adminCountryInput=page.locator('#admin-country-picker');
+ async function chooseAdminCountry(code){
+  const name=await adminCountry.locator('option').evaluateAll((options,code)=>options.find(o=>o.value===code).textContent,code);
+  await adminCountryInput.click();await adminCountryInput.fill(name);
+  await page.locator('#admin-country-options [role="option"]').filter({hasText:name}).click();
+  await page.locator('#admin-level-0-picker').waitFor({state:'visible'});
+ }
+ assert.equal(await adminCountry.inputValue(),'');
+ assert.equal(await adminCountry.locator('option').count(),3);
+ assert.equal(catalogRequests.length,0);
+ const jpDraft=await page.locator('#embed-markdown').inputValue(),jpWeather=requests,jpSearch=searchCalls;
+ await chooseAdminCountry('JP');
+ assert.equal(catalogRequests.length,1);assert.match(catalogRequests[0],/\/jp\/index\.json$/);
+ const jpPref=page.locator('#admin-level-0-picker');
+ await jpPref.click();await jpPref.fill('도쿄');
+ await page.locator('#admin-level-0-options [role="option"]').filter({hasText:'도쿄'}).click();
+ const jpCity=page.locator('#admin-level-1-picker');
+ await jpCity.waitFor({state:'visible'});await jpCity.click();
+ await jpCity.dispatchEvent('compositionstart');await jpCity.fill('新宿');await jpCity.dispatchEvent('compositionend',{data:'新宿'});
+ await page.locator('#admin-level-1-options [role="option"]').filter({hasText:'신주쿠구'}).click();
+ assert.equal(requests,jpWeather);assert.equal(searchCalls,jpSearch);
+ assert.equal(await page.locator('#embed-markdown').inputValue(),jpDraft);
+ assert.equal(catalogRequests.length,2);assert.match(catalogRequests[1],/\/jp\/13\.json$/);
+ await page.locator('#apply-admin').click();await visible();
+ const jpEmbed=await page.locator('#embed-markdown').inputValue();
+ assert.match(jpEmbed,/lat=35\.694&lon=139\.703/);assert.doesNotMatch(jpEmbed,/region=/);
+ assert.equal(await search.inputValue(),'도쿄 · 신주쿠구');
+ await page.locator('#language').selectOption('en');await visible();
+ assert.equal(await page.locator('#widget-preview [data-location-name]').textContent(),'Tokyo · Shinjuku');
+ await page.locator('#language').selectOption('ja');await visible();
+ assert.equal(await page.locator('#widget-preview [data-location-name]').textContent(),'東京都 · 新宿区');
+ await page.locator('#language').selectOption('ko');await visible();
+ await page.locator('#regional-options summary').click();
+ await chooseAdminCountry('KR');
+ assert.equal(await adminCountry.inputValue(),'KR');
+ assert.equal(catalogRequests.length,3);assert.match(catalogRequests[2],/\/locations\/kr\.json$/);
  const provinceInput=page.locator('#admin-level-0-picker');
  const beforeFilter=requests, beforeFilterSearch=searchCalls;
  await provinceInput.click();await provinceInput.fill('충');
@@ -104,7 +136,7 @@ try{
  await page.locator('#regional-options summary').click();
  assert.equal(await page.locator('#embed-markdown').inputValue(),priorEmbed);
  await page.locator('#regional-options summary').click();
- await provinceInput.waitFor({state:'visible'});await provinceInput.click();await provinceInput.fill('충청북도');
+ await chooseAdminCountry('KR');await provinceInput.click();await provinceInput.fill('충청북도');
  await page.locator('#admin-level-0-options [role="option"]').click();
  await districtInput.waitFor({state:'visible'});await districtInput.click();await districtInput.fill('서');
  await page.locator('#admin-level-1-options [role="option"]').filter({hasText:'청주시 서원구'}).click();
@@ -192,6 +224,6 @@ try{
    }
  }
  assert.deepEqual(errors,[]);
- assert.equal(catalogRequests.length,1,'The Korean catalog must be reused; no overseas catalogs should load');
+ assert.equal(catalogRequests.length,3,'Only selected Japan chunks and the Korean catalog may load');
  console.log('Chromium: 96 responsive tab/language/viewport combinations passed; 8 banner placements, disabled controls, copy, tooltip and retained preview passed. Worker fixture requests:',requests,'initial viewBox:',original);
 }finally{await context.close();await browser.close();await new Promise(resolve=>server.close(resolve));}

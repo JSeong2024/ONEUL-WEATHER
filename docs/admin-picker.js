@@ -1,5 +1,5 @@
-import {adminCountries,availableAdminCountries,adminStore,adminName,adminPlace} from './admin-regions.js?v=3';
-import {mountSearchableSelect} from './searchable-select.js?v=3';
+import {adminCountries,availableAdminCountries,adminStore,adminName,adminPlace} from './admin-regions.js?v=4';
+import {mountSearchableSelect} from './searchable-select.js?v=4';
 
 const byId=id=>document.getElementById(id);
 const language=()=>document.documentElement.lang||'ko';
@@ -53,7 +53,10 @@ export function mountAdminPicker({t,selectedCountry,onChoose,store=adminStore}){
     input.id='admin-level-'+depth;
     label.append(caption,input);levels.append(label);
     const entry={label,caption,input,level,nodes};
-    entry.picker=mountSearchableSelect(input,{label:()=>caption.textContent,empty:()=>t('searchEmpty'),words:true});
+    entry.picker=mountSearchableSelect(input,{label:()=>caption.textContent,empty:()=>t('searchEmpty'),words:true,aliases:id=>{
+      const node=entry.nodes.find(n=>n.id===id);
+      return node?[...Object.values(node.names),...node.aliases]:[];
+    }});
     entries.push(entry);fill(entry);
     input.addEventListener('change',()=>{
       ++revision;clearFrom(depth+1);failed=null;tell();syncApply();
@@ -76,8 +79,8 @@ export function mountAdminPicker({t,selectedCountry,onChoose,store=adminStore}){
   function populateCountries(){
     const countries=availableAdminCountries();
     const previous=country.value||activeCountry;
-    country.replaceChildren(...countries.map(c=>new Option(countryLabel(c.code),c.code)));
-    country.value=countries.some(c=>c.code===previous)?previous:(countries[0]?.code||'');
+    country.replaceChildren(new Option(t('chooseAdminArea'),''),...countries.map(c=>new Option(countryLabel(c.code),c.code)));
+    country.value=countries.some(c=>c.code===previous)?previous:'';
     country.disabled=!countries.length;
     country.setAttribute('aria-label',t('adminCountry'));countryPicker.sync();
   }
@@ -94,7 +97,7 @@ export function mountAdminPicker({t,selectedCountry,onChoose,store=adminStore}){
     if(!root.open){++revision;clearFrom(0);failed=null;tell();syncApply();countryPicker.close();return;}
     populateCountries();
     const preferred=selectedCountry();
-    if(availableAdminCountries().some(c=>c.code===preferred))country.value=preferred;
+    country.value=availableAdminCountries().some(c=>c.code===preferred)?preferred:'';
     countryPicker.sync();start();
   });
   root.addEventListener('keydown',event=>{
@@ -103,9 +106,8 @@ export function mountAdminPicker({t,selectedCountry,onChoose,store=adminStore}){
   country.addEventListener('change',()=>{if(root.open)start();});
   retry.addEventListener('click',()=>{if(failed)load(failed.parentId,failed.depth);});
   apply.addEventListener('click',()=>{
-    const path=draft(),node=path.at(-1),next=adminPlace(node);
+    const path=draft(),node=path.at(-1),next=adminPlace(node,path);
     if(!next)return;
-    if(node.countryCode!=='KR')next.adminAreas=path.slice(0,-1).map(nodeLabel);
     cancel();onChoose(next);
   });
   function translate(){

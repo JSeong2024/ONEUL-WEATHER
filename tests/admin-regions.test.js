@@ -15,8 +15,8 @@ const node=(id,overrides={})=>({id,level:'prefecture',code:id.slice(3),names:{lo
 const chunk=(country,parentId,nodes)=>({version:1,country,parentId,source,nodes});
 
 test('only verified detailed countries are enabled',()=>{
- assert.deepEqual(availableAdminCountries().map(c=>c.code),['KR']);
- assert.equal(adminCountries.JP.available,false);
+ assert.deepEqual(availableAdminCountries().map(c=>c.code),['KR','JP']);
+ assert.equal(adminCountries.JP.available,true);
  assert.equal(adminCountries.JP.levels[0].key,'prefecture');
 });
 

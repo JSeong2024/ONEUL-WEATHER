@@ -4,12 +4,14 @@ export function matchingOptions(options,query,{words=false}={}){
  const q=normalize(query);
  if(!q)return options;
  return options.filter(o=>{
-  const text=normalize(o.label);
-  return text.startsWith(q)||(words&&text.split(' ').some(word=>word.startsWith(q)));
+  return [o.label,...(o.aliases??[])].some(value=>{
+   const text=normalize(value);
+   return text.startsWith(q)||(words&&text.split(' ').some(word=>word.startsWith(q)));
+  });
  });
 }
 
-export function mountSearchableSelect(select,{label=()=>select.getAttribute('aria-label')||'',empty=()=> 'No results',words=false,onChoose=()=>{},onEscape=()=>{}}={}){
+export function mountSearchableSelect(select,{label=()=>select.getAttribute('aria-label')||'',empty=()=> 'No results',words=false,aliases=()=>[],onChoose=()=>{},onEscape=()=>{}}={}){
  const lifetime=new AbortController();
  const id=select.id,root=document.createElement('div'),control=document.createElement('div'),input=document.createElement('input'),arrow=document.createElement('span'),panel=document.createElement('div'),list=document.createElement('div'),status=document.createElement('div');
  root.className='searchable-select';control.className='searchable-select-control';input.id=id+'-picker';input.type='text';input.autocomplete='off';input.spellcheck=false;
@@ -26,7 +28,7 @@ export function mountSearchableSelect(select,{label=()=>select.getAttribute('ari
   else input.removeAttribute('aria-activedescendant');
  }
  function render(query=''){
-  const options=[...select.options].filter(o=>!o.disabled).map(o=>({value:o.value,label:o.textContent}));
+  const options=[...select.options].filter(o=>!o.disabled).map(o=>({value:o.value,label:o.textContent,aliases:aliases(o.value)}));
   items=matchingOptions(options,query,{words});list.replaceChildren();
   for(const [i,item] of items.entries()){
    const el=document.createElement('div');el.id=id+'-option-'+i;el.setAttribute('role','option');el.textContent=item.label;el.addEventListener('mousedown',e=>e.preventDefault());el.addEventListener('click',e=>{e.preventDefault();choose(i);});list.append(el);

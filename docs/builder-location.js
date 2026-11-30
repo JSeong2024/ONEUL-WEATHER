@@ -1,9 +1,9 @@
 import {coordinates} from "./location.js?v=9";
-import {placeName} from "./place-name.js?v=2";
+import {placeName} from "./place-name.js?v=3";
 export {placeName};
-import {mountPlaceSearch} from "./place-search.js?v=7";
-import {mountAdminPicker} from "./admin-picker.js?v=2";
-import {resolveCoordinatePlace,isKoreanCoordinateCandidate} from "./admin-regions.js?v=3";
+import {mountPlaceSearch} from "./place-search.js?v=8";
+import {mountAdminPicker} from "./admin-picker.js?v=3";
+import {resolveCoordinatePlace,isKoreanCoordinateCandidate} from "./admin-regions.js?v=4";
 
 export const defaultPlace = {
   lat: 37.506,
@@ -70,7 +70,7 @@ export function mountLocationPicker({t, onSelect}) {
     choose(region?{...point,region:region.code}:point,region);
   }});
 
-  const adminPicker=mountAdminPicker({t,selectedCountry:()=>place.countryCode,onChoose(next){
+  const adminPicker=mountAdminPicker({t,selectedCountry:()=>place===defaultPlace?'':place.countryCode,onChoose(next){
     choose({...next,...coordinates(next.lat,next.lon)},next.regionRow);
   }});
 

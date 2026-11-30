@@ -42,6 +42,11 @@ export function placeName(place,lang,mode='standard'){
   const {leaf,parent,province,city}=koreanParts(place.regionRow);
   return fitPlaceParts(mode==='simple'?[leaf]:mode==='full'?[country||countryName({countryCode:'KR'},lang),province,city,parent,leaf]:[parent,leaf]);
  }
+ if(place.adminPath?.length){
+  const parts=place.adminPath.map(names=>clean(names[lang]||names.local||names.en));
+  const leaf=parts.at(-1),parent=parts.at(-2)||country;
+  return fitPlaceParts(mode==='simple'?[leaf]:mode==='full'?[country,...parts]:[parent,leaf]);
+ }
  const leaf=clean(place.labels?.[lang]||place.name);
  if(!leaf)return coordinateLabel(place);
  // Prefer the first-level administrative area (state/province). If it matches

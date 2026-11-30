@@ -8,7 +8,7 @@ export const adminCountries=Object.freeze({
     level('district','시·군·구','City / district','市・郡・区'),
     level('town','읍·면·동','Town / neighborhood','邑・面・洞')
   ])}),
-  JP:Object.freeze({code:'JP',available:false,levels:Object.freeze([
+  JP:Object.freeze({code:'JP',available:true,levels:Object.freeze([
     level('prefecture','도도부현','Prefecture','都道府県'),
     level('municipality','시·구·정·촌','Municipality','市区町村'),
     level('subdivision','하위 구역','Subdivision','下位区分')
@@ -140,13 +140,13 @@ export async function loadKoreanAdmin(fetcher=fetch){
 }
 export const adminStore=createAdminStore(Object.fromEntries(availableAdminCountries().map(({code})=>[code,code==='KR'?async parentId=>(await loadKoreanAdmin()).children(parentId):createChunkAdapter(code)])));
 
-export function adminPlace(node){
+export function adminPlace(node,path=[node]){
   if(!node?.point)return null;
   const {lat,lon}=node.point;
   if(node.countryCode==='KR'&&node.legacyRow)return {lat,lon,placeId:node.id,countryCode:'KR',
     name:regionName(node.legacyRow),region:node.code,regionRow:node.legacyRow};
   return {lat,lon,placeId:node.id,countryCode:node.countryCode,name:adminName(node),
-    labels:{...node.names},officialCode:node.code};
+    labels:{...node.names},officialCode:node.code,adminPath:path.map(n=>({...n.names}))};
 }
 
 export function isKoreanCoordinateCandidate(point){
