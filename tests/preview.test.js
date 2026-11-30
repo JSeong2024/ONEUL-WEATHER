@@ -325,3 +325,32 @@ test('preview prefers shared Worker weather, reuses longer forecasts and handles
  assert.equal((await localPreview({...values,days:2},{fetcher:oldWorker,workerOrigin:'https://worker.test'})).source,'open-meteo');
  await assert.rejects(localPreview(values,{fetcher:async()=>new Response('',{status:429}),workerOrigin:'https://worker.test'}),/limit/);
 });
+
+test('preview loads only icons used by visible forecast sections and reuses them',async()=>{
+ const w=sampleWeather(new Date('2026-12-01T00:00:00Z'));
+ w.code=0;w.day=true;w.days[1].code=73;
+ w.hours=w.hours.map(h=>({...h,code:61,rain:20}));
+ const fetcher=async()=>Response.json({weather:w,stale:false});
+ const calls=[];
+ const forecastArtworkFetcher=async url=>{calls.push(url.pathname.split('/').pop());return new Response(await readFile(new URL('../docs/assets/'+(url.pathname.includes('/widget/')?'widget/':'weather/')+url.pathname.split('/').pop(),import.meta.url)));};
+ const values={lat:31,lon:31,style:'classic',sections:'none'};
+ const first=await localPreview(values,{fetcher,forecastArtworkFetcher,workerOrigin:'https://worker.test'});
+ assert.deepEqual(calls,['sunny.png']);assert.match(first.svg,/id="weather-art-sunny"/);
+ const next=await localPreview({...values,sections:'daily,hourly'},{fetcher,forecastArtworkFetcher,workerOrigin:'https://worker.test'});
+ assert.deepEqual(new Set(calls),new Set(['sunny.png','rain.png','snow.png','umbrella-negative.png']));assert.equal(calls.length,4);assert.match(next.svg,/id="weather-art-snow"/);
+ await localPreview({...values,sections:'daily,hourly',theme:'dark'},{fetcher,forecastArtworkFetcher,workerOrigin:'https://worker.test'});assert.equal(calls.length,4);
+});
+test('asset requirements match rendered icons and umbrella across forecast modes',()=>{
+ const base=createPreviewEngine(),w=sampleWeather(new Date('2026-12-01T00:00:00Z'));
+ w.days=w.days.map(d=>({...d,am:{code:73,rain:80},pm:{code:61,rain:20}}));
+ const keys=['sunny','night','partly','partly-night','mostly','mostly-night','cloudy','fog','fog-night','rain','showers','showers-night','snow','sleet','thunder'];
+ const assets=Object.fromEntries(keys.map(k=>['weather-'+k,'data:image/png;base64,YQ==']));
+ assets['icon-umbrella']='data:image/png;base64,Yg==';
+ const engine=createPreviewEngine({},assets);
+ for(const style of ['summary','cards','range','flow','horizon'])for(const mode of ['daily','split','am','pm'])for(const images of ['true','false'])for(const rain of ['auto','always','never']){
+  const o=base.parseOptions(new URLSearchParams('lat=0&lon=0&style=classic&dailyStyle='+style+'&dailyMode='+mode+'&images='+images+'&rainDisplay='+rain));
+  const svg=engine.renderWeather(o,w);
+  const actual=new Set([...svg.matchAll(/href="#weather-art-([a-z-]+)"/g)].map(m=>m[1]));if(svg.includes('href="#asset-umbrella"'))actual.add('icon-umbrella');
+  assert.deepEqual(new Set(base.forecastArtworkRequirements(o,w)),actual);
+ }
+});

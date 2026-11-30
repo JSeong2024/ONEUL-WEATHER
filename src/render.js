@@ -4,7 +4,7 @@ import {pixelCss,renderPixelScene} from './pixel.js';
 import {renderCityScene,citySceneConditions,localWeatherTime} from './city.js';
 import {cityAssets} from './pixel-assets.generated.js';
 import {escapeXml,condition,short,temp,percent} from './render-format.js';
-import {forecastIcon,dayForecast,hourlyForecast} from './render-forecast.js';
+import {forecastIcon,dayForecast,hourlyForecast,rainVisible} from './render-forecast.js';
 export {escapeXml,condition};
 const labels = {
   en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today’s low / high',low:'Low',high:'High',shortRain:'Rain',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
@@ -52,6 +52,27 @@ function weatherArtKey(code,day=true){
   if([56,57,66,67].includes(code))return 'sleet';
   if([51,53,55,61,63,65].includes(code))return 'rain';
   return null;
+}
+// Match the visible forecast sections; the preview loads only their artwork.
+export function forecastArtworkRequirements(o,w){
+  const sections=o.sections??['details','daily','metrics','hourly'];
+  const keys=new Set();
+  const add=(code,day)=>{const key=weatherArtKey(code,day);if(o.images!==false&&key)keys.add(key);};
+  add(w.code,w.day);
+  if(sections.includes('hourly')&&(o.hours??6)>0){
+    const hours=(w.hours??[]).filter(h=>h.time>w.time).slice(0,o.hours??6);
+    hours.forEach(h=>add(h.code,h.day));
+    if(hours.length&&rainVisible(o,hours))keys.add('icon-umbrella');
+  }
+  if(sections.includes('daily')&&o.days!==0){
+    if(o.dailyStyle&&o.dailyStyle!=='summary'){
+      const days=w.days.slice(0,o.days??2),mode=o.dailyMode??'daily';
+      const parts=days.flatMap(d=>mode==='split'?[d.am??{},d.pm??{}]:[mode==='am'?d.am??{}:mode==='pm'?d.pm??{}:d]);
+      parts.forEach(h=>add(h.code,true));
+      if(parts.length&&rainVisible(o,parts))keys.add('icon-umbrella');
+    }else if(w.days[1])add(w.days[1].code,true);
+  }
+  return [...keys];
 }
 function artworkDefs(body){
   const keys=new Set([...body.matchAll(/href="#weather-art-([a-z-]+)"/g)].map(m=>m[1]));

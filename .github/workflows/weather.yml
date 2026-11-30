@@ -9,6 +9,8 @@ on:
       - 'src/**'
       - 'assets/pixel/**'
       - 'assets/city/**'
+      - 'docs/assets/weather/**'
+      - 'docs/assets/widget/**'
       - 'scripts/prepare-assets.js'
       - 'package.json'
       - 'scripts/refresh.js'

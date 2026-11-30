@@ -2,7 +2,7 @@ import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.j
 import {widgetURL} from "./location.js?v=6";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
 import {pageTranslations} from "./translations.js?v=10";
-import {localPreview} from "./preview.js?v=24";
+import {localPreview} from "./preview.js?v=25";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -48,13 +48,9 @@ for (const [index, tab] of tabs.entries()) {
 const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
 const bannerNames = ["sunny", "cloudy", "rain", "snow", "dusk", "night"];
 const bannerSources = bannerNames.map((name) => `assets/banner-${name}.webp`);
-const bannerPreloads = bannerSources.map((source) => {
-  const image = new Image();
-  image.src = source;
-  return image.decode().then(() => true, () => false);
-});
 const heroCopy = select(".hero-copy");
 let currentBanner = 0;
+let nextBannerIndex = 1;
 let front = select(".hero-bg.front");
 let back = select(".hero-bg.back");
 let transitionRunning = false;
@@ -75,11 +71,14 @@ async function nextBanner() {
   if (transitionRunning) return;
   clearTimeout(timer);
   transitionRunning = true;
-  const next = (currentBanner + 1) % bannerSources.length;
+  const next = nextBannerIndex;
+  nextBannerIndex = (next + 1) % bannerSources.length;
   try {
-    if (!(await bannerPreloads[next])) return;
+    if(next===currentBanner||document.hidden||motionPreference.matches)return;
+    // Load only the next scene, keeping the visible scene until decoding succeeds.
     back.src = bannerSources[next];
     await back.decode();
+    if(document.hidden||motionPreference.matches)return;
     if (!motionPreference.matches) {
       const frames = [{ opacity: 1 }, { opacity: 0 }];
       await front.animate(frames, { duration: 720, easing: "cubic-bezier(.25,.6,.3,1)" }).finished;
@@ -88,6 +87,8 @@ async function nextBanner() {
     back.classList.replace("back", "front");
     [front, back] = [back, front];
     currentBanner = next;
+  } catch {
+    // Keep the last valid banner; the next scheduled transition can skip this asset.
   } finally {
     transitionRunning = false;
     scheduleBanner();

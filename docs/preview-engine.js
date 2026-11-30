@@ -950,7 +950,7 @@ const {pixelCss,renderPixelScene}=pixel;
 const {renderCityScene,citySceneConditions,localWeatherTime}=city;
 const {cityAssets}=assetModule;
 const {escapeXml,condition,short,temp,percent}=format;
-const {forecastIcon,dayForecast,hourlyForecast}=forecast;
+const {forecastIcon,dayForecast,hourlyForecast,rainVisible}=forecast;
 
 const labels = {
   en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today’s low / high',low:'Low',high:'High',shortRain:'Rain',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
@@ -998,6 +998,27 @@ function weatherArtKey(code,day=true){
   if([56,57,66,67].includes(code))return 'sleet';
   if([51,53,55,61,63,65].includes(code))return 'rain';
   return null;
+}
+// Match the visible forecast sections; the preview loads only their artwork.
+function forecastArtworkRequirements(o,w){
+  const sections=o.sections??['details','daily','metrics','hourly'];
+  const keys=new Set();
+  const add=(code,day)=>{const key=weatherArtKey(code,day);if(o.images!==false&&key)keys.add(key);};
+  add(w.code,w.day);
+  if(sections.includes('hourly')&&(o.hours??6)>0){
+    const hours=(w.hours??[]).filter(h=>h.time>w.time).slice(0,o.hours??6);
+    hours.forEach(h=>add(h.code,h.day));
+    if(hours.length&&rainVisible(o,hours))keys.add('icon-umbrella');
+  }
+  if(sections.includes('daily')&&o.days!==0){
+    if(o.dailyStyle&&o.dailyStyle!=='summary'){
+      const days=w.days.slice(0,o.days??2),mode=o.dailyMode??'daily';
+      const parts=days.flatMap(d=>mode==='split'?[d.am??{},d.pm??{}]:[mode==='am'?d.am??{}:mode==='pm'?d.pm??{}:d]);
+      parts.forEach(h=>add(h.code,true));
+      if(parts.length&&rainVisible(o,parts))keys.add('icon-umbrella');
+    }else if(w.days[1])add(w.days[1].code,true);
+  }
+  return [...keys];
 }
 function artworkDefs(body){
   const keys=new Set([...body.matchAll(/href="#weather-art-([a-z-]+)"/g)].map(m=>m[1]));
@@ -1221,7 +1242,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
 }
 function renderError(o){const message=labels[o.lang].error;return frame({...o,animated:false},`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text>${o.showName===false?'':`<text x="20" y="58" font-size="17">${escapeXml(short(o.name,24))}</text>`}<text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
 
-return {celestialMotion,renderWeather,renderError,escapeXml,condition};
+return {forecastArtworkRequirements,celestialMotion,renderWeather,renderError,escapeXml,condition};
 })();
-return {parseOptions:options.parseOptions,getWeather:weather.getWeather,validWeather:weather.validWeather,renderWeather:render.renderWeather,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};
+return {parseOptions:options.parseOptions,getWeather:weather.getWeather,validWeather:weather.validWeather,renderWeather:render.renderWeather,forecastArtworkRequirements:render.forecastArtworkRequirements,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};
 }

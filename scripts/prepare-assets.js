@@ -91,7 +91,7 @@ for(const [key,[name]] of Object.entries(cityEffectFiles)){
 for(const key of ['sunny','night','partly','partly-night','mostly','mostly-night','cloudy','fog','fog-night','rain','showers','showers-night','snow','sleet','thunder']){
   const path='docs/assets/weather/'+key+'.png';
   const bytes=await readFile(new URL(path,root));
-  if(bytes.length<33||bytes.length>200000||bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw new Error('Invalid weather icon: '+path);
+  if(bytes.length<33||bytes.length>200000||bytes.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||bytes.toString('ascii',12,16)!=='IHDR'||bytes.readUInt32BE(16)!==bytes.readUInt32BE(20)||bytes.readUInt32BE(16)<128||bytes.readUInt32BE(16)>192||(![4,6].includes(bytes[25])&&!bytes.includes(Buffer.from('tRNS'))))throw new Error('Invalid weather icon: '+path+' (expected transparent 128–192px square PNG)');
   cityAssets['weather-'+key]='data:image/png;base64,'+bytes.toString('base64');
 }
 // Shared precipitation icon (white alpha artwork, tinted by the renderer).
