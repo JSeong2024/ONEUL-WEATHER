@@ -85,7 +85,10 @@ svg { width: 22px; height: 22px; flex: none; }
 .options legend { padding: 0 4px; font-weight: 750; }
 .options label { display: flex; gap: 9px; align-items: center; padding: 5px 0; cursor: pointer; }
 .options input { accent-color: var(--blue); width: 16px; height: 16px; }
-textarea { margin-top: 18px; width: 100%; min-height: 135px; resize: vertical; padding: 10px; border: 1px solid #cdd8e9; border-radius: 8px; background: #f3f7fd; color: var(--ink); font: 13px/1.55 ui-monospace, monospace; }
+.embed-option { margin-top: 18px; }
+.embed-option-heading { align-items: center; justify-content: space-between; }
+.embed-option-heading label { font-size: 14px; font-weight: 750; }
+.embed-option textarea { display: block; margin-top: 8px; width: 100%; resize: vertical; padding: 10px; border: 1px solid #cdd8e9; border-radius: 8px; background: #f3f7fd; color: var(--ink); font: 13px/1.55 ui-monospace, monospace; }
 .feedback { color: #064cae; font-size: 12px; margin-top: 6px; }
 .feedback:empty { display: none; }
 .site-footer { color: #fff; background: #171b24; }

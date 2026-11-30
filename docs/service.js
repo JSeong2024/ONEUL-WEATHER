@@ -12,7 +12,7 @@ export function embedCode(url,format='markdown'){
   const src=String(url);
   if(format==='html'){
     const escaped=src.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-    return `<p align="center">\n  <a href="${project}"><img src="${escaped}" alt="Weather"></a>\n</p>`;
+    return `<p align="center">\n  <a href="${project}">\n    <img src="${escaped}" alt="Weather" width="480">\n  </a>\n</p>`;
   }
   return `[![Weather](${src})](${project})`;
 }
