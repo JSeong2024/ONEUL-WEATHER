@@ -64,8 +64,14 @@ function weatherArtKey(code,day=true){
 }
 function artworkDefs(body){
   const keys=new Set([...body.matchAll(/href="#weather-art-([a-z-]+)"/g)].map(m=>m[1]));
-  return [...keys].filter(key=>cityAssets['weather-'+key]).map(key=>
-    '<image id="weather-art-'+key+'" width="64" height="64" href="'+cityAssets['weather-'+key]+'"/>').join('');
+  const defs=[...keys].filter(key=>cityAssets['weather-'+key]).map(key=>
+    '<image id="weather-art-'+key+'" width="64" height="64" href="'+cityAssets['weather-'+key]+'"/>');
+  if(body.includes('href="#asset-umbrella"')){
+    const umbrella=cityAssets['icon-umbrella'];
+    if(umbrella)defs.push('<mask id="umbrella-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="12" height="12"><image width="12" height="12" href="'+umbrella+'"/></mask><g id="asset-umbrella"><rect width="12" height="12" class="muted" mask="url(#umbrella-mask)"/></g>');
+    else defs.push('<g id="asset-umbrella"><path class="muted" d="M6 1a5 5 0 0 0-5 5h10A5 5 0 0 0 6 1Z"/><path d="M6 5v4a1.5 1.5 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" class="umbrella-stroke"/></g>');
+  }
+  return defs.join('');
 }
 function short(s,n){return [...s].length>n?[...s].slice(0,n-1).join('')+'…':s;}
 function temp(v,unit,decimal=false){if(!Number.isFinite(v))return '—';const n=unit==='f'?v*9/5+32:v;return `${decimal?n.toFixed(1):Math.round(n)}°`;}
@@ -87,7 +93,7 @@ const motionCss='.sun-spin{transform-origin:32px 30px;animation:spin 24s linear 
 function frame(o,body,title,height=248){
   const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED',violet:'#7755F1',tomorrowDay:'#182435',tomorrowMuted:'#64748B',tomorrowLow:'#07549C',tomorrowHigh:'#C04444',tomorrowRain:'#233B68'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254',violet:'#CCB9FF',tomorrowDay:'#E9F0FA',tomorrowMuted:'#A9B8CA',tomorrowLow:'#83C8FF',tomorrowHigh:'#FF9A91',tomorrowRain:'#DCE8FF'};
   const p=o.theme==='custom'?{bg:o.bg,fg:o.fg,muted:o.fg,line:o.accent,violet:'#E8DFFF',tomorrowDay:o.fg,tomorrowMuted:o.fg,tomorrowLow:o.accent,tomorrowHigh:o.fg,tomorrowRain:o.fg}:o.theme==='dark'?dark:light;
-  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-divider{stroke:${p.line};stroke-opacity:.65}.banner-text{fill:#fff}.banner-high{fill:#ffb9ac}.banner-low{fill:#aadeff}.hour-date-text{fill:#FFF}.tomorrow-day{fill:${p.tomorrowDay}}.tomorrow-condition,.tomorrow-label{fill:${p.tomorrowMuted}}.tomorrow-low{fill:${p.tomorrowLow}}.tomorrow-high{fill:${p.tomorrowHigh}}.tomorrow-rain{fill:${p.tomorrowRain}}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
+  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.umbrella-stroke{stroke:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-divider{stroke:${p.line};stroke-opacity:.65}.banner-text{fill:#fff}.banner-high{fill:#ffb9ac}.banner-low{fill:#aadeff}.hour-date-text{fill:#FFF}.tomorrow-day{fill:${p.tomorrowDay}}.tomorrow-condition,.tomorrow-label{fill:${p.tomorrowMuted}}.tomorrow-low{fill:${p.tomorrowLow}}.tomorrow-high{fill:${p.tomorrowHigh}}.tomorrow-rain{fill:${p.tomorrowRain}}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
   const motionGroups={celestial:'.px-star,.star,.sun-spin',clouds:'.px-cloud,.cloud-drift',precipitation:'.px-rain,.px-snow,.px-hail,.px-bolt,.rain-fall,.snow-fall,.bolt',atmosphere:'.px-fog,.px-dust,.fog-drift'};
   const disabled=Object.entries(motionGroups).filter(([key])=>o.motion&&!o.motion.includes(key)).map(([,selectors])=>selectors).join(',');
   const motion=o.animated&&o.style!=='city'?(o.style==='pixel'?pixelCss:motionCss)+(disabled?disabled+'{animation:none!important}':''):'';
@@ -161,7 +167,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     return icon(...args);
   };
   const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
-  const title=`${o.showName===false?'':o.name+': '}${temp(w.temperature,o.unit,true)}${o.unit.toUpperCase()}, ${label(w.code)}`;
+  const title=`${o.showName===false?'':o.name+': '}${temp(w.temperature,o.unit,true)}, ${label(w.code)}`;
   const sections=o.sections??['details','daily','metrics','hourly'];
   const enabled=key=>sections.includes(key);
   const [today,tomorrow]=w.days;
@@ -174,7 +180,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
   }[o.lang];
   const num=(v,suffix='',digits=1)=>Number.isFinite(v)?v.toFixed(digits)+suffix:'—';
   const header='<a href="https://github.com/JSeong2024/ONEUL-WEATHER" aria-label="ONEUL WEATHER on GitHub"><text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted" text-decoration="underline">ONEUL WEATHER</text></a>'+(o.showName===false?'':'<text x="20" y="49" font-size="18" font-weight="600">'+escapeXml(short(o.name,24))+'</text>');
-  const current='<g transform="translate(17 59) scale(1.15)">'+weatherIcon(w.code,w.day,o.animated&&o.style==='classic',Math.max(w.rainAmount??0,w.showers??0,w.snowAmount??0))+'</g><text x="100" y="100" font-size="31" font-weight="700" class="accent">'+temp(w.temperature,o.unit,true)+o.unit.toUpperCase()+'</text><text x="102" y="122" font-size="14" class="muted">'+escapeXml(label(w.code))+'</text>';
+  const current='<g transform="translate(17 59) scale(1.15)">'+weatherIcon(w.code,w.day,o.animated&&o.style==='classic',Math.max(w.rainAmount??0,w.showers??0,w.snowAmount??0))+'</g><text x="100" y="100" font-size="31" font-weight="700" class="accent">'+temp(w.temperature,o.unit,true)+'</text><text x="102" y="122" font-size="14" class="muted">'+escapeXml(label(w.code))+'</text>';
   const showTomorrow=enabled('daily')&&o.days!==0&&tomorrow;
   const summary=[];
   if(today&&(enabled('details')||showTomorrow))summary.push([l.today,t(today.low)+' / '+t(today.high)]);
@@ -202,7 +208,8 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
       const timeLabel=startsTomorrow?l.tomorrow:forecastTime(h.time,o.lang,dateChanged);
       const badgeWidth=startsTomorrow?(o.lang==='en'?62:30):44;
       const badge=dateChanged?'<rect class="hour-date" x="'+(30-badgeWidth/2)+'" y="-13" width="'+badgeWidth+'" height="18" rx="9"/>':'';
-      const rainText=showRain?'<text x="30" y="61" text-anchor="middle" class="muted" font-size="10">'+percent(h.rain)+'</text>':'';
+      const rainValue=percent(h.rain),rainX=30-(15+rainValue.length*6)/2;
+      const rainText=showRain?'<g transform="translate('+rainX+' 51)"><use href="#asset-umbrella" aria-hidden="true"/><text x="15" y="10" class="muted" font-size="10">'+rainValue+'</text></g>':'';
       return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(i%columns?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
         '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(timeLabel)+'</text>'+
         '<g transform="translate(17 6) scale(.42)">'+weatherIcon(h.code,h.day)+'</g><text x="30" y="46" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
@@ -261,8 +268,8 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
       const bannerHeader='<a href="https://github.com/JSeong2024/ONEUL-WEATHER"><text x="20" y="25" font-size="11" font-weight="700" letter-spacing="1.2" class="muted">ONEUL WEATHER</text></a>';
       const place=o.showName===false?'':'<text class="banner-text" x="37" y="87" font-size="19" font-weight="800">'+escapeXml(short(o.name,24))+'</text>';
       const readingY=o.showName===false?80:99;
-      const reading='<g transform="translate(37 '+readingY+') scale(1.12)">'+weatherIcon(w.code,w.day)+'</g><text x="120" y="'+(readingY+47)+'" class="banner-text" font-size="45" font-weight="800">'+temp(w.temperature,o.unit,true)+o.unit.toUpperCase()+'</text><text x="122" y="'+(readingY+69)+'" class="banner-text" font-size="15" font-weight="700">'+escapeXml(label(w.code))+'</text>'+
-        (enabled('details')?'<text x="122" y="'+(readingY+87)+'" class="banner-text" font-size="11" font-weight="600">'+l.feels+' '+temp(w.apparent,o.unit,true)+o.unit.toUpperCase()+' · '+l.humidity+' '+percent(w.humidity)+'</text>':'');
+      const reading='<g transform="translate(37 '+readingY+') scale(1.12)">'+weatherIcon(w.code,w.day)+'</g><text x="120" y="'+(readingY+47)+'" class="banner-text" font-size="45" font-weight="800">'+temp(w.temperature,o.unit,true)+'</text><text x="122" y="'+(readingY+69)+'" class="banner-text" font-size="15" font-weight="700">'+escapeXml(label(w.code))+'</text>'+
+        (enabled('details')?'<text x="122" y="'+(readingY+87)+'" class="banner-text" font-size="11" font-weight="600">'+l.feels+' '+temp(w.apparent,o.unit,true)+' · '+l.humidity+' '+percent(w.humidity)+'</text>':'');
       const air=Number.isFinite(w.air?.pm10)?Math.round(w.air.pm10):null;
       const grade=air===null?'':({ko:['좋음','보통','나쁨','매우 나쁨'],en:['Good','Fair','Poor','Very poor'],ja:['良好','普通','悪い','非常に悪い']}[o.lang][air<=30?0:air<=80?1:air<=150?2:3]);
       const cells=[[l.high,t(today?.high),'banner-high',76],[l.low,t(today?.low),'banner-low',76],[l.shortRain,percent(today?.rain),'banner-text',100],[extraLabels.pm10,air===null?'—':grade+' '+num(w.air.pm10,' µg/m³'),'banner-text',154]];

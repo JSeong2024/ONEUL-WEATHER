@@ -2,7 +2,7 @@ import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.j
 import {widgetURL} from "./location.js";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
 import {pageTranslations} from "./translations.js?v=5";
-import {localPreview} from "./preview.js?v=18";
+import {localPreview} from "./preview.js?v=19";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];

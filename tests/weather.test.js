@@ -11,7 +11,7 @@ const stub=async url=>{if(url.hostname==='air-quality-api.open-meteo.com')return
 const opts={fetcher:stub,cache:null};
 test('coordinates, defaults, rounding and zero',()=>{assert.deepEqual(parseOptions(new URLSearchParams('lat=0&lon=-122.12345')),{lat:0,lon:-122.123,name:'Selected region',lang:'en',unit:'c',theme:'auto',animated:true,images:true,style:'city',scene:'auto',eclipse:'auto',layout:'standard',days:2,hours:6,sections:['details','daily','metrics','hourly'],motion:['celestial','clouds','precipitation','atmosphere'],bg:'#FFFFFF',fg:'#182435',accent:'#2763B8'});});
 for(const q of ['','lat=&lon=1','lat=91&lon=0','lat=0&lon=181','lat=NaN&lon=1','lat=0&lon=0&lang=xx','lat=0&lat=1&lon=0','lat=0&lon=0&x=1','lat=0&lon=0&name=%00'])test('reject '+q,async()=>assert.equal((await handle(req(q),null,opts)).status,400));
-test('localized SVG and escaping',async()=>{const r=await handle(req('lat=36.6&lon=127.5&lang=ko&name=%3Cscript%3E&unit=f&theme=dark'),null,opts);const s=await r.text();assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/image\/svg/);assert.match(s,/46\.4°F/);assert.match(s,/체감온도/);assert.match(s,/&lt;script&gt;/);assert.doesNotMatch(s,/<script>/);});
+test('localized SVG and escaping',async()=>{const r=await handle(req('lat=36.6&lon=127.5&lang=ko&name=%3Cscript%3E&unit=f&theme=dark'),null,opts);const s=await r.text();assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/image\/svg/);assert.match(s,/46\.4°/);assert.match(s,/체감온도/);assert.match(s,/&lt;script&gt;/);assert.doesNotMatch(s,/<script>/);});
 test('night, auto theme and unknown WMO',async()=>{const r=await handle(req('lat=0&lon=0'),null,opts);assert.match(await r.text(),/prefers-color-scheme:dark/);assert.equal(condition(999),-1);assert.equal(condition(86),6);});
 test('provider outage is not cached',async()=>{const r=await handle(req('lat=0&lon=0'),null,{fetcher:async()=>new Response('',{status:429}),cache:null});assert.equal(r.status,503);assert.equal(r.headers.get('cache-control'),'no-store');});
 test('data cache shared across display options',async()=>{let calls=0;const store=new Map(),cache={match:async k=>store.get(k.url)?.clone(),put:async(k,r)=>{store.set(k.url,r.clone());}};const deps={fetcher:async u=>{calls++;return stub(u);},cache};const ctx={waitUntil:()=>{}};await handle(req('lat=1&lon=2&name=A'),ctx,deps);await handle(req('lat=1&lon=2&name=B&theme=dark'),ctx,deps);assert.equal(calls,2);});
@@ -37,9 +37,9 @@ test('extended forecast and optional air quality',async()=>{
   };
   const r=await handle(req('lat=0&lon=0&lang=ko'),null,{fetcher,cache:null});const s=await r.text();
   assert.equal(r.status,200);
-  for(const v of ['4.2°C','1.6 m/s','270°','15.0 µg/m³','8.0 µg/m³','07:21','17:15','22시','20%','CAMS ENSEMBLE'])assert.ok(s.includes(v),v);
+  for(const v of ['4.2°','1.6 m/s','270°','15.0 µg/m³','8.0 µg/m³','07:21','17:15','22시','20%','CAMS ENSEMBLE'])assert.ok(s.includes(v),v);
 });
-test('air quality failure preserves weather',async()=>{const r=await handle(req('lat=0&lon=0'),null,{fetcher:async u=>u.hostname==='air-quality-api.open-meteo.com'?new Response('',{status:503}):stub(u),cache:null});assert.equal(r.status,200);assert.match(await r.text(),/8\.0°C/);});
+test('air quality failure preserves weather',async()=>{const r=await handle(req('lat=0&lon=0'),null,{fetcher:async u=>u.hostname==='air-quality-api.open-meteo.com'?new Response('',{status:503}):stub(u),cache:null});assert.equal(r.status,200);assert.match(await r.text(),/8\.0°/);});
 test('invalid animation option',async()=>assert.equal((await handle(req('lat=0&lon=0&animated=yes'),null,opts)).status,400));
 
 test('legacy Pixel links render City and retain all weather metrics',async()=>{
@@ -50,7 +50,7 @@ test('legacy Pixel links render City and retain all weather metrics',async()=>{
   assert.match(p,/data-style="city"/);assert.match(p,/height="580"/);
   assert.doesNotMatch(c,/data-style="pixel"/);
   assert.match(c,/height="412"/);
-  for(const term of ['8.0°C','습도','미세먼지','시간별 예보','기상 데이터 시각']){assert.ok(p.includes(term));assert.ok(c.includes(term));}
+  for(const term of ['8.0°','습도','미세먼지','시간별 예보','기상 데이터 시각']){assert.ok(p.includes(term));assert.ok(c.includes(term));}
 });
 test('pixel scenes react to weather with bounded deterministic particles',()=>{
   const w={day:true,time:'2026-11-29T01:00',utcOffsetSeconds:32400,rainAmount:2,code:61};
@@ -92,7 +92,7 @@ test('PNG backgrounds are selected by weather and local daylight',()=>{
 });
 test('dust preview overrides the illustration only',async()=>{
   const r=await handle(req('lat=0&lon=0&style=city&scene=dust'),null,opts);
-  assert.equal(r.status,200);const s=await r.text();assert.match(s,/data-background="dust"/);assert.match(s,/8\.0°C/);
+  assert.equal(r.status,200);const s=await r.text();assert.match(s,/data-background="dust"/);assert.match(s,/8\.0°/);
   assert.equal((await handle(req('lat=0&lon=0&scene=invalid'),null,opts)).status,400);
 });
 
@@ -130,7 +130,7 @@ test('malformed cached data is replaced with fresh provider data',async()=>{
   let calls=0;
   const cache={match:async()=>Response.json({temperature:5,time:'broken'}),put:async()=>{}};
   const r=await handle(req('lat=0&lon=0'),{waitUntil:()=>{}},{cache,fetcher:async u=>{calls++;return stub(u);}});
-  assert.equal(r.status,200);assert.equal(calls,2);assert.match(await r.text(),/8\.0°C/);
+  assert.equal(r.status,200);assert.equal(calls,2);assert.match(await r.text(),/8\.0°/);
 });
 test('optional cache failures cannot discard weather',async()=>{
   const cache={match:async()=>{throw Error('read');},put:()=>{throw Error('write');}};
@@ -179,5 +179,5 @@ test('showName=false hides the location from the SVG and title',async()=>{
   assert.equal(response.status,200);
   const svg=await response.text();
   assert.doesNotMatch(svg,/HiddenLocation/);
-  assert.match(svg,/8\.0°C/);
+  assert.match(svg,/8\.0°/);
 });

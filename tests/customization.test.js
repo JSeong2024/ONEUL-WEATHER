@@ -115,7 +115,7 @@ test('City banner embeds original forecast PNGs and does not repeat the current 
   assert.match(svg,/id="weather-art-sunny" width="64" height="64" href="data:image\/png;base64,/);
   assert.match(svg,/data-weather-art="sunny"/);
   assert.match(svg,/id="city-banner-shade"/);
-  assert.equal((svg.match(/8\.0°C/g)??[]).length,2); // title and one visible reading
+  assert.equal((svg.match(/8\.0°/g)??[]).length,2); // title and one visible reading
   assert.doesNotMatch(svg,/오늘 최저 \/ 최고/);
   assert.match(svg,/fill-opacity="\.10"/);
 });
@@ -142,4 +142,18 @@ test('tomorrow summary has independent label and value colors and stays on one r
     assert.match(svg,/\.tomorrow-rain\{fill:#233B68\}/);
     assert.match(svg,/\.tomorrow-low\{fill:#83C8FF\}/);
   }
+});
+
+test('temperature glyphs and hourly umbrella artwork are consistent across units and themes',()=>{
+  const weather={...w,hours:w.hours.map((h,i)=>({...h,rain:i===1?40:0}))};
+  for(const style of ['classic','pixel','city'])for(const theme of ['light','dark','auto','custom'])for(const unit of ['c','f']){
+    const svg=renderWeather(options('style='+style+'&theme='+theme+'&unit='+unit+'&sections=details,daily,hourly,metrics'),weather);
+    assert.doesNotMatch(svg,/°C|°F|부가 날씨 정보/);
+    assert.match(svg,unit==='c'?/8\.0°/:/46\.4°/);
+    assert.match(svg,/id="umbrella-mask"[^>]*><image width="12" height="12" href="data:image\/png;base64,/);
+    assert.match(svg,/href="#asset-umbrella"/);
+    assert.match(svg,/>40%<\/text>/);
+    assert.equal((svg.match(/href="#asset-umbrella"/g)??[]).length,(svg.match(/data-forecast-time=/g)??[]).length);
+  }
+  assert.doesNotMatch(render('style=classic&sections=hourly'),/id="asset-umbrella"/);
 });

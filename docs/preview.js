@@ -1,4 +1,4 @@
-import {createPreviewEngine} from './preview-engine.js?v=16';
+import {createPreviewEngine} from './preview-engine.js?v=17';
 import {widgetURL} from './location.js?v=5';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
@@ -65,15 +65,15 @@ export function previewWeather(values,{fetcher=fetch,refresh=false}={}){
   return weatherFor(values,fetcher,refresh);
 }
 const iconCache=new WeakMap();
-async function forecastArtwork(fetcher){
+async function forecastArtwork(fetcher,images=true){
  if(!fetcher)return {};
  let cache=iconCache.get(fetcher);
  if(!cache){cache=new Map();iconCache.set(fetcher,cache);}
  const keys=['sunny','night','partly','partly-night','mostly','mostly-night','cloudy','fog','fog-night','rain','showers','showers-night','snow','sleet','thunder'];
- const entries=await Promise.all(keys.map(async key=>{
+ const entries=await Promise.all(['icon-umbrella',...(images?keys:[])].map(async key=>{
    if(!cache.has(key)){
      const pending=(async()=>{
-       const response=await fetcher(new URL('./assets/weather/'+key+'.png',import.meta.url),{signal:AbortSignal.timeout(10000)});
+       const response=await fetcher(new URL(key==='icon-umbrella'?'./assets/widget/umbrella-negative.png':'./assets/weather/'+key+'.png',import.meta.url),{signal:AbortSignal.timeout(10000)});
        if(!response.ok)throw Error('Forecast artwork unavailable');
        const bytes=new Uint8Array(await response.arrayBuffer());
        if(bytes.length<33||bytes.length>200000||bytes[0]!==137||bytes[1]!==80||bytes[2]!==78||bytes[3]!==71)throw Error('Invalid PNG');
@@ -82,7 +82,7 @@ async function forecastArtwork(fetcher){
      })().catch(()=>{cache.delete(key);return null;});
      cache.set(key,pending);
    }
-   return ['weather-'+key,await cache.get(key)];
+   return [key==='icon-umbrella'?key:'weather-'+key,await cache.get(key)];
  }));
  return Object.fromEntries(entries.filter(([,value])=>value));
 }
@@ -91,7 +91,7 @@ export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,fo
  const o=classic.parseOptions(url.searchParams);
  const weather=await previewWeather(o,{fetcher,refresh});
  const astro=o.images!==false&&o.style==='city'?classic.getAstronomy(o,date,true):null;
- const assets=o.images!==false?await forecastArtwork(forecastArtworkFetcher):{};
+ const assets=await forecastArtwork(forecastArtworkFetcher,o.images!==false);
  const engine=astro?await cityEngine(weather,o,astro,artworkFetcher,date,assets):createPreviewEngine({},assets);
  return {svg:engine.renderWeather(o,weather,date,astro)};
 }

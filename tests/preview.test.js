@@ -42,11 +42,11 @@ test('standalone preview caches real weather and retries failed requests',async(
  const values={lat:45,lon:45,name:'Example',style:'classic'};
  const first=await localPreview(values,{fetcher});
  const next=await localPreview({...values,layout:'compact',theme:'dark'},{fetcher});
- assert.match(first.svg,/8\.0°C/);assert.equal(calls,2);
+ assert.match(first.svg,/8\.0°/);assert.equal(calls,2);
  assert.notEqual(first.svg,next.svg);assert.match(next.svg,/height="178"/);
  const retryValues={...values,lat:46};
  await assert.rejects(localPreview(retryValues,{fetcher:async()=>new Response('',{status:503})}),/Weather provider unavailable/);
- assert.match((await localPreview(retryValues,{fetcher})).svg,/8\.0°C/);
+ assert.match((await localPreview(retryValues,{fetcher})).svg,/8\.0°/);
 });
 
 test('City preview fetches only the matching background and reuses it',async()=>{
@@ -74,7 +74,7 @@ test('City renders the weather card when its artwork is unavailable',async()=>{
  const fixture={timezone:'UTC',current:{time:'2026-11-29T01:00',temperature_2m:8,weather_code:0,is_day:0},daily:{time:['2026-11-29','2026-11-30']}};
  const fetcher=async()=>Response.json(fixture);
  const {svg}=await localPreview({lat:48,lon:48,style:'city'},{fetcher,artworkFetcher});
- assert.match(svg,/8\.0°C/);
+ assert.match(svg,/8\.0°/);
  assert.doesNotMatch(svg,/data-style="city"|<image/);
 });
 
@@ -113,7 +113,7 @@ test('City eclipse preview selects the clear scene and its sprite while retainin
  assert.match(svg,/data-background="clear-day" data-eclipse="solar-diamond-out" data-eclipse-mode="preview"/);
  assert.match(svg,/data-city-celestial="eclipse".*?transform="scale\(-1 1\)" href="data:image\/png;base64,/);
  assert.match(svg,/Diamond ring · Preview/);
- assert.match(svg,/8\.0°C/);
+ assert.match(svg,/8\.0°/);
 });
 
 test('City labels an automatic eclipse when clouds hide the sprite',()=>{
@@ -200,7 +200,7 @@ test('image switch removes decorative scene and asset loading while retaining al
  for(const style of ['city','pixel','classic']){
    const {svg}=await localPreview({...values,style},{fetcher,artworkFetcher:()=>assert.fail('Artwork must not be requested with images off')});
    assert.doesNotMatch(svg,/<image\b|data-style="city"|data-style="pixel"|data-city-stars|@keyframes|개기일식/);
-   assert.match(svg,/8\.0°C/);assert.match(svg,/체감온도/);assert.match(svg,/Open-Meteo/);
+   assert.match(svg,/8\.0°/);assert.match(svg,/체감온도/);assert.match(svg,/Open-Meteo/);
  }
 });
 test('City twinkles only on clear nights and respects existing motion preferences',()=>{
@@ -290,4 +290,21 @@ test('browser preview estimates continuous illumination rather than selecting a 
  const b=engine.getAstronomy({eclipse:'off'},new Date('2026-12-01T02:00:00Z'));
  assert.ok(a.illumination>=0&&a.illumination<=1);
  assert.notEqual(a.illumination,b.illumination);
+});
+
+test('browser forecast uses the shared umbrella PNG and preserves it with scene images disabled',async()=>{
+ const fixture={timezone:'UTC',current:{time:'2026-11-29T01:00',temperature_2m:8,weather_code:0,is_day:1},daily:{time:['2026-11-29','2026-11-30']},hourly:{time:['2026-11-29T02:00'],temperature_2m:[8],weather_code:[0],precipitation_probability:[40],is_day:[1]}};
+ const calls=[];
+ const forecastArtworkFetcher=async url=>{
+   calls.push(url.pathname);
+   return new Response(await readFile(new URL('../docs/assets/widget/umbrella-negative.png',import.meta.url)));
+ };
+ const {svg}=await localPreview({lat:43,lon:43,style:'classic',images:false,unit:'f',sections:'hourly'},{fetcher:async()=>Response.json(fixture),forecastArtworkFetcher});
+ assert.equal(calls.length,1);
+ assert.ok(calls[0].endsWith('/assets/widget/umbrella-negative.png'));
+ assert.match(svg,/46\.4°/);
+ assert.doesNotMatch(svg,/°C|°F/);
+ assert.match(svg,/id="umbrella-mask"[^>]*><image width="12" height="12" href="data:image\/png;base64,/);
+ assert.match(svg,/href="#asset-umbrella"/);
+ assert.match(svg,/>40%<\/text>/);
 });

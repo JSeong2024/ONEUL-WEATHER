@@ -1,4 +1,4 @@
-import {localPreview} from './preview.js?v=12';
+import {localPreview} from './preview.js?v=19';
 import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast,supportsForecastLayout} from './service.js?v=3';
 import {language,t,matches,translatePage} from './i18n.js?v=10';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js?v=5';
@@ -349,7 +349,7 @@ async function generate(){
       if(previewObjectURL){URL.revokeObjectURL(previewObjectURL);previewObjectURL=null;}
       el('preview-note').textContent='';return;}
     }
-    const result=await localPreview(values);
+    const result=await localPreview(values,{forecastArtworkFetcher:fetch});
     if(revision!==previewRevision)return;
     const objectURL=URL.createObjectURL(new Blob([result.svg],{type:'image/svg+xml;charset=utf-8'}));
     const oldURL=previewObjectURL;previewObjectURL=objectURL;

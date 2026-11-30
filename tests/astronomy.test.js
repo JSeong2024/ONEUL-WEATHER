@@ -39,7 +39,7 @@ test('preview is labeled, retains current weather and changes only the scene',()
   const w={time:'2026-11-29T01:00',utcOffsetSeconds:32400,temperature:8,apparent:6,humidity:45,day:true,code:61,timezone:'Asia/Seoul',days:[{date:'2026-11-29',high:12,low:1,code:61,rain:70}]};
   const s=renderWeather(o,w,new Date('2026-11-29T00:00:00Z'));
   assert.match(s,/개기월식 · 미리보기/);
-  assert.match(s,/8\.0°C/);assert.match(s,/비/);
+  assert.match(s,/8\.0°/);assert.match(s,/비/);
   assert.match(s,/data-background="clear-night"/);
   assert.match(s,/data-city-celestial="eclipse"/);
   assert.doesNotMatch(s,/@keyframes/);
