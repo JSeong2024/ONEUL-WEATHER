@@ -1,2 +1,2 @@
 // Compatibility entry point: all previews use the shared SVG renderer.
-export {localPreview} from './preview.js?v=25';
+export {localPreview} from './preview.js?v=26';

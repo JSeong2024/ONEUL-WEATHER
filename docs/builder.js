@@ -1,8 +1,8 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js";
 import {widgetURL} from "./location.js?v=6";
 import {embedCode, publicEndpoint} from "./service.js?v=3";
-import {pageTranslations} from "./translations.js?v=10";
-import {localPreview} from "./preview.js?v=25";
+import {pageTranslations} from "./translations.js?v=11";
+import {localPreview} from "./preview.js?v=26";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -125,6 +125,11 @@ const bannerInputs=[...bannerControls.querySelectorAll("input")];
 const motionControls = select("#motion-controls");
 const motionInputs = [...motionControls.querySelectorAll("input")];
 let widgetStyle = "city";
+let preferredDailyStyle="summary";
+const forecastButtons=[...document.querySelectorAll("[data-forecast-select]")];
+const horizontalTabs=matchMedia("(max-width: 830px)");
+function syncTabOrientation(){select(".menu").setAttribute("aria-orientation",horizontalTabs.matches?"horizontal":"vertical");}
+horizontalTabs.addEventListener("change",syncTabOrientation);syncTabOrientation();
 
 function displaySettings() {
   const {name, days, hours, details, metrics, images, animated} = displayControls;
@@ -136,13 +141,22 @@ function displaySettings() {
   bannerInputs.find(input=>input.value==='metrics').disabled=!metrics.checked;
   const bannerOutside=bannerControls.disabled?[]:bannerInputs.filter(input=>input.checked&&!input.disabled).map(input=>input.value);
   const {dailyStyle,dailyMode,hourStyle,rainDisplay}=displayControls;
-  if(Number(days.value)>2&&dailyStyle.value==='summary')dailyStyle.value='cards';
-  dailyStyle.disabled=Number(days.value)===0;dailyMode.disabled=dailyStyle.disabled||dailyStyle.value==='summary';hourStyle.disabled=Number(hours.value)===0;
-  select('#forecast-style-help').textContent=t(dailyStyle.value+'Help');
+  const dailyOff=Number(days.value)===0,hourlyOff=Number(hours.value)===0,longForecast=Number(days.value)>2;
+  dailyStyle.value=longForecast&&preferredDailyStyle==='summary'?'cards':preferredDailyStyle;
+  dailyStyle.disabled=dailyOff;dailyMode.disabled=dailyOff||dailyStyle.value==='summary';hourStyle.disabled=hourlyOff;
+  rainDisplay.disabled=hourlyOff&&(dailyOff||dailyStyle.value==='summary');
+  select('#daily-style-picker').disabled=dailyOff;select('#hour-style-picker').disabled=hourlyOff;
+  for(const button of forecastButtons){
+    const control=select('#'+button.dataset.forecastSelect);
+    button.disabled=control.disabled||(control===dailyStyle&&longForecast&&button.dataset.value==='summary');
+    button.setAttribute('aria-pressed',String(control.value===button.dataset.value));
+  }
+  select('#forecast-style-help').textContent=t(dailyOff?'dailyDisabled':longForecast?'longForecastHelp':dailyStyle.value+'Help');
+  select('#banner-outside').querySelector('p').textContent=t(bannerControls.disabled?'bannerDisabled':'bannerOutsideHelp');
   return {
-    bannerOutside,dailyStyle:dailyStyle.value,dailyMode:dailyMode.value,hourStyle:hourStyle.value,rainDisplay:rainDisplay.value,
+    bannerOutside,dailyStyle:dailyOff?"summary":dailyStyle.value,dailyMode:dailyMode.disabled?"daily":dailyMode.value,hourStyle:hourlyOff?"default":hourStyle.value,rainDisplay:rainDisplay.disabled?"auto":rainDisplay.value,
     name:name.checked, days:Number(days.value), hours:hours.value === "compact" ? "compact" : Number(hours.value),
-    details:details.checked, metrics:metrics.checked, images:images.checked, animated:animated.checked,
+    details:details.checked, metrics:metrics.checked, images:images.checked, animated:images.checked&&animated.checked,
     motion:motionInputs.filter(input => input.checked).map(input => input.value)
   };
 }
@@ -176,14 +190,23 @@ function updatePreviewStatus(message = previewMessage) {
 const tip=select('#weather-tooltip');
 let hovered=null;
 function hideTooltip(){hovered=null;tip.classList.remove('visible');}
+function showTooltip(node,x,y){
+  if(hovered!==node){hovered=node;tip.textContent=node.dataset.weatherTooltip;tip.classList.add('visible');}
+  tip.style.left=Math.max(6,Math.min(x,innerWidth-tip.offsetWidth-6))+'px';
+  tip.style.top=Math.max(6,Math.min(y,innerHeight-tip.offsetHeight-6))+'px';
+}
 previewRoot.addEventListener('pointermove',event=>{
   const node=event.target.closest?.('[data-weather-tooltip]');
   if(!node){hideTooltip();return;}
-  if(hovered!==node){hovered=node;tip.textContent=node.dataset.weatherTooltip;tip.classList.add('visible');}
-  tip.style.left=Math.min(event.clientX+10,innerWidth-tip.offsetWidth-6)+'px';
-  tip.style.top=Math.min(event.clientY+14,innerHeight-tip.offsetHeight-6)+'px';
+  showTooltip(node,event.clientX+10,event.clientY+14);
 });
-preview.addEventListener('pointerleave',hideTooltip);
+previewRoot.addEventListener('focusin',event=>{
+  const node=event.target.closest?.('[data-weather-tooltip]');
+  if(node){const rect=node.getBoundingClientRect();showTooltip(node,rect.left,rect.bottom+6);}
+});
+previewRoot.addEventListener('focusout',hideTooltip);
+previewRoot.addEventListener('keydown',event=>{if(event.key==='Escape')hideTooltip();});
+preview.addEventListener('pointerleave',()=>{if(!previewRoot.activeElement)hideTooltip();});
 async function showPreview(widget,revision,reload){
   try{
     const {values}=widget;
@@ -193,20 +216,24 @@ async function showPreview(widget,revision,reload){
     if(doc.querySelector('parsererror'))throw Error('Invalid preview SVG');
     const node=document.importNode(doc.documentElement,true);
     node.classList.add('deployed-weather');node.style.cssText='display:block;width:100%;height:auto;max-width:480px;margin:auto';
-    node.querySelectorAll('[data-weather-tooltip] title').forEach(title=>title.remove());
+    const focusStyle=doc.createElementNS("http://www.w3.org/2000/svg","style");focusStyle.textContent="[data-weather-tooltip]:focus-visible{outline:2px solid #146ff4;outline-offset:2px}";node.append(document.importNode(focusStyle,true));
+    node.setAttribute("role","group");
+    for(const item of node.querySelectorAll("[data-weather-tooltip]")){
+      item.querySelectorAll("title").forEach(title=>title.remove());
+      item.setAttribute("tabindex","0");item.setAttribute("role","img");item.setAttribute("aria-label",item.dataset.weatherTooltip);
+    }
     preview.lang=values.lang;previewRoot.replaceChildren(node);preview.hidden=false;updatePreviewStatus(stale?'previewStale':source==='open-meteo'?'previewFallback':'');
-  }catch{if(revision===previewRevision)updatePreviewStatus('previewFailed');}
+  }catch{if(revision===previewRevision)updatePreviewStatus(previewRoot.firstChild?'previewRetained':'previewFailed');}
   finally{if(revision===previewRevision){refresh.disabled=false;preview.removeAttribute('aria-busy');}}
 }
 
 function queuePreview(reload = false) {
   clearTimeout(previewTimer);
   const revision = ++previewRevision;
-  preview.hidden = true;hideTooltip();
-  previewRoot.replaceChildren();
+  hideTooltip();
   refresh.disabled = true;
   preview.setAttribute("aria-busy", "true");
-  updatePreviewStatus("previewLoading");
+  updatePreviewStatus(previewRoot.firstChild?"previewUpdating":"previewLoading");
   previewTimer = setTimeout(showPreview, reload ? 0 : 200, currentWidget, revision, reload);
 }
 
@@ -234,6 +261,11 @@ for (const button of styleButtons) {
     updateSettings();
   });
 }
+for(const button of forecastButtons)button.addEventListener("click",()=>{
+  const control=select("#"+button.dataset.forecastSelect);
+  if(control===displayControls.dailyStyle)preferredDailyStyle=button.dataset.value;
+  control.value=button.dataset.value;updateSettings();
+});
 for (const input of [languageControl, ...Object.values(displayControls), ...motionInputs, ...bannerInputs]) {
   input.addEventListener("change", () => {
     feedback.textContent = "";

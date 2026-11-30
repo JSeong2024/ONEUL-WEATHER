@@ -30,7 +30,7 @@ export function dayForecast(o,days,draw,label,t,y){
   const all=selected.flatMap(d=>[d.low,d.high]).filter(Number.isFinite),min=all.length?Math.min(...all):0,max=all.length?Math.max(...all):1,span=Math.max(1,max-min);
   const flow=style==='flow',range=style==='range',step=440/n;
   const H=range?54+42*n:flow?(rain?224:204):(rain?158:140);
-  const graphY=v=>136-(v-min)/span*44;
+  const graphY=v=>136-(v-min)/span*40;
   const tag=(x,y,txt,cls='',size=11,anchor='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" font-size="'+size+'" class="'+cls+'">'+escapeXml(txt)+'</text>';
   let body='<g data-section="daily-forecast" data-daily-style="'+style+'" data-daily-mode="'+mode+'" transform="translate(0 '+y+')"><path class="line" d="M20 0H460"/>'+tag(20,18,words[0],'muted',12,'start');
   if(range){
@@ -44,15 +44,15 @@ export function dayForecast(o,days,draw,label,t,y){
     }).join('');
   }else{
     body+=info.map(({d,i,day,date,parts})=>{
-      const cx=20+(i+.5)*step,x=20+i*step+2,cardH=H-38;
+      const cx=20+(i+.5)*step,x=20+i*step+2,cardH=H-32;
       let s='<g data-forecast-date="'+d.date+'">'+(style==='horizon'?(i?'<path class="hour-divider" d="M'+(x-2)+' 32V'+(H-8)+'"/>':''):'<rect x="'+x+'" y="28" width="'+(step-4)+'" height="'+cardH+'" rx="8" class="'+(i===0?'forecast-today':i===1?'forecast-tomorrow':'forecast-card')+'"/>');
-      s+=tag(cx,46,day,i===1?'hour-next':'',12)+tag(cx,61,date,'muted',10);
+      s+=tag(cx,46,day,i===1?'hour-next':'',n>=5&&o.lang==='en'?10.5:12)+tag(cx,61,date,'muted',10);
       parts.forEach((h,j)=>{const ix=split?cx+(j-.5)*step*.48:cx;
         if(split||mode==='am'||mode==='pm')s+=tag(ix,73,words[split?3+j:mode==='am'?3:4],'muted',8);
-        const scale=split?.39:.56;s+=forecastIcon(draw,h.code,true,label,ix-32*scale,(split||mode==='am'||mode==='pm')?74:70,scale);
-        if(rain)s+=rainMark(h.rain,ix,flow?H-22:137,split?8:10);
+        const scale=split?(n>=5?.34:.39):.56;s+=forecastIcon(draw,h.code,true,label,ix-32*scale,(split||mode==='am'||mode==='pm')?74:70,scale);
+        if(rain)s+=rainMark(h.rain,ix,flow?H-22:137,split&&n>=5?7.5:split?8:10);
       });
-      if(!flow)s+=tag(cx-4,118,t(d.low),'tomorrow-low',12,'end')+tag(cx,118,'/','muted',10)+tag(cx+4,118,t(d.high),'tomorrow-high',12,'start');
+      if(!flow){const size=n>=5?10.5:12;s+=tag(cx-4,118,t(d.low),'tomorrow-low',size,'end')+tag(cx,118,'/','muted',10)+tag(cx+4,118,t(d.high),'tomorrow-high',size,'start');}
       return s+'</g>';
     }).join('');
     if(flow){
@@ -60,7 +60,7 @@ export function dayForecast(o,days,draw,label,t,y){
         let prev=null;
         selected.forEach((d,i)=>{
           if(!Number.isFinite(d[key])){prev=null;return;}
-          const x=20+(i+.5)*step,py=graphY(d[key])+28;
+          const x=20+(i+.5)*step,py=graphY(d[key])+28+(key==='high'?-4:4);
           if(prev)body+='<path d="M'+prev[0]+' '+prev[1]+'L'+x+' '+py+'" class="forecast-line '+cls+'"/>';
           body+='<circle cx="'+x+'" cy="'+py+'" r="3" class="'+cls+'"/>'+tag(x,py+(key==='high'?-7:13),t(d[key]),cls,10);prev=[x,py];
         });

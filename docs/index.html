@@ -7,10 +7,10 @@
   <meta name="theme-color" content="#f7f9fc">
   <title>위젯 만들기 | ONEUL WEATHER</title>
   <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
-  <link rel="stylesheet" href="style.css?v=15">
-  <link rel="stylesheet" href="weather-preview.css?v=6">
+  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="weather-preview.css?v=7">
   <script defer src="https://unpkg.com/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
-  <script type="module" src="builder.js?v=20"></script>
+  <script type="module" src="builder.js?v=21"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" class="svg-sprite">
@@ -24,6 +24,7 @@
   <rect x="3" y="17" width="18" height="4" rx="1"/>
   <path d="M14 13h7"/>
 </symbol>
+<symbol id="i-advanced" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2" fill="#fafbfd"/><circle cx="15" cy="12" r="2" fill="#fafbfd"/><circle cx="10" cy="18" r="2" fill="#fafbfd"/></symbol>
 <symbol id="i-embed-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/>
 </symbol>
@@ -80,7 +81,8 @@
     <section class="builder" data-i18n-label="settingsArea" aria-label="위젯 만들기 설정">
       <div class="menu" role="tablist" data-i18n-label="widgetSettings" aria-label="위젯 설정" aria-orientation="vertical">
         <button type="button" id="tab-basic" role="tab" aria-selected="true" aria-controls="basic"><svg aria-hidden="true"><use href="#i-basic-settings"/></svg><span data-i18n="basic">기본 설정</span></button>
-        <button type="button" id="tab-info" role="tab" aria-selected="false" aria-controls="info" tabindex="-1"><svg aria-hidden="true"><use href="#i-display-info"/></svg><span data-i18n="display">표시 정보 선택</span></button>
+        <button type="button" id="tab-info" role="tab" aria-selected="false" aria-controls="info" tabindex="-1"><svg aria-hidden="true"><use href="#i-display-info"/></svg><span data-i18n="display">표시 정보</span></button>
+        <button type="button" id="tab-advanced" role="tab" aria-selected="false" aria-controls="advanced" tabindex="-1"><svg aria-hidden="true"><use href="#i-advanced"/></svg><span data-i18n="advancedSettings">고급 설정</span></button>
         <button type="button" id="tab-embed" role="tab" aria-selected="false" aria-controls="embed" tabindex="-1"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="embed">임베드 코드</span></button>
       </div>
       <div class="editor">
@@ -138,8 +140,8 @@
           </div>
         </section>
         <section id="info" role="tabpanel" aria-labelledby="tab-info" hidden>
-          <h2><span data-i18n="display">표시 정보 선택</span></h2>
-          <p class="muted"><span data-i18n="displayHelp">위젯에 표시할 날씨 정보와 효과를 선택합니다.</span></p>
+          <h2><span data-i18n="display">표시 정보</span></h2>
+          <p class="muted"><span data-i18n="displayHelp">위젯에 표시할 정보를 선택합니다.</span></p>
           <fieldset class="options checklist">
             <legend data-i18n="weatherData">날씨 정보</legend>
             <label><input type="checkbox" id="show-name" checked><span data-i18n="showName">지역명</span></label>
@@ -164,21 +166,27 @@
             <label><input type="checkbox" id="show-details" checked><span data-i18n="details">체감온도·습도</span></label>
             <label><input type="checkbox" id="show-metrics" checked><span data-i18n="metrics">부가 날씨 정보</span></label>
           </fieldset>
-          <details class="advanced-settings">
-            <summary data-i18n="advancedStyle">고급 스타일</summary>
+        </section>
+        <section id="advanced" role="tabpanel" aria-labelledby="tab-advanced" hidden>
+          <h2 data-i18n="advancedSettings">고급 설정</h2>
+          <p class="muted" data-i18n="advancedHelp">예보 스타일, 배너 배치 및 시각 효과를 설정합니다.</p>
+          <div class="advanced-settings">
             <fieldset id="banner-outside" class="banner-outside"><legend data-i18n="bannerOutside">배너 밖에 표시</legend>
               <label><input type="checkbox" value="name"><span data-i18n="showName">지역명</span></label>
               <label><input type="checkbox" value="weather"><span data-i18n="weatherData">날씨 정보</span></label>
               <label><input type="checkbox" value="metrics"><span data-i18n="metrics">부가 날씨 정보</span></label>
               <p class="muted" data-i18n="bannerOutsideHelp">City 스타일에서 선택한 정보를 배너 밖으로 이동합니다.</p>
             </fieldset>
+            <fieldset class="forecast-picker" id="daily-style-picker"><legend data-i18n="dailyStyle">일별 예보 스타일</legend><div class="forecast-cards" role="group" aria-labelledby="daily-style-label" aria-describedby="forecast-style-help"><span id="daily-style-label" hidden data-i18n="dailyStyle">일별 예보 스타일</span><button type="button" data-forecast-select="daily-style" data-value="summary" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 100 44"><rect x="3" y="12" width="94" height="20" rx="4" fill="#dce8f8"/><circle cx="13" cy="22" r="4" fill="#e9b94a"/><path d="M24 18h23M24 25h17M61 22h12M80 22h10" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="tomorrowOnly">내일</span></button><button type="button" data-forecast-select="daily-style" data-value="cards" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 100 44"><g transform="translate(3 2)"><rect width="22" height="38" rx="4" fill="#dce8f8"/><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g><g transform="translate(27 2)"><rect width="22" height="38" rx="4" fill="#dce8f8"/><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g><g transform="translate(51 2)"><rect width="22" height="38" rx="4" fill="#dce8f8"/><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g><g transform="translate(75 2)"><rect width="22" height="38" rx="4" fill="#dce8f8"/><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g></svg><span data-i18n="cardsStyle">카드형</span></button><button type="button" data-forecast-select="daily-style" data-value="horizon" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 100 44"><g transform="translate(3 2)"><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g><g transform="translate(27 2)"><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g><g transform="translate(51 2)"><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g><g transform="translate(75 2)"><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g></svg><span data-i18n="horizonStyle">심플형</span></button><button type="button" data-forecast-select="daily-style" data-value="range" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 100 44"><rect x="3" y="3" width="94" height="11" rx="3" fill="#e5edf8"/><path d="M9 8h8M30 8h38M83 8h7" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="17" width="94" height="11" rx="3" fill="#e5edf8"/><path d="M9 22h8M37 22h33M83 22h7" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="31" width="94" height="11" rx="3" fill="#e5edf8"/><path d="M9 36h8M44 36h28M83 36h7" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="rangeStyle">기온 범위형</span></button><button type="button" data-forecast-select="daily-style" data-value="flow" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 100 44"><path d="M8 18L28 11L49 15L70 7L92 13" stroke="#d47d75" fill="none" stroke-width="2"/><path d="M8 33L28 25L49 31L70 21L92 29" stroke="#6495d6" fill="none" stroke-width="2"/><circle cx="8" cy="18" r="2.2" fill="#d47d75"/><circle cx="8" cy="33" r="2.2" fill="#6495d6"/><circle cx="28" cy="11" r="2.2" fill="#d47d75"/><circle cx="28" cy="25" r="2.2" fill="#6495d6"/><circle cx="49" cy="15" r="2.2" fill="#d47d75"/><circle cx="49" cy="31" r="2.2" fill="#6495d6"/><circle cx="70" cy="7" r="2.2" fill="#d47d75"/><circle cx="70" cy="21" r="2.2" fill="#6495d6"/><circle cx="92" cy="13" r="2.2" fill="#d47d75"/><circle cx="92" cy="29" r="2.2" fill="#6495d6"/></svg><span data-i18n="flowStyle">기온 추세형</span></button></div><select id="daily-style" hidden aria-label="일별 예보 스타일"><option value="summary" data-i18n="tomorrowOnly">내일</option><option value="cards" data-i18n="cardsStyle">카드형</option><option value="horizon" data-i18n="horizonStyle">심플형</option><option value="range" data-i18n="rangeStyle">기온 범위형</option><option value="flow" data-i18n="flowStyle">기온 추세형</option></select></fieldset>
             <div class="forecast-controls">
-              <label><span data-i18n="dailyStyle">일별 예보 스타일</span><select id="daily-style"><option value="summary" data-i18n="tomorrowOnly">내일</option><option value="cards" data-i18n="cardsStyle">카드형</option><option value="horizon" data-i18n="horizonStyle">심플형</option><option value="range" data-i18n="rangeStyle">기온 범위형</option><option value="flow" data-i18n="flowStyle">기온 추세형</option></select></label>
               <label><span data-i18n="dailyMode">날씨 표시 방식</span><select id="daily-mode"><option value="daily" data-i18n="representative">대표 날씨</option><option value="split" data-i18n="splitDay">오전·오후</option><option value="am" data-i18n="amOnly">오전만</option><option value="pm" data-i18n="pmOnly">오후만</option></select></label>
-              <label><span data-i18n="hourStyle">시간별 예보 스타일</span><select id="hour-style"><option value="default" data-i18n="defaultStyle">기본형</option><option value="cards" data-i18n="cardsStyle">카드형</option><option value="flow" data-i18n="flowStyle">기온 추세형</option></select></label>
+            </div>
+            <p class="muted" id="forecast-style-help" aria-live="polite"></p>
+            <fieldset class="forecast-picker" id="hour-style-picker"><legend data-i18n="hourStyle">시간별 예보 스타일</legend><div class="forecast-cards" role="group" aria-labelledby="hour-style-label" aria-describedby="forecast-style-help"><span id="hour-style-label" hidden data-i18n="hourStyle">시간별 예보 스타일</span><button type="button" data-forecast-select="hour-style" data-value="default" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 100 44"><g transform="translate(3 2)"><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g><g transform="translate(27 2)"><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/><path d="M-1 8v25" stroke="#c4d2e6"/></g><g transform="translate(51 2)"><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/><path d="M-1 8v25" stroke="#c4d2e6"/></g><g transform="translate(75 2)"><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/><path d="M-1 8v25" stroke="#c4d2e6"/></g></svg><span data-i18n="defaultStyle">기본형</span></button><button type="button" data-forecast-select="hour-style" data-value="cards" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 100 44"><g transform="translate(3 2)"><rect width="22" height="38" rx="4" fill="#dce8f8"/><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g><g transform="translate(27 2)"><rect width="22" height="38" rx="4" fill="#dce8f8"/><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g><g transform="translate(51 2)"><rect width="22" height="38" rx="4" fill="#dce8f8"/><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g><g transform="translate(75 2)"><rect width="22" height="38" rx="4" fill="#dce8f8"/><path d="M5 7h12M5 31h12" fill="none" stroke="#7794be" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11" cy="18" r="4.5" fill="#e9b94a"/></g></svg><span data-i18n="cardsStyle">카드형</span></button><button type="button" data-forecast-select="hour-style" data-value="flow" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 100 44"><path d="M8 18L28 11L49 15L70 7L92 13" stroke="#d47d75" fill="none" stroke-width="2"/><path d="M8 33L28 25L49 31L70 21L92 29" stroke="#6495d6" fill="none" stroke-width="2"/><circle cx="8" cy="18" r="2.2" fill="#d47d75"/><circle cx="8" cy="33" r="2.2" fill="#6495d6"/><circle cx="28" cy="11" r="2.2" fill="#d47d75"/><circle cx="28" cy="25" r="2.2" fill="#6495d6"/><circle cx="49" cy="15" r="2.2" fill="#d47d75"/><circle cx="49" cy="31" r="2.2" fill="#6495d6"/><circle cx="70" cy="7" r="2.2" fill="#d47d75"/><circle cx="70" cy="21" r="2.2" fill="#6495d6"/><circle cx="92" cy="13" r="2.2" fill="#d47d75"/><circle cx="92" cy="29" r="2.2" fill="#6495d6"/></svg><span data-i18n="flowStyle">기온 추세형</span></button></div><select id="hour-style" hidden aria-label="시간별 예보 스타일"><option value="default" data-i18n="defaultStyle">기본형</option><option value="cards" data-i18n="cardsStyle">카드형</option><option value="flow" data-i18n="flowStyle">기온 추세형</option></select></fieldset>
+            <div class="forecast-controls">
               <label><span data-i18n="rainDisplay">강수확률 표시</span><select id="rain-display"><option value="auto" data-i18n="rainAuto">자동</option><option value="always" data-i18n="rainAlways">항상 표시</option><option value="never" data-i18n="off">끄기</option></select></label>
-            </div><p class="muted" id="forecast-style-help"></p>
-          </details>
+            </div>
+          </div>
           <fieldset class="options checklist">
             <legend data-i18n="widgetEffects">배경 및 시각 효과</legend>
             <label><input type="checkbox" id="images" checked><span data-i18n="useImages">배경 이미지</span></label>
@@ -221,8 +229,8 @@
           <button type="button" id="refresh"><svg class="line-icon" aria-hidden="true"><use href="#i-refresh"/></svg><span data-i18n="refresh">새로고침</span></button>
           <button type="button" id="copy" class="primary" data-copy-format="html"><svg aria-hidden="true"><use href="#i-embed-code"/></svg><span data-i18n="copy">복사</span></button>
         </div>
-        <p id="feedback" role="status" class="feedback"></p>
-        <div class="preview-weather" id="widget-preview" hidden></div><div id="weather-tooltip" role="tooltip"></div>
+        <div class="preview-weather" id="widget-preview" hidden></div>
+        <p id="feedback" role="status" class="feedback"></p><div id="weather-tooltip" role="tooltip"></div>
       </section>
     </section>
   </div>
