@@ -320,3 +320,8 @@ Run `npm run verify:assets` to validate artwork and `npm test` to run the regres
 ## License
 
 Source code is available under the [MIT License](LICENSE). Third-party data and logos follow their providers' terms. The KMA logo follows the [official usage guidance](https://www.kma.go.kr/kma/org/intro_mi.jsp).
+
+
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/7ff261f0-c1e4-4e13-8075-c6316eecd20a" width=30%>
+</p>
