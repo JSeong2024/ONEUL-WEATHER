@@ -41,7 +41,7 @@ test('KMA enriches current and forecast data without losing complementary metric
  assert.equal(result.days[0].high,12);assert.equal(result.days[0].low,-2);assert.equal(result.air,weather.air);assert.equal(weather.temperature,5);
  assert.equal(updateMetadata(result,now).stale,false);
  const svg=renderWeather(parseOptions(new URLSearchParams('lat=36.625&lon=127.461&lang=ko')),result,now);
- assert.match(svg,/기상청 · Open-Meteo · CAMS ENSEMBLE/);assert.match(svg,/관측 시각/);assert.match(svg,/오늘 예상 최고·최저/);
+ assert.match(svg,/기상청 · Open-Meteo · CAMS ENSEMBLE/);assert.match(svg,/관측 시각/);assert.match(svg,/오늘 최저 \/ 최고/);
 });
 test('missing key, overseas or failed provider preserves Open-Meteo without leaking errors',async()=>{
  const never=()=>assert.fail('unexpected KMA request');

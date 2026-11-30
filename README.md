@@ -2,7 +2,7 @@
 
 Live weather and forecasts for your **GitHub profile** or **README**.
 
-**[Create a widget](https://jseong2024.github.io/ONEUL-WEATHER/)** · [한국어](docs/README.ko.md)
+**[Create a widget](https://jseong2024.github.io/ONEUL-WEATHER/)** · [한국어](docs/README.ko.md) · [v1.1.0 release notes](https://github.com/JSeong2024/ONEUL-WEATHER/releases/tag/v1.1.0)
 
 <p align="center"><a href="https://github.com/JSeong2024/ONEUL-WEATHER"><img src="https://oneul-weather.oneul.workers.dev/weather.svg?region=1165000000&amp;lang=en&amp;style=city" width="480" alt="Live City weather widget for Seocho-gu, Seoul"></a></p>
 
@@ -53,7 +53,8 @@ To show the weather for **Seocho-gu, Seoul**, copy either snippet below into you
 </table>
 
 - **Location** — Search by name, select a Korean administrative area, pick a point on the map or enter coordinates.
-- **Layout** — Compact shows current conditions. Standard adds forecasts for today and tomorrow and an hourly forecast for the next six hours. Extended shows up to 24 hours of hourly forecasts.
+- **Layout** — Compact shows current conditions and today’s forecast summary. Standard adds the next six hours and a one-row forecast for tomorrow. Extended shows up to 24 hours of hourly forecasts.
+- **Midnight rollover** — The first slot after the local date changes shows a purple date badge (for example, `Dec 1` in English and `12/1` in Korean and Japanese). Later times on the new date are purple as well. If precipitation is possible during the displayed hours, the probability appears for every slot.
 - **Appearance** — Choose English, Korean or Japanese, Celsius or Fahrenheit, and a theme. You can also turn off decorative images or animation.
 
 ## Add the widget to a GitHub profile
@@ -154,7 +155,7 @@ Use `GET /weather.svg`. Specify either `region` or both `lat` and `lon`. Separat
     </tr>
     <tr>
       <td><code>days</code></td>
-      <td><code>0</code> (off), <code>2</code> (today and tomorrow)</td>
+      <td><code>0</code> (off), <code>2</code> (tomorrow summary)</td>
       <td>By layout</td>
     </tr>
     <tr>
@@ -204,7 +205,7 @@ Use `GET /weather.svg`. Specify either `region` or both `lat` and `lon`. Separat
 ![Weather](https://oneul-weather.oneul.workers.dev/weather.svg?region=4311200000&lang=en&style=city)
 ```
 
-Existing `style=pixel` links render City. Existing `days=3`, `5` and `7` links show today and tomorrow.
+Existing `style=pixel` links render City. Existing `days=3`, `5` and `7` links also show the tomorrow summary.
 
 </details>
 

@@ -33,7 +33,7 @@ export async function getWeather(options,fetcher=fetch){
   const h=data.hourly,hours=[];
   if(Array.isArray(h?.time))for(let i=0;i<h.time.length&&hours.length<24;i++){
     const time=h.time[i];
-    if(!localTime(time)||time<c.time)continue;
+    if(!localTime(time)||time<=c.time)continue;
     hours.push({time,temperature:number(h.temperature_2m?.[i]),code:number(h.weather_code?.[i]),rain:number(h.precipitation_probability?.[i]),day:h.is_day?.[i]!==0});
   }
   // Open-Meteo does not include an issue time for these normalized fields.

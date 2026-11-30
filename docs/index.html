@@ -7,11 +7,11 @@
 <title>ONEUL WEATHER · Widget configurator</title>
 <link rel="icon" type="image/png" sizes="96x96" href="brand/icon.png">
 <link rel="stylesheet" href="style.css?v=4">
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </head>
 <body><main>
 <header class="page-header">
-  <div class="page-brand"><img src="brand/logo.webp" width="54" height="36" alt=""><div><p class="eyebrow">ONEUL WEATHER · <a href="https://github.com/JSeong2024/ONEUL-WEATHER/releases/tag/v1.0.0">v1.0.0</a></p><h1>Widget configurator</h1></div></div>
+  <div class="page-brand"><img src="brand/logo.webp" width="54" height="36" alt=""><div><p class="eyebrow">ONEUL WEATHER · <a href="https://github.com/JSeong2024/ONEUL-WEATHER/releases/tag/v1.1.0">v1.1.0</a></p><h1>Widget configurator</h1></div></div>
   <div class="header-tools"><nav><a href="https://github.com/JSeong2024/ONEUL-WEATHER">GitHub</a> · <a href="https://github.com/JSeong2024/ONEUL-WEATHER/blob/main/docs/README.ko.md">한국어 문서</a></nav>
   <label class="locale-picker">Interface language<select id="ui-lang"><option value="en">English</option><option value="ko">한국어</option><option value="ja">日本語</option></select></label></div>
 </header>
@@ -91,7 +91,7 @@
         <div class="detail-body">
           <label>Show location name<select id="showName"><option value="true">On</option><option value="false">Off</option></select></label>
           <div class="pair"><label>Temperature<select id="unit"><option value="c">°C</option><option value="f">°F</option></select></label><label>Layout<select id="layout"><option value="standard">Standard</option><option value="compact">Compact</option><option value="extended">Extended</option></select></label></div>
-          <div class="pair"><label>Daily forecast<select id="days"><option value="0">Off</option><option value="2" selected>Today and tomorrow</option></select></label><label>Hourly forecast<select id="hours"><option value="0">Off</option><option value="6" selected>6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option></select></label></div>
+          <div class="pair"><label>Daily forecast<select id="days"><option value="0">Off</option><option value="2" selected>Tomorrow only</option></select></label><label>Hourly forecast<select id="hours"><option value="0">Off</option><option value="6" selected>6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option></select></label></div>
           <fieldset><legend>Visible sections</legend><label class="check"><input type="checkbox" name="sections" value="details" checked> Feels like, humidity, rain chance</label><label class="check"><input type="checkbox" name="sections" value="daily" checked> Daily forecast</label><label class="check"><input type="checkbox" name="sections" value="metrics" checked> Wind, UV, air quality, sunrise / sunset</label><label class="check"><input type="checkbox" name="sections" value="hourly" checked> Hourly forecast</label></fieldset>
         </div>
       </details>

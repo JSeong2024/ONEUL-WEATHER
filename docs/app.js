@@ -1,6 +1,6 @@
-import {localPreview} from './preview.js?v=10';
-import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast} from './service.js?v=2';
-import {language,t,matches,translatePage} from './i18n.js?v=6';
+import {localPreview} from './preview.js?v=11';
+import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast,supportsForecastLayout} from './service.js?v=3';
+import {language,t,matches,translatePage} from './i18n.js?v=7';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js?v=5';
 import {loadKoreanRegions,regionName,searchKoreanRegions,nearestKoreanRegion} from './regions.js';
 const el=id=>document.getElementById(id);
@@ -27,7 +27,7 @@ function designValues(){
   return values;
 }
 let defaultLocation=true;
-let selectedKr=null,krRows=[],locationEpoch=0,regionCodes=false,imageToggle=false,twoDayForecast=false;
+let selectedKr=null,krRows=[],locationEpoch=0,regionCodes=false,imageToggle=false,twoDayForecast=false,forecastLayout=false;
 const nameMode=()=>el('kr-name-mode').value;
 const genericName=()=>({en:'Selected region',ko:'선택한 지역',ja:'選択した地域'}[el('lang').value]||'Selected region');
 
@@ -273,7 +273,7 @@ async function generate(){
   else if(src)el('status').textContent='';
   el('preview-note').textContent=t('Loading weather data…');
   try{
-    if(configured&&src){
+    if(configured&&src&&forecastLayout){
       const image=new Image();
       const loaded=await new Promise(resolve=>{
         const finish=ok=>{
@@ -305,7 +305,7 @@ async function generate(){
 }
 el('settings').addEventListener('submit',event=>{event.preventDefault();generate();});
 el('format').addEventListener('change',()=>updateEmbed(lastSource));
-el('endpoint').addEventListener('input',()=>{regionCodes=false;imageToggle=false;twoDayForecast=false;serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});
+el('endpoint').addEventListener('input',()=>{regionCodes=false;imageToggle=false;twoDayForecast=false;forecastLayout=false;serviceRevision++;el('service-status').textContent='';el('check-service').disabled=false;});
 async function refreshService(refreshPreview=true){
   const revision=++serviceRevision;el('check-service').disabled=true;el('service-status').textContent=t('Checking service…');
   try{
@@ -316,12 +316,13 @@ async function refreshService(refreshPreview=true){
       const supported=supportsRegionCodes(data.version);
       const visualSupport=supportsImageToggle(data.version);
       const forecastSupport=supportsTwoDayForecast(data.version);
-      if(regionCodes!==supported||imageToggle!==visualSupport||twoDayForecast!==forecastSupport){
-        regionCodes=supported;imageToggle=visualSupport;twoDayForecast=forecastSupport;
+      const forecastLayoutSupport=supportsForecastLayout(data.version);
+      if(regionCodes!==supported||imageToggle!==visualSupport||twoDayForecast!==forecastSupport||forecastLayout!==forecastLayoutSupport){
+        regionCodes=supported;imageToggle=visualSupport;twoDayForecast=forecastSupport;forecastLayout=forecastLayoutSupport;
         if(refreshPreview)invalidate();
       }
     }
-  }catch{if(revision===serviceRevision)el('service-status').textContent=t('Service unavailable');}
+  }catch{if(revision===serviceRevision){forecastLayout=false;el('service-status').textContent=t('Service unavailable');}}
   finally{if(revision===serviceRevision)el('check-service').disabled=false;}
 }
 el('check-service').addEventListener('click',()=>refreshService());
