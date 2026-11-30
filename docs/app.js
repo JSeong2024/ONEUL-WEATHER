@@ -1,6 +1,6 @@
 import {localPreview} from './preview.js?v=10';
-import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast} from './service.js';
-import {language,t,matches,translatePage} from './i18n.js?v=5';
+import {publicEndpoint,endpointOrigin,embedCode,checkService,supportsRegionCodes,supportsImageToggle,supportsTwoDayForecast} from './service.js?v=2';
+import {language,t,matches,translatePage} from './i18n.js?v=6';
 import {countryCodes,coordinates,coordinateLabel,displayName,searchPlaces,widgetURL} from './location.js?v=5';
 import {loadKoreanRegions,regionName,searchKoreanRegions,nearestKoreanRegion} from './regions.js';
 const el=id=>document.getElementById(id);

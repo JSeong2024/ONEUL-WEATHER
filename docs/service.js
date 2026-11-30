@@ -8,9 +8,13 @@ export function endpointOrigin(value){
   return u.origin;
 }
 export function embedCode(url,format='markdown'){
+  const project='https://github.com/JSeong2024/ONEUL-WEATHER';
   const src=String(url);
-  if(format==='html')return '<p align="center">\n  <img src="'+src.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'" alt="Weather">\n</p>';
-  return '![Weather]('+src+')';
+  if(format==='html'){
+    const escaped=src.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return `<p align="center">\n  <a href="${project}"><img src="${escaped}" alt="Weather"></a>\n</p>`;
+  }
+  return `[![Weather](${src})](${project})`;
 }
 export async function checkService(origin,fetcher=fetch,signal=AbortSignal.timeout(5000)){
   const r=await fetcher(new URL('/health',origin),{signal,cache:'no-store'});

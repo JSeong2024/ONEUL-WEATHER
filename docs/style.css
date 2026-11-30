@@ -21,6 +21,8 @@ h2 { font-size: 1.14rem; }
 a { color: inherit; text-underline-offset: .2em; }
 .page-header, .header-tools { display: flex; align-items: center; gap: 16px; }
 .page-header { justify-content: space-between; margin-bottom: 24px; }
+.page-brand { display: flex; align-items: center; gap: 12px; }
+.page-brand img { flex: none; object-fit: contain; }
 .eyebrow { margin-bottom: 6px; color: var(--muted); font-size: .76rem; font-weight: 750; letter-spacing: .1em; }
 .header-tools nav, footer { color: var(--muted); font-size: .84rem; }
 .locale-picker { min-width: 112px; }
