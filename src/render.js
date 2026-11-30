@@ -68,7 +68,7 @@ const motionCss='.sun-spin{transform-origin:32px 30px;animation:spin 24s linear 
 function frame(o,body,title,height=248){
   const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED',violet:'#5A35BA'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254',violet:'#CCB9FF'};
   const p=o.theme==='custom'?{bg:o.bg,fg:o.fg,muted:o.fg,line:o.accent,violet:'#E8DFFF'}:o.theme==='dark'?dark:light;
-  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.hour-next{fill:${p.violet}}.hour-date{fill:#633CC8}.hour-date-text{fill:#FFF}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
+  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-date-text{fill:#FFF}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
   const motionGroups={celestial:'.px-star,.star,.sun-spin',clouds:'.px-cloud,.cloud-drift',precipitation:'.px-rain,.px-snow,.px-hail,.px-bolt,.rain-fall,.snow-fall,.bolt',atmosphere:'.px-fog,.px-dust,.fog-drift'};
   const disabled=Object.entries(motionGroups).filter(([key])=>o.motion&&!o.motion.includes(key)).map(([,selectors])=>selectors).join(',');
   const motion=o.animated&&o.style!=='city'?(o.style==='pixel'?pixelCss:motionCss)+(disabled?disabled+'{animation:none!important}':''):'';
@@ -155,10 +155,13 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
       const date=h.time.slice(0,10),priorDate=i?hours[i-1].time.slice(0,10):forecastDate;
       const dateChanged=date!==priorDate;
       const timeClass=dateChanged?'hour-date-text':date>forecastDate?'hour-next':'muted';
-      const badge=dateChanged?'<rect class="hour-date" x="8" y="-13" width="44" height="18" rx="9"/>':'';
+      const startsTomorrow=dateChanged&&date===tomorrow?.date;
+      const timeLabel=startsTomorrow?l.tomorrow:forecastTime(h.time,o.lang,dateChanged);
+      const badgeWidth=startsTomorrow&&o.lang==='en'?62:44;
+      const badge=dateChanged?'<rect class="hour-date" x="'+(30-badgeWidth/2)+'" y="-13" width="'+badgeWidth+'" height="18" rx="9"/>':'';
       const rainText=showRain?'<text x="30" y="61" text-anchor="middle" class="muted" font-size="10">'+percent(h.rain)+'</text>':'';
       return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+badge+
-        '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(forecastTime(h.time,o.lang,dateChanged))+'</text>'+
+        '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(timeLabel)+'</text>'+
         '<g transform="translate(17 6) scale(.42)">'+weatherIcon(h.code,h.day)+'</g><text x="30" y="46" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
     }).join('');
     y+=(showRain?110:96)+Math.max(0,Math.ceil(hours.length/6)-1)*74;
@@ -167,7 +170,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     const icon=condition(tomorrow.code)>=0
       ? '<g transform="translate(103 '+(y+10)+') scale(.42)"><title>'+escapeXml(label(tomorrow.code))+'</title>'+weatherIcon(tomorrow.code)+'</g>':'';
     const row=y+30;
-    body+=line()+'<text x="20" y="'+row+'" font-size="13" font-weight="700">'+l.tomorrow+'</text>'+icon+
+    body+=line()+'<text x="20" y="'+row+'" class="hour-next" font-size="13" font-weight="700">'+l.tomorrow+'</text>'+icon+
       '<text x="135" y="'+row+'" class="muted" font-size="11">'+escapeXml(label(tomorrow.code))+'</text>'+
       '<text x="252" y="'+row+'" font-size="12">'+l.low+' '+t(tomorrow.low)+' · '+l.high+' '+t(tomorrow.high)+'</text>'+
       '<text x="460" y="'+row+'" text-anchor="end" font-size="12"><title>'+l.rain+'</title>'+l.shortRain+' '+percent(tomorrow.rain)+'</text>';

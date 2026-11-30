@@ -55,16 +55,17 @@ test('today is in the current summary and tomorrow follows the hourly forecast',
   assert.ok(svg.indexOf('시간별 예보')<svg.indexOf('내일'));
   assert.ok(svg.indexOf('내일')<svg.indexOf('미세먼지'));
 });
-test('local rollover displays a purple date badge and purple later times in each locale',()=>{
+test('local rollover displays a purple tomorrow badge and purple later times in each locale',()=>{
   const weather={...w,time:'2026-12-31T22:00',days:[{...w.days[0],date:'2026-12-31'},{...w.days[1],date:'2027-01-01'}],
     hours:['2026-12-31T22:00','2026-12-31T23:00','2027-01-01T00:00','2027-01-01T01:00'].map((time,i)=>({...w.hours[0],time,rain:i===2?70:0}))};
-  for(const [lang,expected] of Object.entries({ko:['23시','1/1','1시'],en:['11 PM','Jan 1','1 AM'],ja:['23時','1/1','1時']})){
+  for(const [lang,expected] of Object.entries({ko:['23시','내일','1시'],en:['11 PM','Tomorrow','1 AM'],ja:['23時','明日','1時']})){
     const svg=renderWeather({...options('style=classic&theme=auto&sections=hourly'),lang},weather);
     assert.doesNotMatch(svg,/data-forecast-time="2026-12-31T22:00"/);
     assert.deepEqual([...svg.matchAll(/class="(muted|hour-date-text|hour-next)" font-size="11" font-weight="700">([^<]+)/g)].map(match=>match.slice(1)),[
       ['muted',expected[0]],['hour-date-text',expected[1]],['hour-next',expected[2]]
     ]);
     assert.equal((svg.match(/class="hour-date"/g)??[]).length,1);
+    assert.match(svg,/\.hour-date\{fill:#7A59F1\}/);
     assert.match(svg,/\.hour-next\{fill:#5A35BA\}/);
     assert.match(svg,/\.hour-next\{fill:#CCB9FF\}/);
     assert.match(svg,/>70%<\/text>/);

@@ -1,4 +1,4 @@
-import {createPreviewEngine} from './preview-engine.js?v=11';
+import {createPreviewEngine} from './preview-engine.js?v=12';
 import {widgetURL} from './location.js?v=5';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
@@ -53,18 +53,18 @@ async function cityEngine(currentWeather,options,astro,fetcher,date){
  return classic;
 }
 const cache=new Map();
-function weatherFor(o,fetcher){
+function weatherFor(o,fetcher,refresh){
  const key=o.lat+','+o.lon,now=Date.now(),old=cache.get(key);
- if(old&&now-old.time<600000)return old.promise;
+ if(!refresh&&old&&now-old.time<600000)return old.promise;
  const promise=classic.getWeather(o,fetcher).catch(error=>{if(cache.get(key)?.promise===promise)cache.delete(key);throw error;});
  cache.set(key,{time:now,promise});
  while(cache.size>8)cache.delete(cache.keys().next().value);
  return promise;
 }
-export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,date=new Date()}={}){
+export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,date=new Date(),refresh=false}={}){
  const url=widgetURL('https://preview.invalid',values);
  const o=classic.parseOptions(url.searchParams);
- const weather=await weatherFor(o,fetcher);
+ const weather=await weatherFor(o,fetcher,refresh);
  const astro=o.images!==false&&o.style==='city'?classic.getAstronomy(o,date):null;
  const engine=astro?await cityEngine(weather,o,astro,artworkFetcher,date):classic;
  return {svg:engine.renderWeather(o,weather,date,astro)};
