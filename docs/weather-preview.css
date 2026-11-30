@@ -1,8 +1,24 @@
 /* Configurator only: the exported widget keeps its original SVG frame. */
+.preview-col {
+  --preview-width: min(100%, 480px);
+}
+.preview-col .preview-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: var(--preview-width);
+  margin-inline: auto;
+}
+.preview-col .preview-actions button {
+  min-width: 0;
+}
+.preview-col #feedback {
+  width: var(--preview-width);
+  margin-inline: auto;
+}
 .preview-weather {
   position: relative;
   isolation: isolate;
-  width: min(100%, 480px);
+  width: var(--preview-width, min(100%, 480px));
   margin: 11px auto 0;
   border: 0;
   padding: 0;

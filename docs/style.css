@@ -79,7 +79,6 @@ svg { width: 22px; height: 22px; flex: none; }
 .actions button:hover { background: #e5efff; }
 .actions button.primary { color: #fff; background: #0663eb; border-color: #0663eb; }
 .actions button.primary:hover { background: #0458d0; }
-.preview-actions button { flex: 1 1 170px; }
 .preview-actions svg { width: 18px; height: 18px; }
 .options { margin: 23px 0 15px; border: 1px solid #dce5f1; border-radius: 9px; padding: 10px 12px; }
 .options legend { padding: 0 4px; font-weight: 750; }
@@ -146,7 +145,7 @@ svg { width: 22px; height: 22px; flex: none; }
   .editor { padding-inline: 2px; }
   .preview-col { border-left: none; border-top: 1px solid var(--line); padding: 14px 0 0; }
   .preview-actions { gap: 7px; }
-  .preview-actions button { flex-basis: 125px; padding-inline: 5px; font-size: 12px; }
+  .preview-actions button { padding-inline: 5px; font-size: 12px; }
   .footer-grid { grid-template-columns: 1fr; }
   .footer-nav { border: 0; padding: 0; }
   .providers a img { width: 30px; height: 30px; }
