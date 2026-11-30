@@ -14,7 +14,9 @@
     "predeploy": "npm run prepare:assets",
     "prerefresh": "npm run prepare:assets",
     "verify:assets": "node scripts/prepare-assets.js --strict",
-    "build:preview": "node scripts/build-preview.js"
+    "build:preview": "node scripts/build-preview.js",
+    "verify:preview": "node scripts/build-preview.js --check",
+    "check": "npm run verify:assets && npm run verify:preview && node --test"
   },
   "engines": {
     "node": ">=22"

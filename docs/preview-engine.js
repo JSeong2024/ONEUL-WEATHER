@@ -817,18 +817,8 @@ function renderCityScene(weather, kind, scene, assets, phase, event, options, or
 
 return {cityFiles,isCityWebP,cityEffectFiles,isCityEffectWebP,cityEffectKeys,localWeatherTime,cityBackgrounds,cityMoonFiles,cityEclipseFiles,isCityEclipsePNG,citySceneConditions,cityEclipseFile,cityMoonPhase,renderCityScene};
 })();
-const render=(()=>{
-const {getAstronomy}=astro;
-const {hasSprites,pixelIcon,spriteDefs}=sprites;
-const {pixelCss,renderPixelScene}=pixel;
-const {renderCityScene,citySceneConditions,localWeatherTime}=city;
-const {cityAssets}=assetModule;
+const format=(()=>{
 const escapeXml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-const labels = {
-  en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today’s low / high',low:'Low',high:'High',shortRain:'Rain',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
-  ko:{feels:'체감온도',humidity:'습도',rain:'강수확률 (일 최대)',today:'오늘 최저 / 최고',low:'최저',high:'최고',shortRain:'강수',tomorrow:'내일',updated:'기상 데이터 시각',unknown:'정보 없음',error:'날씨 정보를 불러올 수 없습니다.',conditions:['맑음','구름 조금','흐림','안개','이슬비','비','눈','뇌우']},
-  ja:{feels:'体感温度',humidity:'湿度',rain:'降水確率（日最大）',today:'今日の最低 / 最高',low:'最低',high:'最高',shortRain:'降水',tomorrow:'明日',updated:'データ時刻',unknown:'不明',error:'気象情報を取得できません。',conditions:['晴れ','晴れ時々曇り','曇り','霧','霧雨','雨','雪','雷雨']}
-};
 function condition(code) {
   if (code===0) return 0;
   if ([1,2].includes(code)) return 1;
@@ -840,63 +830,15 @@ function condition(code) {
   if ([95,96,99].includes(code)) return 7;
   return -1;
 }
-function icon(code, day=true, motion=false, intensity=0) {
-  const k=condition(code);
-  const sun='<circle cx="32" cy="30" r="13" fill="#F5B942"/><path d="M32 8v6m0 32v6M10 30h6m32 0h6M16 14l5 5m22 22 5 5m0-32-5 5M21 41l-5 5" stroke="#F5B942" stroke-width="3" stroke-linecap="round"/>';
-  const moon='<path d="M39 10a22 22 0 1 0 15 32A22 22 0 0 1 39 10Z" fill="#E9C56E"/>';
-  const cloud='<path d="M17 44a10 10 0 0 1 1-20 15 15 0 0 1 28 3 9 9 0 1 1 3 17Z" fill="#A9BDD4" stroke="#7792B0"/>';
-  if(motion && k>=0){
-    if(k===0)return day?'<g class="sun-spin">'+sun+'</g>':moon+'<circle class="star" cx="50" cy="14" r="2" fill="#E9C56E"/><circle class="star" cx="15" cy="9" r="1.6" fill="#E9C56E"/>';
-    if(k===1)return '<g transform="translate(-5 -6) scale(.8)">'+(day?sun:moon)+'</g><g transform="translate(6 7)"><g class="cloud-drift">'+cloud+'</g></g>';
-    if(k===2)return '<g class="cloud-drift">'+cloud+'</g>';
-    if(k===3)return cloud+'<g class="fog-drift" stroke="#92A6BA" stroke-width="3" stroke-linecap="round"><path d="M12 49h40M18 55h30"/></g>';
-    const snow=k===6, hail=code===96||code===99, storm=k===7;
-    const count=Math.max(3,Math.min(7,3+Math.ceil(Math.max(0,intensity)*2)));
-    const particles=Array.from({length:count},(_,i)=>{
-      const x=15+i*32/(count-1), delay=-(i*0.23).toFixed(2), duration=snow?2.4+i*.11:code>=80&&code<=82?.65:1.05;
-      const mark=snow?'<circle r="2.3" fill="#8EBBDF"/>':hail?'<circle r="2.7" fill="#B9DDF0" stroke="#729BB9"/>':'<path d="M0 0l-3 7" stroke="#65A9E8" stroke-width="2.5" stroke-linecap="round"/>';
-      return '<g transform="translate('+x+' 44)"><g class="'+(snow?'snow-fall':'rain-fall')+'" style="animation-delay:'+delay+'s;animation-duration:'+duration+'s">'+mark+'</g></g>';
-    }).join('');
-    return '<g class="cloud-drift">'+cloud+'</g><g clip-path="url(#precip-clip)">'+particles+'</g>'+(storm?'<path class="bolt" d="M34 42l-9 10h8l-4 10 15-15h-9l4-5Z" fill="#F5B942"/>':'');
-  }
-  if(k===0) return day?sun:moon;
-  if(k===1) return '<g transform="translate(-5 -6) scale(.8)">'+(day?sun:moon)+'</g><g transform="translate(6 7)">'+cloud+'</g>';
-  if(k===2) return cloud;
-  if(k===3) return cloud+'<path d="M12 49h40M18 55h30" stroke="#92A6BA" stroke-width="3" stroke-linecap="round"/>';
-  if(k===4||k===5) return cloud+'<path d="M20 49l-3 7m16-7-3 7m16-7-3 7" stroke="#65A9E8" stroke-width="3" stroke-linecap="round"/>';
-  if(k===6) return cloud+'<g fill="#9BC6E8"><circle cx="20" cy="53" r="3"/><circle cx="33" cy="57" r="3"/><circle cx="46" cy="53" r="3"/></g>';
-  if(k===7) return cloud+'<path d="M34 42l-9 10h8l-4 10 15-15h-9l4-5Z" fill="#F5B942"/>';
-  return '<text x="32" y="40" text-anchor="middle" class="muted" font-size="26">—</text>';
-}
-// The compact forecast uses the same PNG artwork as the configurator.
-function weatherArtKey(code,day=true){
-  if(code===0)return day?'sunny':'night';
-  if(code===1)return day?'partly':'partly-night';
-  if(code===2)return day?'mostly':'mostly-night';
-  if(code===3)return 'cloudy';
-  if([45,48].includes(code))return day?'fog':'fog-night';
-  if([71,73,75,77,85,86].includes(code))return 'snow';
-  if([80,81,82].includes(code))return day?'showers':'showers-night';
-  if([95,96,99].includes(code))return 'thunder';
-  if([56,57,66,67].includes(code))return 'sleet';
-  if([51,53,55,61,63,65].includes(code))return 'rain';
-  return null;
-}
-function artworkDefs(body){
-  const keys=new Set([...body.matchAll(/href="#weather-art-([a-z-]+)"/g)].map(m=>m[1]));
-  const defs=[...keys].filter(key=>cityAssets['weather-'+key]).map(key=>
-    '<image id="weather-art-'+key+'" width="64" height="64" href="'+cityAssets['weather-'+key]+'"/>');
-  if(body.includes('href="#asset-umbrella"')){
-    const umbrella=cityAssets['icon-umbrella'];
-    if(umbrella)defs.push('<mask id="umbrella-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="12" height="12"><image width="12" height="12" href="'+umbrella+'"/></mask><g id="asset-umbrella"><rect width="12" height="12" class="muted" mask="url(#umbrella-mask)"/></g>');
-    else defs.push('<g id="asset-umbrella"><path class="muted" d="M6 1a5 5 0 0 0-5 5h10A5 5 0 0 0 6 1Z"/><path d="M6 5v4a1.5 1.5 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" class="umbrella-stroke"/></g>');
-  }
-  return defs.join('');
-}
 function short(s,n){return [...s].length>n?[...s].slice(0,n-1).join('')+'…':s;}
 function temp(v,unit,decimal=false){if(!Number.isFinite(v))return '—';const n=unit==='f'?v*9/5+32:v;return `${decimal?n.toFixed(1):Math.round(n)}°`;}
 function percent(v){return !Number.isFinite(v)?'—':`${Math.round(v)}%`;}
 
+
+return {escapeXml,condition,short,temp,percent};
+})();
+const forecast=(()=>{
+const {escapeXml,condition,percent}=format;
 const forecastMonths=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 function forecastTime(time,lang,dateChanged){
   const hour=Number(time.slice(11,13)),minute=time.slice(14,16);
@@ -967,6 +909,103 @@ function dayForecast(o,days,draw,label,t,y){
   return {body:body+'</g>',height:H};
 }
 
+function hourlyForecast(o,hours,weatherIcon,label,t,y,forecastDate,tomorrow,l,extraLabels){
+    let body='<path class="line" d="M20 '+y+'H460"/>'+'<text x="20" y="'+(y+18)+'" class="muted" font-size="12">'+extraLabels.hourly+'</text>';
+    const showRain=rainVisible(o,hours),hourFlow=o.hourStyle==='flow',hourCards=o.hourStyle==='cards';
+    const values=hours.map(h=>h.temperature).filter(Number.isFinite),lo=values.length?Math.min(...values):0,hi=values.length?Math.max(...values):0;
+    const hourY=v=>Number.isFinite(v)?65-(v-lo)/Math.max(1,hi-lo)*18:65;
+    const pitch=hourFlow?104:74;
+    const columns=Math.min(6,Math.max(1,o.hours??6)),step=440/columns;
+    body+=hours.map((h,i)=>{
+      const x=20+(i%columns)*step+(step-60)/2,row=y+38+Math.floor(i/columns)*pitch;
+      const date=h.time.slice(0,10),priorDate=i?hours[i-1].time.slice(0,10):forecastDate;
+      const dateChanged=date!==priorDate;
+      const timeClass=dateChanged?'hour-date-text':date>forecastDate?'hour-next':'muted';
+      const startsTomorrow=dateChanged&&date===tomorrow?.date;
+      const timeLabel=startsTomorrow?l.tomorrow:forecastTime(h.time,o.lang,dateChanged);
+      const badgeWidth=startsTomorrow?(o.lang==='en'?62:30):44;
+      const badge=dateChanged?'<rect class="hour-date" x="'+(30-badgeWidth/2)+'" y="-13" width="'+badgeWidth+'" height="18" rx="9"/>':'';
+      const rainText=showRain?rainMark(h.rain,30,hourFlow?86:61):'';
+      const hy=hourFlow?hourY(h.temperature):46;
+      const link=hourFlow&&i%columns&&Number.isFinite(h.temperature)&&Number.isFinite(hours[i-1].temperature)?'<path d="M'+(30-step)+' '+hourY(hours[i-1].temperature)+'L30 '+hy+'" class="forecast-line tomorrow-low"/>':'';
+      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(hourCards?'<rect x="-4" y="-13" width="68" height="'+(showRain?80:66)+'" rx="7" class="'+(date>forecastDate?'forecast-tomorrow':'forecast-card')+'"/>':'')+(i%columns&&!hourCards&&!hourFlow?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
+        '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(timeLabel)+'</text>'+
+        forecastIcon(weatherIcon,h.code,h.day,label,17,6,.42)+link+(hourFlow&&Number.isFinite(h.temperature)?'<circle cx="30" cy="'+hy+'" r="2.5" class="tomorrow-low"/>':'')+'<text x="30" y="'+(hourFlow?hy-5:hy)+'" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
+    }).join('');
+    const height=(hourFlow?(showRain?137:122):(showRain?110:96))+Math.max(0,Math.ceil(hours.length/columns)-1)*pitch;
+
+    return {body,height};
+}
+
+return {forecastTime,rainVisible,rainMark,forecastIcon,dayForecast,hourlyForecast};
+})();
+const render=(()=>{
+const {getAstronomy}=astro;
+const {hasSprites,pixelIcon,spriteDefs}=sprites;
+const {pixelCss,renderPixelScene}=pixel;
+const {renderCityScene,citySceneConditions,localWeatherTime}=city;
+const {cityAssets}=assetModule;
+const {escapeXml,condition,short,temp,percent}=format;
+const {forecastIcon,dayForecast,hourlyForecast}=forecast;
+
+const labels = {
+  en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today’s low / high',low:'Low',high:'High',shortRain:'Rain',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
+  ko:{feels:'체감온도',humidity:'습도',rain:'강수확률 (일 최대)',today:'오늘 최저 / 최고',low:'최저',high:'최고',shortRain:'강수',tomorrow:'내일',updated:'기상 데이터 시각',unknown:'정보 없음',error:'날씨 정보를 불러올 수 없습니다.',conditions:['맑음','구름 조금','흐림','안개','이슬비','비','눈','뇌우']},
+  ja:{feels:'体感温度',humidity:'湿度',rain:'降水確率（日最大）',today:'今日の最低 / 最高',low:'最低',high:'最高',shortRain:'降水',tomorrow:'明日',updated:'データ時刻',unknown:'不明',error:'気象情報を取得できません。',conditions:['晴れ','晴れ時々曇り','曇り','霧','霧雨','雨','雪','雷雨']}
+};
+function icon(code, day=true, motion=false, intensity=0) {
+  const k=condition(code);
+  const sun='<circle cx="32" cy="30" r="13" fill="#F5B942"/><path d="M32 8v6m0 32v6M10 30h6m32 0h6M16 14l5 5m22 22 5 5m0-32-5 5M21 41l-5 5" stroke="#F5B942" stroke-width="3" stroke-linecap="round"/>';
+  const moon='<path d="M39 10a22 22 0 1 0 15 32A22 22 0 0 1 39 10Z" fill="#E9C56E"/>';
+  const cloud='<path d="M17 44a10 10 0 0 1 1-20 15 15 0 0 1 28 3 9 9 0 1 1 3 17Z" fill="#A9BDD4" stroke="#7792B0"/>';
+  if(motion && k>=0){
+    if(k===0)return day?'<g class="sun-spin">'+sun+'</g>':moon+'<circle class="star" cx="50" cy="14" r="2" fill="#E9C56E"/><circle class="star" cx="15" cy="9" r="1.6" fill="#E9C56E"/>';
+    if(k===1)return '<g transform="translate(-5 -6) scale(.8)">'+(day?sun:moon)+'</g><g transform="translate(6 7)"><g class="cloud-drift">'+cloud+'</g></g>';
+    if(k===2)return '<g class="cloud-drift">'+cloud+'</g>';
+    if(k===3)return cloud+'<g class="fog-drift" stroke="#92A6BA" stroke-width="3" stroke-linecap="round"><path d="M12 49h40M18 55h30"/></g>';
+    const snow=k===6, hail=code===96||code===99, storm=k===7;
+    const count=Math.max(3,Math.min(7,3+Math.ceil(Math.max(0,intensity)*2)));
+    const particles=Array.from({length:count},(_,i)=>{
+      const x=15+i*32/(count-1), delay=-(i*0.23).toFixed(2), duration=snow?2.4+i*.11:code>=80&&code<=82?.65:1.05;
+      const mark=snow?'<circle r="2.3" fill="#8EBBDF"/>':hail?'<circle r="2.7" fill="#B9DDF0" stroke="#729BB9"/>':'<path d="M0 0l-3 7" stroke="#65A9E8" stroke-width="2.5" stroke-linecap="round"/>';
+      return '<g transform="translate('+x+' 44)"><g class="'+(snow?'snow-fall':'rain-fall')+'" style="animation-delay:'+delay+'s;animation-duration:'+duration+'s">'+mark+'</g></g>';
+    }).join('');
+    return '<g class="cloud-drift">'+cloud+'</g><g clip-path="url(#precip-clip)">'+particles+'</g>'+(storm?'<path class="bolt" d="M34 42l-9 10h8l-4 10 15-15h-9l4-5Z" fill="#F5B942"/>':'');
+  }
+  if(k===0) return day?sun:moon;
+  if(k===1) return '<g transform="translate(-5 -6) scale(.8)">'+(day?sun:moon)+'</g><g transform="translate(6 7)">'+cloud+'</g>';
+  if(k===2) return cloud;
+  if(k===3) return cloud+'<path d="M12 49h40M18 55h30" stroke="#92A6BA" stroke-width="3" stroke-linecap="round"/>';
+  if(k===4||k===5) return cloud+'<path d="M20 49l-3 7m16-7-3 7m16-7-3 7" stroke="#65A9E8" stroke-width="3" stroke-linecap="round"/>';
+  if(k===6) return cloud+'<g fill="#9BC6E8"><circle cx="20" cy="53" r="3"/><circle cx="33" cy="57" r="3"/><circle cx="46" cy="53" r="3"/></g>';
+  if(k===7) return cloud+'<path d="M34 42l-9 10h8l-4 10 15-15h-9l4-5Z" fill="#F5B942"/>';
+  return '<text x="32" y="40" text-anchor="middle" class="muted" font-size="26">—</text>';
+}
+// The compact forecast uses the same PNG artwork as the configurator.
+function weatherArtKey(code,day=true){
+  if(code===0)return day?'sunny':'night';
+  if(code===1)return day?'partly':'partly-night';
+  if(code===2)return day?'mostly':'mostly-night';
+  if(code===3)return 'cloudy';
+  if([45,48].includes(code))return day?'fog':'fog-night';
+  if([71,73,75,77,85,86].includes(code))return 'snow';
+  if([80,81,82].includes(code))return day?'showers':'showers-night';
+  if([95,96,99].includes(code))return 'thunder';
+  if([56,57,66,67].includes(code))return 'sleet';
+  if([51,53,55,61,63,65].includes(code))return 'rain';
+  return null;
+}
+function artworkDefs(body){
+  const keys=new Set([...body.matchAll(/href="#weather-art-([a-z-]+)"/g)].map(m=>m[1]));
+  const defs=[...keys].filter(key=>cityAssets['weather-'+key]).map(key=>
+    '<image id="weather-art-'+key+'" width="64" height="64" href="'+cityAssets['weather-'+key]+'"/>');
+  if(body.includes('href="#asset-umbrella"')){
+    const umbrella=cityAssets['icon-umbrella'];
+    if(umbrella)defs.push('<mask id="umbrella-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="12" height="12"><image width="12" height="12" href="'+umbrella+'"/></mask><g id="asset-umbrella"><rect width="12" height="12" class="muted" mask="url(#umbrella-mask)"/></g>');
+    else defs.push('<g id="asset-umbrella"><path class="muted" d="M6 1a5 5 0 0 0-5 5h10A5 5 0 0 0 6 1Z"/><path d="M6 5v4a1.5 1.5 0 0 0 3 0" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" class="umbrella-stroke"/></g>');
+  }
+  return defs.join('');
+}
 const motionCss='.sun-spin{transform-origin:32px 30px;animation:spin 24s linear infinite}.cloud-drift{animation:drift 4s ease-in-out infinite alternate}.fog-drift{animation:drift 3s ease-in-out infinite alternate}.rain-fall{animation:rain 1s linear infinite}.snow-fall{animation:snow 2.4s linear infinite}.star{animation:twinkle 3s ease-in-out infinite}.bolt{animation:bolt 6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@keyframes drift{from{transform:translateX(-2px)}to{transform:translateX(3px)}}@keyframes rain{0%{transform:translate(0,-4px);opacity:0}20%{opacity:1}85%{opacity:1}100%{transform:translate(-4px,18px);opacity:0}}@keyframes snow{0%{transform:translate(0,-3px);opacity:0}20%{opacity:1}50%{transform:translate(4px,8px)}90%{opacity:1}100%{transform:translate(-2px,18px);opacity:0}}@keyframes twinkle{50%{opacity:.35}}@keyframes bolt{0%,82%,100%{opacity:.35}85%,92%{opacity:1}}@media(prefers-reduced-motion:reduce){.sun-spin,.cloud-drift,.fog-drift,.rain-fall,.snow-fall,.star,.bolt{animation:none!important}}';
 function frame(o,body,title,height=248){
   const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED',violet:'#7755F1',tomorrowDay:'#182435',tomorrowMuted:'#64748B',tomorrowLow:'#07549C',tomorrowHigh:'#C04444',tomorrowRain:'#233B68'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254',violet:'#CCB9FF',tomorrowDay:'#E9F0FA',tomorrowMuted:'#A9B8CA',tomorrowLow:'#83C8FF',tomorrowHigh:'#FF9A91',tomorrowRain:'#DCE8FF'};
@@ -1075,29 +1114,8 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
   let body=currentBlock,y=140;
   const line=()=>'<path class="line" d="M20 '+y+'H460"/>';
   if(enabled('hourly')&&(o.hours??6)>0){
-    body+=line()+'<text x="20" y="'+(y+18)+'" class="muted" font-size="12">'+extraLabels.hourly+'</text>';
-    const showRain=rainVisible(o,hours),hourFlow=o.hourStyle==='flow',hourCards=o.hourStyle==='cards';
-    const values=hours.map(h=>h.temperature).filter(Number.isFinite),lo=values.length?Math.min(...values):0,hi=values.length?Math.max(...values):0;
-    const hourY=v=>Number.isFinite(v)?65-(v-lo)/Math.max(1,hi-lo)*18:65;
-    const pitch=hourFlow?104:74;
-    const columns=Math.min(6,Math.max(1,o.hours??6)),step=440/columns;
-    body+=hours.map((h,i)=>{
-      const x=20+(i%columns)*step+(step-60)/2,row=y+38+Math.floor(i/columns)*pitch;
-      const date=h.time.slice(0,10),priorDate=i?hours[i-1].time.slice(0,10):forecastDate;
-      const dateChanged=date!==priorDate;
-      const timeClass=dateChanged?'hour-date-text':date>forecastDate?'hour-next':'muted';
-      const startsTomorrow=dateChanged&&date===tomorrow?.date;
-      const timeLabel=startsTomorrow?l.tomorrow:forecastTime(h.time,o.lang,dateChanged);
-      const badgeWidth=startsTomorrow?(o.lang==='en'?62:30):44;
-      const badge=dateChanged?'<rect class="hour-date" x="'+(30-badgeWidth/2)+'" y="-13" width="'+badgeWidth+'" height="18" rx="9"/>':'';
-      const rainText=showRain?rainMark(h.rain,30,hourFlow?86:61):'';
-      const hy=hourFlow?hourY(h.temperature):46;
-      const link=hourFlow&&i%columns&&Number.isFinite(h.temperature)&&Number.isFinite(hours[i-1].temperature)?'<path d="M'+(30-step)+' '+hourY(hours[i-1].temperature)+'L30 '+hy+'" class="forecast-line tomorrow-low"/>':'';
-      return '<g data-forecast-time="'+escapeXml(h.time)+'" transform="translate('+x+' '+row+')"><title>'+escapeXml(h.time.replace('T',' '))+'</title>'+(hourCards?'<rect x="-4" y="-13" width="68" height="'+(showRain?80:66)+'" rx="7" class="'+(date>forecastDate?'forecast-tomorrow':'forecast-card')+'"/>':'')+(i%columns&&!hourCards&&!hourFlow?'<path class="hour-divider" d="M'+((60-step)/2)+' -12V'+(showRain?65:51)+'"/>':'')+badge+
-        '<text x="30" y="0" text-anchor="middle" class="'+timeClass+'" font-size="11" font-weight="700">'+escapeXml(timeLabel)+'</text>'+
-        forecastIcon(weatherIcon,h.code,h.day,label,17,6,.42)+link+(hourFlow&&Number.isFinite(h.temperature)?'<circle cx="30" cy="'+hy+'" r="2.5" class="tomorrow-low"/>':'')+'<text x="30" y="'+(hourFlow?hy-5:hy)+'" text-anchor="middle" font-size="12" font-weight="600">'+t(h.temperature)+'</text>'+rainText+'</g>';
-    }).join('');
-    y+=(hourFlow?(showRain?137:122):(showRain?110:96))+Math.max(0,Math.ceil(hours.length/columns)-1)*pitch;
+    const hourly=hourlyForecast(o,hours,weatherIcon,label,t,y,forecastDate,tomorrow,l,extraLabels);
+    body+=hourly.body;y+=hourly.height;
   }
   if(dailyAdvanced){const daily=dayForecast(o,w.days,weatherIcon,label,t,y);body+=daily.body;y+=daily.height;}
   if(showTomorrow){
@@ -1199,7 +1217,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
 }
 function renderError(o){const message=labels[o.lang].error;return frame({...o,animated:false},`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text>${o.showName===false?'':`<text x="20" y="58" font-size="17">${escapeXml(short(o.name,24))}</text>`}<text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
 
-return {escapeXml,condition,celestialMotion,renderWeather,renderError};
+return {celestialMotion,renderWeather,renderError,escapeXml,condition};
 })();
 return {parseOptions:options.parseOptions,getWeather:weather.getWeather,renderWeather:render.renderWeather,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};
 }

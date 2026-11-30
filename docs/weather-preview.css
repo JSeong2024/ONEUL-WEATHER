@@ -64,3 +64,6 @@
     background-position: 50% 50%;
   }
 }
+
+/* Configurator-only weather icon tooltips. */
+#weather-tooltip{position:fixed;z-index:1000;pointer-events:none;opacity:0;visibility:hidden;background:rgba(25,25,25,.82);color:white;border-radius:3px;padding:4px 6px;font-size:11px;transition:opacity 100ms,visibility 100ms;white-space:nowrap}#weather-tooltip.visible{opacity:1;visibility:visible;transition:opacity 150ms 200ms,visibility 0ms 200ms}@media(prefers-reduced-motion:reduce){#weather-tooltip{transition:none!important}}
