@@ -1,5 +1,6 @@
-import {createPreviewEngine} from './preview-engine.js?v=28';
+import {createPreviewEngine} from './preview-engine.js?v=140';
 import {widgetURL} from './location.js?v=9';
+import {previewLayerAssets} from './city-preview-layers.js?v=140';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
 const classic=createPreviewEngine();
@@ -117,8 +118,8 @@ export async function localPreview(values,{fetcher=fetch,artworkFetcher=fetch,fo
  const o=classic.parseOptions(url.searchParams);
  const {weather,source,stale}=await weatherFor(o,fetcher,refresh,workerOrigin,values.region);
  const astro=o.images!==false&&o.style==='city'?classic.getAstronomy(o,date,true):null;
- const [icons,scene]=await Promise.all([forecastArtwork(forecastArtworkFetcher,classic.forecastArtworkRequirements(o,weather)),astro?cityArtworkFor(weather,o,astro,artworkFetcher,date):{}]);
+ const [icons,scene,layers]=await Promise.all([forecastArtwork(forecastArtworkFetcher,classic.forecastArtworkRequirements(o,weather)),astro?cityArtworkFor(weather,o,astro,artworkFetcher,date):{},previewLayerAssets(classic,o,weather,date,astro,artworkFetcher,assetBase)]);
  const engine=createPreviewEngine({}, {...icons,...scene});
  const metadata=stale?{generatedAt:date.toISOString().slice(0,16).replace('T',' ')+' UTC',stale:true,fallback:true}:null;
- return {svg:engine.renderWeather(o,weather,date,astro,metadata),source,stale};
+ return {svg:engine.renderWeather(o,weather,date,astro,metadata,layers),source,stale};
 }

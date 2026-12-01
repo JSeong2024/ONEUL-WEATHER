@@ -3,7 +3,8 @@ import {parseOptions} from '../src/options.js';
 import {getWeather} from '../src/weather.js';
 import {enrichKma} from '../src/kma.js';
 import {getAstronomy} from '../src/astronomy.js';
-import {renderWeather} from '../src/render.js';
+import {renderWeather,cityLayerRequest} from '../src/render.js';
+import {createCityLayerLoader,loadCityLayerPair} from '../src/city-layer-loader.js';
 import {snapshotWeather,retrieveWeather,updateMetadata} from './refresh-core.js';
 
 const location={lat:'37.506',lon:'127.006',theme:'auto',animated:'true'};
@@ -25,8 +26,10 @@ variants.push(
   ['en','Seoul · Seocho-gu',['weather.city.noname.svg'],'city','false'],
   ['ko','서울시 서초구',['weather.city.noname.ko.svg'],'city','false']
 );
+const loader=createCityLayerLoader(path=>readFile(path));
+const layerAssets=await loadCityLayerPair(cityLayerRequest(options,weather,renderTime,astronomy),loader);
 const results=variants.flatMap(([lang,name,files,style,showName='true'])=>{
-  const svg=renderWeather(parseOptions(new URLSearchParams({...location,lang,name,style,showName})),weather,renderTime,style==='classic'?null:astronomy,metadata);
+  const svg=renderWeather(parseOptions(new URLSearchParams({...location,lang,name,style,showName})),weather,renderTime,style==='classic'?null:astronomy,metadata,style==='city'?layerAssets:{});
   return files.map(file=>({file,svg}));
 });
 await mkdir('docs/live',{recursive:true});

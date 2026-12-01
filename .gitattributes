@@ -1,0 +1,3 @@
+
+# Preserve Japanese catalog byte counts
+docs/locations/jp/*.json text eol=lf

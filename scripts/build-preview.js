@@ -5,7 +5,11 @@ const specs=[
     ['weather','weather',{}],
     ['sprites','sprites',{astronomy:'astro','pixel-assets.generated':'assetModule'}],
     ['pixel','pixel',{sprites:'sprites','pixel-assets.generated':'assetModule'}],
-    ['city','city',{weather:'weather'}],
+    ['city-layers-manifest.generated','layerManifest',{}],
+    ['city-layers','layers',{'city-layers-manifest.generated':'layerManifest'}],
+    ['city-layer-renderer','layerRenderer',{'city-layers':'layers'}],
+    ['city-layer-loader','layerLoader',{'city-layers':'layers'}],
+    ['city','city',{weather:'weather','city-layer-renderer':'layerRenderer'}],
     ['render-format','format',{}],
     ['render-forecast','forecast',{'render-format':'format'}],
     ['render','render',{weather:'weather',astronomy:'astro',sprites:'sprites',pixel:'pixel',city:'city','pixel-assets.generated':'assetModule','render-format':'format','render-forecast':'forecast'}]
@@ -24,6 +28,8 @@ export function buildPreview(sources){
       if(!deps[path])throw Error('Unknown preview dependency: '+path);
       return 'const {'+names+'}='+deps[path]+';';
     });
+    if(name==='city-layers-manifest.generated')source=source.replace('export default {','export const manifest = {');
+    if(name==='city-layers')source=source.replace("import manifest from './city-layers-manifest.generated.js';",'const {manifest}=layerManifest;');
     if(/^import /m.test(source))throw Error('Unexpected import: '+name);
     const exports=[];
     source=source.replace(/^export (const|class|(?:async )?function) (\w+)/gm,(_,type,key)=>{exports.push(key);return type+' '+key;});
@@ -31,7 +37,7 @@ export function buildPreview(sources){
     if(/^export /m.test(source))throw Error('Unexpected export: '+name);
     chunks.push('const '+variable+'=(()=>{\n'+source+'\nreturn {'+exports.join(',')+'};\n})();');
   }
-  chunks.push('return {parseOptions:options.parseOptions,getWeather:weather.getWeather,validWeather:weather.validWeather,sameForecastDay:weather.sameForecastDay,renderWeather:render.renderWeather,forecastArtworkRequirements:render.forecastArtworkRequirements,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};','}');
+  chunks.push('return {cityLayerRequest:render.cityLayerRequest,validCityLayerBytes:layerLoader.validCityLayerBytes,createCityLayerLoader:layerLoader.createCityLayerLoader,loadCityLayerPair:layerLoader.loadCityLayerPair,parseOptions:options.parseOptions,getWeather:weather.getWeather,validWeather:weather.validWeather,sameForecastDay:weather.sameForecastDay,renderWeather:render.renderWeather,forecastArtworkRequirements:render.forecastArtworkRequirements,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};','}');
   return chunks.join('\n')+'\n';
 }
 

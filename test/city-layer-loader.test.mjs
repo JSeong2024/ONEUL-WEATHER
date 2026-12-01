@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createCityLayerLoader,bindingLayerReader,loadCityLayerPair} from '../src/city-layer-loader.js';
+import {cityLayerFiles,selectCityLayers} from '../src/city-layers.js';
+const args={weather:{day:true},kind:0,latitude:37,localDate:new Date('2026-12-01T12:00:00Z')};
+const expected=selectCityLayers(args);
+const reader=path=>readFile(new URL('../'+path,import.meta.url));
+test('cold load exactly two real WebP files, correct Base64',async()=>{let reads=[];const load=createCityLayerLoader(p=>{reads.push(p);return reader(p)});const result=await loadCityLayerPair(args,load);assert.deepEqual(Object.keys(result),[expected.sky,expected.landscape]);assert.equal(reads.length,2);for(const [k,v] of Object.entries(result))assert.deepEqual(Buffer.from(v.split(',')[1],'base64'),await reader(cityLayerFiles[k]));await loadCityLayerPair(args,load);assert.equal(reads.length,2)});
+test('fog and dust do not access binding',async()=>{let n=0;const load=createCityLayerLoader(()=>{n++;throw Error()});assert.deepEqual(await loadCityLayerPair({...args,kind:3},load),{});assert.deepEqual(await loadCityLayerPair({...args,scene:'dust'},load),{});assert.equal(n,0)});
+test('missing sky uses alternative, landscape reused',async()=>{const seen=[];const load=createCityLayerLoader(p=>{seen.push(p);return p===cityLayerFiles[expected.sky]?null:reader(p)});const r=await loadCityLayerPair(args,load);assert.equal(Object.keys(r).length,2);assert.ok(!r[expected.sky]);assert.equal(seen.filter(p=>p===cityLayerFiles[expected.landscape]).length,1)});
+test('binding failure falls back to legacy',async()=>{assert.deepEqual(await loadCityLayerPair(args,createCityLayerLoader(()=>{throw Error('unavailable')})),{});assert.deepEqual(await loadCityLayerPair(args,null),{})});
+test('binding reader uses approved path and validates content type',async()=>{let url;const read=bindingLayerReader({fetch:async req=>{url=req.url;return new Response(await reader(cityLayerFiles[expected.sky]),{headers:{'content-type':'image/webp'}})}},'https://example.test');const v=await createCityLayerLoader(read)(expected.sky);assert.ok(v.startsWith('data:image/webp;base64,'));assert.equal(url,'https://example.test/'+cityLayerFiles[expected.sky]);const bad=bindingLayerReader({fetch:async()=>new Response('not found',{status:404})},'https://example.test');assert.equal(await bad(cityLayerFiles[expected.sky]),null)});
+test('rejects unknown key and invalid bytes',async()=>{let n=0;const load=createCityLayerLoader(()=>{n++;return new Uint8Array(30)});assert.equal(await load('../secret'),null);assert.equal(n,0);assert.equal(await load(expected.sky),null)});
+test('concurrent reads share only request scope',async()=>{let n=0;const read=p=>{n++;return reader(p)};const a=createCityLayerLoader(read),b=createCityLayerLoader(read);await Promise.all([a(expected.sky),a(expected.sky)]);assert.equal(n,1);await b(expected.sky);assert.equal(n,2)});

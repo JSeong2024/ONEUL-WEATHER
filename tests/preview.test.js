@@ -54,16 +54,20 @@ test('City preview fetches only the matching background and reuses it',async()=>
  const fetcher=async()=>Response.json(fixture);
  const artwork=[];
  const artworkFetcher=async url=>{
-   artwork.push(url);
+   artwork.push(String(url));
+   const path=new URL(url).pathname.split('/assets/')[1];
+   if(path.startsWith('city/layers/'))return new Response(await readFile(new URL('../assets/'+path,import.meta.url)));
    const webp=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=','base64');
    return new Response(webp,{headers:{'content-type':'image/webp'}});
  };
  const values={lat:47,lon:47,name:'Example',style:'city',eclipse:'off',animated:false};
  const first=await localPreview(values,{fetcher,artworkFetcher});
  const second=await localPreview({...values,theme:'dark'},{fetcher,artworkFetcher});
- assert.deepEqual(artwork.map(url=>url.split('/').pop()),['07_snow-night.webp']);
+ assert.deepEqual(artwork.filter(url=>!url.includes('/layers/')).map(url=>url.split('/').pop()),['07_snow-night.webp']);
+ assert.equal(artwork.filter(url=>url.includes('/layers/')).length,2);
  for(const {svg} of [first,second]){
    assert.match(svg,/data-style="city" data-background="snow-night"/);
+   assert.match(svg,/data-city-renderer="layered"/);
    assert.match(svg,/data:image\/webp;base64,/);
    assert.doesNotMatch(svg,/data-eclipse|@keyframes/);
  }
@@ -109,7 +113,8 @@ test('City eclipse preview selects the clear scene and its sprite while retainin
  const {svg}=await localPreview({lat:49,lon:49,style:'city',eclipse:'solar-diamond-out',scene:'dust'},{
    fetcher:async()=>Response.json(fixture),artworkFetcher,date
  });
- assert.deepEqual(requests,['city/backgrounds/00_clear-day.webp','city/eclipse/solar-diamond.png']);
+ assert.deepEqual(requests.filter(path=>!path.includes('/layers/')),['city/backgrounds/00_clear-day.webp','city/eclipse/solar-diamond.png']);
+ assert.equal(requests.filter(path=>path.includes('/layers/')).length,2);
  assert.match(svg,/data-background="clear-day" data-eclipse="solar-diamond-out" data-eclipse-mode="preview"/);
  assert.match(svg,/data-city-celestial="eclipse".*?transform="scale\(-1 1\)" href="data:image\/png;base64,/);
  assert.match(svg,/Diamond ring · Preview/);
@@ -150,10 +155,11 @@ test('City renderer embeds the selected WebP layers and preserves rain and snow'
  const render=(code,override={},day=true)=>engine.renderWeather({...options,...override},{...sampleWeather(),day,code},new Date(),{phase:.5,event:null});
  for(const [day,variant] of [[true,'day'],[false,'night']]){
    assert.doesNotMatch(render(0,{},day),/data-city-effect="clouds"|data-city-artwork="cloud-/);
-   for(const code of [2,3]){
+   for(const code of [1,2,3]){
      const svg=render(code,{},day);
      const artwork=[...svg.matchAll(/data-city-artwork="(cloud-[^"]+)"/g)].map(match=>match[1]);
-     assert.deepEqual(artwork,['cloud-wispy-'+variant,'cloud-soft-'+variant]);
+     const pair=['cloud-wispy-'+variant,'cloud-soft-'+variant];
+     assert.deepEqual(artwork,code===1?pair:code===2?[...pair,...pair]:[]);
    }
  }
  const fog=render(45);assert.match(fog,/data-city-artwork="fog-ribbon"/);assert.match(fog,/data-city-effect="fog"[^>]*opacity=".96"/);
@@ -177,18 +183,19 @@ test('City browser preview requests and caches only relevant effect WebPs',async
  const values={lat:50,lon:50,style:'city',eclipse:'off',animated:true};
  const first=await localPreview(values,{fetcher,artworkFetcher});
  const next=await localPreview({...values,theme:'dark'},{fetcher,artworkFetcher});
- assert.deepEqual(requested,['city/backgrounds/04_rain-day.webp','city/effects/lightning.webp']);
+ assert.deepEqual(requested.filter(path=>!path.includes('/layers/')),['city/backgrounds/04_rain-day.webp','city/effects/lightning.webp']);
+ assert.equal(requested.filter(path=>path.includes('/layers/')).length,2);
  for(const {svg} of [first,next]){assert.match(svg,/data-city-artwork="lightning"/);assert.match(svg,/data-city-effect="rain"/);}
  const still=await localPreview({...values,animated:false},{fetcher,artworkFetcher});
  assert.doesNotMatch(still.svg,/data-city-motion/);
- assert.equal(requested.length,2);
+ assert.equal(requested.length,4);
  for(const [lat,code,day,variant] of [[52,0,1,'day'],[53,2,1,'day'],[54,3,0,'night']]){
    requested.length=0;
    const fetcher=async()=>Response.json({...fixture,current:{...fixture.current,weather_code:code,is_day:day}});
    const {svg}=await localPreview({...values,lat},{fetcher,artworkFetcher});
    const effects=requested.filter(path=>path.includes('/effects/')).sort();
-   assert.deepEqual(effects,code===0?[]:['city/effects/cloud-soft-'+variant+'.webp','city/effects/cloud-wispy-'+variant+'.webp']);
-   assert.equal(svg.includes('data-city-effect="clouds"'),code!==0);
+   assert.deepEqual(effects,code===0||code===3?[]:['city/effects/cloud-soft-'+variant+'.webp','city/effects/cloud-wispy-'+variant+'.webp']);
+   assert.equal(svg.includes('data-city-effect="clouds"'),code===1||code===2);
  }
 });
 
