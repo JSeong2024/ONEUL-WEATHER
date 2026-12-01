@@ -1,3 +1,6 @@
 
 # Preserve Japanese catalog byte counts
 docs/locations/jp/*.json text eol=lf
+
+# Preserve generated layer manifest
+src/city-layers-manifest.generated.js text eol=lf

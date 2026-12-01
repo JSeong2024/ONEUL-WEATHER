@@ -7,5 +7,5 @@ for(const [key,path] of Object.entries(manifest.assets)){
 }
 const target=new URL('src/city-layers-manifest.generated.js',root);
 const generated='// Generated from assets/city/layers/manifest.json.\nexport default '+JSON.stringify(manifest,null,2)+';\n';
-if(process.argv.includes('--check')){if(await readFile(target,'utf8')!==generated)throw new Error('Layer manifest out of date');}else await writeFile(target,generated);
+if(process.argv.includes('--check')){if((await readFile(target,'utf8')).replace(/\r?\n/g,"\n")!==generated)throw new Error('Layer manifest out of date');}else await writeFile(target,generated);
 console.log('Verified '+Object.keys(manifest.assets).length+' layer assets.');
