@@ -1,9 +1,9 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=11";
 import {widgetURL} from "./location.js?v=9";
 import {createPlaceLabelResolver} from "./place-labels.js?v=1";
-import {embedCode, publicEndpoint} from "./service.js?v=5";
+import {embedCode, publicEndpoint} from "./service.js?v=140";
 import {pageTranslations} from "./translations.js?v=16";
-import {localPreview} from "./preview.js?v=32";
+import {localPreview} from "./preview.js?v=140";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -75,7 +75,7 @@ const bannerStopped=()=>bannerPaused||motionPreference.matches||document.hidden;
 function syncBannerToggle(){bannerToggle.hidden=motionPreference.matches;bannerToggle.setAttribute("aria-pressed",String(bannerPaused));}
 bannerToggle.addEventListener("click",()=>{bannerPaused=!bannerPaused;syncBannerToggle();scheduleBanner();});
 const bannerNames = ["sunny", "cloudy", "rain", "snow", "dusk", "night"];
-const bannerSources = bannerNames.map((name) => `assets/banner-${name}.webp`);
+const bannerSources = bannerNames.map((name) => `assets/banner-${name}.webp?v=140`);
 const heroCopy = select(".hero-copy");
 let currentBanner = 0;
 let nextBannerIndex = 1;

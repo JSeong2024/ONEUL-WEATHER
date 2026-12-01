@@ -7,7 +7,8 @@ import {catalogRows,regionName,nearestKoreanRegion} from '../docs/regions.js';
 const regions=krData.rows.length?catalogRows(krData):[];
 const byCode=new Map(regions.map(row=>[row.code,{...row,name:regionName(row)}]));
 import {getAstronomy} from './astronomy.js';
-import {renderWeather,renderError} from './render.js';
+import {renderWeather,renderError,cityLayerRequest} from './render.js';
+import {createCityLayerLoader,bindingLayerReader,loadCityLayerPair} from './city-layer-loader.js';
 const svgHeaders={'content-type':'image/svg+xml; charset=utf-8','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:"};
 const json=(data,status=200,headers={})=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers}});
 // In-flight sharing is local to an isolate. Cache API handles subsequent requests.
@@ -18,10 +19,10 @@ const forecastCount=o=>Math.max(2,o.days??2);
 const weatherKey=(origin,o,count,kmaEnabled)=>new Request(origin+'/__cache/weather-v12?days='+count+'&kma='+Number(kmaEnabled)+'&lat='+o.lat+'&lon='+o.lon+(o.kmaGrid?'&nx='+o.kmaGrid.nx+'&ny='+o.kmaGrid.ny:''));
 async function readWeather(cache,key,minimum){try{const hit=await cache?.match(key);if(hit){const value=await hit.json();if(validWeather(value)&&value.days.length>=minimum&&sameForecastDay(value))return value;}}catch{}return null;}
 function writeWeather(cache,ctx,key,weather,ttl){if(cache&&ctx?.waitUntil)try{ctx.waitUntil(Promise.resolve(cache.put(key,new Response(JSON.stringify(weather),{headers:{'content-type':'application/json','cache-control':'public, max-age='+ttl}}))).catch(()=>{}));}catch{}}
-export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default,limiter=null,upstreamLimiter=null,kmaServiceKey=''}={}) {
+export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default,limiter=null,upstreamLimiter=null,kmaServiceKey='',assetBinding=null}={}) {
   const url=new URL(request.url);
   if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{allow:'GET'}});
-  if(url.pathname==='/health') return json({status:'ok',version:pkg.version,rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true,skyTrackMinutes:20,tomorrowRow:true,advancedForecast:true,bannerPlacement:true,weatherJSON:true,weatherTimeEpoch:true},200,{'access-control-allow-origin':'*'});
+  if(url.pathname==='/health') return json({status:'ok',version:pkg.version,rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true,skyTrackMinutes:20,tomorrowRow:true,advancedForecast:true,bannerPlacement:true,weatherJSON:true,weatherTimeEpoch:true,cityLayerStaticAssets:!!assetBinding},200,{'access-control-allow-origin':'*'});
   const dataRequest=url.pathname==='/weather.json';
   const error=(data,status,headers={})=>json(data,status,{...(dataRequest?cors:{}),...headers});
   if(!dataRequest&&url.pathname!=='/weather.svg') return json({error:'Not found',endpoint:'/weather.svg'},404);
@@ -70,7 +71,9 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
     const now=new Date();
     const astro=options.images===false||options.style==='classic'?null:getAstronomy(options,now,true);
     const metadata=stale?{generatedAt:now.toISOString().slice(0,16).replace('T',' ')+' UTC',stale:true,fallback:true}:null;
-    const svg=renderWeather(options,weather,now,astro,metadata);
+    const layers=options.style==='city'&&options.images!==false&&assetBinding
+      ? await loadCityLayerPair(cityLayerRequest(options,weather,now,astro),createCityLayerLoader(bindingLayerReader(assetBinding,url.origin))) : {};
+    const svg=renderWeather(options,weather,now,astro,metadata,layers);
     const bytes=new TextEncoder().encode(svg);
     const digest=await crypto.subtle.digest('SHA-256',bytes);
     const etag='"'+Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,'0')).join('')+'"';
@@ -80,4 +83,4 @@ export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?
     return new Response(bytes,{headers});
   }catch(err){if(err?.budget)return error({error:'Weather request budget temporarily exhausted'},429,{'retry-after':'60'});if(dataRequest&&err?.status===429)return error({error:'Weather provider rate limit reached'},429,{'retry-after':'60'});if(dataRequest)return error({error:'Weather data unavailable'},503,{'retry-after':'60'});return new Response(renderError(options),{status:503,headers:{...svgHeaders,'cache-control':'no-store','retry-after':'60'}});}
 }
-export default {fetch(request,env,ctx){return handle(request,ctx,{limiter:env?.CLIENT_LIMIT??null,upstreamLimiter:env?.UPSTREAM_LIMIT??null,kmaServiceKey:env?.KMA_SERVICE_KEY??''});}};
+export default {fetch(request,env,ctx){return handle(request,ctx,{limiter:env?.CLIENT_LIMIT??null,upstreamLimiter:env?.UPSTREAM_LIMIT??null,kmaServiceKey:env?.KMA_SERVICE_KEY??'',assetBinding:env?.ASSETS??null});}};

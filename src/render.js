@@ -7,6 +7,10 @@ import {cityAssets} from './pixel-assets.generated.js';
 import {escapeXml,condition,short,temp,percent} from './render-format.js';
 import {forecastIcon,dayForecast,hourlyForecast,rainVisible} from './render-forecast.js';
 export {escapeXml,condition};
+export function cityLayerRequest(o,w,date,astro){
+  const {weather,kind,scene}=citySceneConditions(w,condition(w.code),o.scene,astro?.event);
+  return {weather,kind,scene,latitude:o.lat,localDate:localWeatherTime(weather,date),event:astro?.event};
+}
 const labels = {
   en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today’s low / high',low:'Low',high:'High',shortRain:'Rain',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
   ko:{feels:'체감온도',humidity:'습도',rain:'강수확률 (일 최대)',today:'오늘 최저 / 최고',low:'최저',high:'최고',shortRain:'강수',tomorrow:'내일',updated:'기상 데이터 시각',unknown:'정보 없음',error:'날씨 정보를 불러올 수 없습니다.',conditions:['맑음','구름 조금','흐림','안개','이슬비','비','눈','뇌우']},
@@ -148,7 +152,7 @@ function placeFontSize(name,base,width){
   for(const c of name)units+=/\p{Script=Han}|\p{Script=Hangul}|\p{Script=Hiragana}|\p{Script=Katakana}/u.test(c)?1.05:/\s/u.test(c)?.36:/[A-ZMW@]/u.test(c)?.85:/[a-z0-9.,·]/u.test(c)?.65:1.05;
   return Math.max(8,Math.min(base,Math.floor(width/Math.max(1,units))));
 }
-export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
+export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null,layerAssets={}){
   // Hide decorative scenes, not the forecast's compact weather icons or data.
   if(o.images===false)o={...o,style:'classic',animated:false};
   const weatherIcon=(...args)=>{
@@ -248,7 +252,7 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     const astro=astronomy??getAstronomy(o,renderTime,true);
     const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
     const shade='<defs><linearGradient id="city-banner-shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#07182e" stop-opacity=".38"/><stop offset=".45" stop-color="#07182e" stop-opacity=".10"/><stop offset="1" stop-color="#07182e" stop-opacity=".72"/></linearGradient><radialGradient id="city-reading-shade" cx=".2" cy=".34" r=".72"><stop stop-color="#07182e" stop-opacity=".74"/><stop offset="1" stop-color="#07182e" stop-opacity="0"/></radialGradient></defs><rect x="0" y="0" width="440" height="248" rx="6" fill="url(#city-banner-shade)"/><rect x="0" y="0" width="440" height="248" rx="6" fill="url(#city-reading-shade)"/>';
-    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime,astro.illumination,shade,astro.track);
+    const scene=renderCityScene(weather,kind,sceneMode,{...cityAssets,...layerAssets},astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime,astro.illumination,shade,astro.track);
     const annotation=eclipseAnnotation(astro.event,o.lang,286);
     if(scene){
       // City artwork is the actual current-weather banner, not a separate decorative panel.

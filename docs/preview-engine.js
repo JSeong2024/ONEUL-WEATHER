@@ -523,8 +523,226 @@ function renderPixelScene(w,kind,animated,scene='auto',astro=null,orbit=body=>bo
 
 return {moonPhase,pixelCss,selectBackground,renderPixelScene};
 })();
+const layerManifest=(()=>{
+// Generated from assets/city/layers/manifest.json.
+const manifest = {
+  "version": 1,
+  "dimensions": [
+    880,
+    495
+  ],
+  "assets": {
+    "summer_clear_dawn_landscape": "assets/city/layers/landscape/summer/summer_clear_dawn_landscape.webp",
+    "summer_clear_day_landscape": "assets/city/layers/landscape/summer/summer_clear_day_landscape.webp",
+    "summer_clear_dusk_landscape": "assets/city/layers/landscape/summer/summer_clear_dusk_landscape.webp",
+    "summer_overcast_day_landscape": "assets/city/layers/landscape/summer/summer_overcast_day_landscape.webp",
+    "summer_overcast_night_landscape": "assets/city/layers/landscape/summer/summer_overcast_night_landscape.webp",
+    "summer_rain_day_landscape": "assets/city/layers/landscape/summer/summer_rain_day_landscape.webp",
+    "summer_rain_night_landscape": "assets/city/layers/landscape/summer/summer_rain_night_landscape.webp",
+    "winter_clear_dawn_landscape": "assets/city/layers/landscape/winter/winter_clear_dawn_landscape.webp",
+    "winter_clear_day_landscape": "assets/city/layers/landscape/winter/winter_clear_day_landscape.webp",
+    "winter_clear_dusk_landscape": "assets/city/layers/landscape/winter/winter_clear_dusk_landscape.webp",
+    "winter_clear_night_landscape": "assets/city/layers/landscape/winter/winter_clear_night_landscape.webp",
+    "winter_overcast_dawn_landscape": "assets/city/layers/landscape/winter/winter_overcast_dawn_landscape.webp",
+    "winter_overcast_day_landscape": "assets/city/layers/landscape/winter/winter_overcast_day_landscape.webp",
+    "winter_overcast_dusk_landscape": "assets/city/layers/landscape/winter/winter_overcast_dusk_landscape.webp",
+    "winter_overcast_night_landscape": "assets/city/layers/landscape/winter/winter_overcast_night_landscape.webp",
+    "winter_partly-cloudy_day_landscape": "assets/city/layers/landscape/winter/winter_partly-cloudy_day_landscape.webp",
+    "winter_rain_dawn_landscape": "assets/city/layers/landscape/winter/winter_rain_dawn_landscape.webp",
+    "winter_rain_day_landscape": "assets/city/layers/landscape/winter/winter_rain_day_landscape.webp",
+    "winter_rain_dusk_landscape": "assets/city/layers/landscape/winter/winter_rain_dusk_landscape.webp",
+    "winter_rain_night_landscape": "assets/city/layers/landscape/winter/winter_rain_night_landscape.webp",
+    "winter_snow_dawn_landscape": "assets/city/layers/landscape/winter/winter_snow_dawn_landscape.webp",
+    "winter_snow_day_landscape": "assets/city/layers/landscape/winter/winter_snow_day_landscape.webp",
+    "winter_snow_dusk_landscape": "assets/city/layers/landscape/winter/winter_snow_dusk_landscape.webp",
+    "winter_snow_night_landscape": "assets/city/layers/landscape/winter/winter_snow_night_landscape.webp",
+    "clear_dawn_sky": "assets/city/layers/sky/clear_dawn_sky.webp",
+    "clear_dusk_sky": "assets/city/layers/sky/clear_dusk_sky.webp",
+    "clear_night_sky": "assets/city/layers/sky/clear_night_sky.webp",
+    "mostly-cloudy_dawn_sky": "assets/city/layers/sky/mostly-cloudy_dawn_sky.webp",
+    "mostly-cloudy_dusk_sky": "assets/city/layers/sky/mostly-cloudy_dusk_sky.webp",
+    "overcast_dawn_sky": "assets/city/layers/sky/overcast_dawn_sky.webp",
+    "overcast_day_sky": "assets/city/layers/sky/overcast_day_sky.webp",
+    "overcast_dusk_sky": "assets/city/layers/sky/overcast_dusk_sky.webp",
+    "overcast_night_sky": "assets/city/layers/sky/overcast_night_sky.webp",
+    "partly-cloudy_dawn_sky": "assets/city/layers/sky/partly-cloudy_dawn_sky.webp",
+    "partly-cloudy_dusk_sky": "assets/city/layers/sky/partly-cloudy_dusk_sky.webp",
+    "rain_dawn_sky": "assets/city/layers/sky/rain_dawn_sky.webp",
+    "rain_day_sky": "assets/city/layers/sky/rain_day_sky.webp",
+    "rain_dusk_sky": "assets/city/layers/sky/rain_dusk_sky.webp",
+    "rain_night_sky": "assets/city/layers/sky/rain_night_sky.webp",
+    "snow_day_sky": "assets/city/layers/sky/snow_day_sky.webp",
+    "summer_clear_day_sky": "assets/city/layers/sky/summer_clear_day_sky.webp",
+    "winter_clear_dawn_sky": "assets/city/layers/sky/winter_clear_dawn_sky.webp",
+    "winter_clear_day_sky": "assets/city/layers/sky/winter_clear_day_sky.webp",
+    "winter_clear_night_sky": "assets/city/layers/sky/winter_clear_night_sky.webp",
+    "winter_mostly-cloudy_day_sky": "assets/city/layers/sky/winter_mostly-cloudy_day_sky.webp",
+    "winter_mostly-cloudy_night_sky": "assets/city/layers/sky/winter_mostly-cloudy_night_sky.webp",
+    "winter_partly-cloudy_day_sky": "assets/city/layers/sky/winter_partly-cloudy_day_sky.webp",
+    "winter_partly-cloudy_night_sky": "assets/city/layers/sky/winter_partly-cloudy_night_sky.webp"
+  },
+  "seasonPolicy": {
+    "northWinterMonths": [
+      12,
+      1,
+      2
+    ],
+    "southWinterMonths": [
+      6,
+      7,
+      8
+    ],
+    "equatorialLatitude": 10
+  },
+  "cloudCounts": {
+    "partly-cloudy": 2,
+    "mostly-cloudy": 4
+  }
+};
+
+return {manifest};
+})();
+const layers=(()=>{
+const {manifest}=layerManifest;
+const cityLayerFiles = Object.freeze({...manifest.assets});
+function citySeason(latitude, localDate) {
+  const month = localDate instanceof Date ? localDate.getUTCMonth()+1 : NaN;
+  if (!Number.isFinite(latitude)||Math.abs(latitude)>90||Math.abs(latitude)<manifest.seasonPolicy.equatorialLatitude) return 'summer';
+  return (latitude<0?manifest.seasonPolicy.southWinterMonths:manifest.seasonPolicy.northWinterMonths).includes(month)?'winter':'summer';
+}
+// localDate must be a civil-time Date (UTC fields), not a raw UTC instant.
+function cityLayerTime(weather, localDate, event) {
+  const base=weather.day===false?'night':'day';
+  if(event?.preview||event?.visible||!(localDate instanceof Date)||!Number.isFinite(localDate.getTime())) return base;
+  const stamp=localDate.toISOString().slice(0,10);
+  const entry=weather.days?.find(d=>d.date===stamp);
+  const same=weather.currentEpoch==null||weather.time?.slice(0,10)===stamp;
+  const clock=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s)?Number(s.slice(0,2))*60+Number(s.slice(3)):NaN;
+  const rise=clock(entry?.sunrise??(same?weather.sunrise:null)), set=clock(entry?.sunset??(same?weather.sunset:null));
+  const m=localDate.getUTCHours()*60+localDate.getUTCMinutes();
+  if(m>=rise-30&&m<rise)return 'dawn';
+  if(m>=set&&m<set+30)return 'dusk';
+  return base;
+}
+function cityLayerWeather(kind,scene,weather={}){
+  if(scene==='dust')return 'dust';
+  // WMO 1 = mainly clear, 2 = partly cloudy (KMA SKY 3), 3 = overcast.
+  // The existing UI condition() collapses 1/2; preserve raw code for scenery only.
+  if(kind===1&&weather.code===2)return 'mostly-cloudy';
+  if(kind===2&&weather.code===3)return 'overcast';
+  return ['clear','partly-cloudy','mostly-cloudy','fog','rain','rain','snow','rain'][kind]??'overcast';
+}
+function selectCityLayers({weather={},kind,scene,latitude,localDate,event,available=key=>Object.hasOwn(cityLayerFiles,key)}={}){
+  const season=citySeason(latitude,localDate), time=cityLayerTime(weather,localDate,event), condition=cityLayerWeather(kind,scene,weather);
+  const base=weather.day===false?'night':'day';
+  const legacyCondition=condition==='mostly-cloudy'?'overcast':condition;
+  const legacy=[...(condition==='fog'||condition==='dust'?[condition]:[]),...(condition==='clear'&&['dawn','dusk'].includes(time)?['clear-'+time]:[]),...(condition==='partly-cloudy'&&base==='day'?['partly-cloudy-day']:[]),...(['clear','rain','snow','overcast'].includes(legacyCondition)?[legacyCondition+'-'+base]:[]),'overcast-'+base,'clear-'+base];
+  const result={season,time,condition,legacy:[...new Set(legacy)],cloudCount:event?.visible||event?.preview?0:manifest.cloudCounts[condition]??0,sky:null,landscape:null,mode:'legacy'};
+  if(['fog','dust'].includes(condition))return result;
+  const pick=keys=>keys.find(k=>Object.hasOwn(cityLayerFiles,k)&&available(k))??null;
+  const times=[...new Set([time,base])];
+  const skyConditions=condition==='snow'?['snow','overcast']:condition==='partly-cloudy'?['partly-cloudy','clear']:condition==='mostly-cloudy'?['mostly-cloudy','overcast']: [condition,'overcast','clear'];
+  const sky=pick(skyConditions.flatMap(c=>times.flatMap(t=>[`${season}_${c}_${t}_sky`,`${c}_${t}_sky`,`${season==='winter'?'summer':'winter'}_${c}_${t}_sky`])));
+  const landConditions=condition==='partly-cloudy'?['partly-cloudy','clear','overcast']:condition==='mostly-cloudy'?['overcast','clear']:condition==='snow'?['snow']:condition==='clear'?['clear','overcast']: [condition,'overcast'];
+  // Snow scenery is shared across hemispheres when snow actually falls.
+  const landSeason=condition==='snow'?'winter':season;
+  const landscape=pick(landConditions.flatMap(c=>times.map(t=>`${landSeason}_${c}_${t}_landscape`)));
+  if(!sky||!landscape)return result;
+  return {...result,mode:'layered',sky,landscape,cloudCount:event?.visible||event?.preview?0:manifest.cloudCounts[condition]??0};
+}
+
+return {cityLayerFiles,citySeason,cityLayerTime,cityLayerWeather,selectCityLayers};
+})();
+const layerRenderer=(()=>{
+const {selectCityLayers}=layers;
+function resolveCityScene(weather,kind,scene,assets,options,localDate,event){
+  return selectCityLayers({weather,kind,scene,latitude:options?.lat,localDate,event,available:key=>!!assets[key]});
+}
+function renderLayerClouds(selection,weather,options,assets,date){
+  if(!options?.animated||(options.motion&&!options.motion.includes('clouds'))||!selection.cloudCount)return '';
+  const night=weather.day===false, time=night?'night':'day';
+  const count=selection.cloudCount, periods=count===2?[108,143]:[157,181,209,237];
+  const epoch=Number.isFinite(date?.getTime())?date.getTime()/1000:0;
+  const clouds=periods.map((period,i)=>{
+    const key='cloud-'+(i%2?'soft':'wispy')+'-'+time;
+    const width=[142,113,161,127][i],height=width*60/160,y=[6,34,-5,53][i];
+    const delay=-(((epoch%period+period)%period+period*i/count)%period);
+    const art=assets[key]?`<image data-city-artwork="${key}" width="${width}" height="${height}" href="${assets[key]}"/>`:`<path transform="scale(${width/160})" d="M0 22Q17 13 33 17Q45 3 61 13Q78 -1 99 12Q123 9 136 22Q147 24 154 26H10Z" fill="${night?'#8497ba':'#ecf4ff'}"/>`;
+    return `<g transform="translate(0 ${y})"><g class="city-layer-cloud" data-city-cloud="${i+1}" style="animation:city-layer-drift ${period}s linear ${delay.toFixed(3)}s infinite">${art}</g></g>`;
+  }).join('');
+  return `<style>@keyframes city-layer-drift{from{transform:translateX(-170px)}to{transform:translateX(440px)}}@media(prefers-reduced-motion:reduce){.city-layer-cloud{display:none}}</style><g data-city-effect="clouds" aria-hidden="true" opacity="${night?.42:.64}">${clouds}</g>`;
+}
+const image=(key,assets,layer)=>`<image data-city-layer="${layer}" width="440" height="248" preserveAspectRatio="none" href="${assets[key]}"/>`;
+function composeLayeredCity({selection,assets,weather,options,date,stars='',meteor='',celestial='',foreground='',shade=''}){
+  if(selection.mode!=='layered'||!assets[selection.sky]||!assets[selection.landscape])return null;
+  return image(selection.sky,assets,'sky')+stars+meteor+celestial+renderLayerClouds(selection,weather,options,assets,date)+image(selection.landscape,assets,'landscape')+foreground+shade;
+}
+
+return {resolveCityScene,renderLayerClouds,composeLayeredCity};
+})();
+const layerLoader=(()=>{
+const {selectCityLayers,cityLayerFiles}=layers;
+// Inspect the WebP container and dimensions before embedding. Full decode is checked in the asset QA.
+function validCityLayerBytes(bytes,key){
+  if(!(bytes instanceof Uint8Array)||bytes.length<25||bytes.length>1_000_000)return false;
+  const ascii=(a,b)=>String.fromCharCode(...bytes.subarray(a,b));
+  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  if(ascii(0,4)!=='RIFF'||ascii(8,12)!=='WEBP'||v.getUint32(4,true)+8!==bytes.length)return false;
+  let width,height,alpha=false;
+  const tag=ascii(12,16);
+  if(tag==='VP8X'&&bytes.length>=30&&v.getUint32(16,true)===10){
+    if(bytes[20]&2)return false;
+    alpha=!!(bytes[20]&16);width=1+bytes[24]+(bytes[25]<<8)+(bytes[26]<<16);height=1+bytes[27]+(bytes[28]<<8)+(bytes[29]<<16);
+  }else if(tag==='VP8L'&&bytes[20]===47){
+    const bits=v.getUint32(21,true);width=1+(bits&0x3fff);height=1+((bits>>>14)&0x3fff);alpha=!!(bits&0x10000000);
+  }else if(tag==='VP8 '&&bytes.length>=30&&bytes[23]===157&&bytes[24]===1&&bytes[25]===42){
+    width=v.getUint16(26,true)&0x3fff;height=v.getUint16(28,true)&0x3fff;
+  }else return false;
+  return width===880&&height===495&&(!key.endsWith('_landscape')||alpha);
+}
+// Request-scoped memoization only: never share pending binding I/O across requests.
+function createCityLayerLoader(read){
+  const memo=new Map();
+  return async key=>{
+    if(!Object.hasOwn(cityLayerFiles,key))return null;
+    if(!memo.has(key))memo.set(key,(async()=>{
+      try{
+        const bytes=await read(cityLayerFiles[key]);
+        if(!validCityLayerBytes(bytes,key))return null;
+        let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+        return 'data:image/webp;base64,'+btoa(binary);
+      }catch{return null;}
+    })());
+    return memo.get(key);
+  };
+}
+function bindingLayerReader(binding,origin){
+  return async path=>{
+    const response=await binding.fetch(new Request(new URL('/'+path,origin)));
+    if(!response.ok||!/^image\/webp(?:;|$)/i.test(response.headers.get('content-type')??''))return null;
+    return new Uint8Array(await response.arrayBuffer());
+  };
+}
+// Normally exactly two reads. Retry alternative pairs on missing/corrupt files.
+async function loadCityLayerPair(args,loader){
+  if(!loader)return {};
+  const failed=new Set(), loaded={};
+  for(let i=0;i<=Object.keys(cityLayerFiles).length;i++){
+    const selection=selectCityLayers({...args,available:key=>!failed.has(key)});
+    if(selection.mode!=='layered')return {};
+    const keys=[selection.sky,selection.landscape];
+    const values=await Promise.all(keys.map(key=>loaded[key]??loader(key)));
+    keys.forEach((key,j)=>{if(values[j])loaded[key]=values[j];else failed.add(key);});
+    if(values.every(Boolean))return Object.fromEntries(keys.map((key,j)=>[key,values[j]]));
+  }
+  return {};
+}
+
+return {validCityLayerBytes,createCityLayerLoader,bindingLayerReader,loadCityLayerPair};
+})();
 const city=(()=>{
 const {civilStamp}=weather;
+const {resolveCityScene,composeLayeredCity,renderLayerClouds}=layerRenderer;
 // Filenames match the exported pack. Clear day is the original reference image.
 const cityFiles = Object.freeze({
   'clear-day': '00_clear-day.webp',
@@ -578,7 +796,7 @@ function isCityEffectWebP(bytes,key){
 function cityEffectKeys(weather,kind,scene,options,eclipse=false){
   if(!options?.animated||scene==='dust')return [];
   const enabled=name=>!options.motion||options.motion.includes(name);
-  if((kind===1||kind===2)&&enabled('clouds')&&!eclipse){
+  if((kind===1||(kind===2&&weather.code!==3))&&enabled('clouds')&&!eclipse){
     const time=weather.day===false?'night':'day';
     return ['cloud-wispy-'+time,'cloud-soft-'+time];
   }
@@ -699,13 +917,13 @@ function citySky(weather, kind, phase, assets, illumination) {
 }
 
 
-function cityWeatherMotion(weather, kind, scene, options, assets, eclipse=false) {
+function cityWeatherMotion(weather, kind, scene, options, assets, eclipse=false, skipClouds=false) {
   if (!options?.animated || scene === 'dust') return '';
   const enabled = name => !options.motion || options.motion.includes(name);
   let layers = '';
   const keys=cityEffectKeys(weather,kind,scene,options,eclipse);
   const [wispy,soft]=keys;
-  if (soft) {
+  if (soft && !skipClouds) {
     const color = weather.day === false ? '#8497ba' : '#ecf4ff';
     const fallback = '<path d="M0 22Q17 13 33 17Q45 3 61 13Q78 -1 99 12Q123 9 136 22Q147 24 154 26H10Z" fill="'+color+'"/>';
     const cloud=(key)=>assets[key]?'<image data-city-artwork="'+key+'" width="160" height="60" href="'+assets[key]+'"/>':fallback;
@@ -849,7 +1067,8 @@ function cityMeteor(date) {
 
 function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination, shade='', track=null) {
   const key = cityBackgrounds(weather, kind, scene, date, event).find(candidate => assets[candidate]);
-  if (!key) return '';
+  const selection=resolveCityScene(weather,kind,scene,assets,options,date?localWeatherTime(weather,date):null,event);
+  if (!key && selection.mode!=='layered') return '';
   const file = cityEclipseFile(weather, kind, scene, event);
   const sprite = file && assets[file];
   const mirrored = sprite && (event.kind === 'solar-diamond-out' ||
@@ -857,16 +1076,18 @@ function renderCityScene(weather, kind, scene, assets, phase, event, options, or
   const eclipse = sprite
     ? `<g data-city-celestial="eclipse" transform="translate(92 53)" aria-hidden="true"><image x="-18" y="-18" width="36" height="36"${mirrored ? ' transform="scale(-1 1)"' : ''} href="${sprite}"/></g>`
     : '';
-  const twilight = key === 'clear-dawn' || key === 'clear-dusk';
+  const twilight = selection.mode==='legacy' && (key === 'clear-dawn' || key === 'clear-dusk');
   const sky = eclipse || (scene === 'dust' || twilight ? '' : citySky(weather, kind, phase, assets, illumination));
   const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
     ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
     : '';
   const actual=track?.samples?.length&&!event?.preview?track:null;
-  const stars = cityStars(weather,kind,scene,key,options,event,actual);
+  const stars = cityStars(weather,kind,scene,selection.mode==='layered'&&selection.time==='night'?'clear-night':key,options,event,actual);
   const meteor = stars && !event?.preview && (!actual||actual.samples[0].sun.alt<=-18) ? cityMeteor(date) : '';
   const celestial=actual?trackedSky(actual,options,assets,kind,scene,eclipse,event):orbit(sky,92,53,32,274,108,76);
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${shade}${stars}${meteor}${celestial}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
+  const layered=composeLayeredCity({selection,assets,weather,options,date,stars,meteor,celestial,foreground:cityWeatherMotion(weather,kind,scene,options,assets,!!eclipse,true),shade});
+  const legacy=layered===null?`<image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${shade}${stars}${meteor}${celestial}${cityWeatherMotion(weather,kind,scene,options,assets,!!eclipse,true)}${renderLayerClouds({cloudCount:selection.cloudCount},weather,options,assets,date)}`:'';
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key??selection.sky}"${attributes} data-city-renderer="${selection.mode}"><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><g clip-path="url(#city-scene-clip)">${layered??legacy}</g></svg>`;
 }
 
 return {cityFiles,isCityWebP,cityEffectFiles,isCityEffectWebP,cityEffectKeys,localWeatherTime,cityBackgrounds,cityMoonFiles,cityEclipseFiles,isCityEclipsePNG,citySceneConditions,cityEclipseFile,cityMoonPhase,renderCityScene};
@@ -1006,6 +1227,10 @@ const {cityAssets}=assetModule;
 const {escapeXml,condition,short,temp,percent}=format;
 const {forecastIcon,dayForecast,hourlyForecast,rainVisible}=forecast;
 
+function cityLayerRequest(o,w,date,astro){
+  const {weather,kind,scene}=citySceneConditions(w,condition(w.code),o.scene,astro?.event);
+  return {weather,kind,scene,latitude:o.lat,localDate:localWeatherTime(weather,date),event:astro?.event};
+}
 const labels = {
   en:{feels:'Feels like',humidity:'Humidity',rain:'Rain chance (daily max)',today:'Today’s low / high',low:'Low',high:'High',shortRain:'Rain',tomorrow:'Tomorrow',updated:'Model time',unknown:'Unavailable',error:'Weather data unavailable',conditions:['Clear','Partly cloudy','Cloudy','Fog','Drizzle','Rain','Snow','Thunderstorm']},
   ko:{feels:'체감온도',humidity:'습도',rain:'강수확률 (일 최대)',today:'오늘 최저 / 최고',low:'최저',high:'최고',shortRain:'강수',tomorrow:'내일',updated:'기상 데이터 시각',unknown:'정보 없음',error:'날씨 정보를 불러올 수 없습니다.',conditions:['맑음','구름 조금','흐림','안개','이슬비','비','눈','뇌우']},
@@ -1147,7 +1372,7 @@ function placeFontSize(name,base,width){
   for(const c of name)units+=/\p{Script=Han}|\p{Script=Hangul}|\p{Script=Hiragana}|\p{Script=Katakana}/u.test(c)?1.05:/\s/u.test(c)?.36:/[A-ZMW@]/u.test(c)?.85:/[a-z0-9.,·]/u.test(c)?.65:1.05;
   return Math.max(8,Math.min(base,Math.floor(width/Math.max(1,units))));
 }
-function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
+function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null,layerAssets={}){
   // Hide decorative scenes, not the forecast's compact weather icons or data.
   if(o.images===false)o={...o,style:'classic',animated:false};
   const weatherIcon=(...args)=>{
@@ -1247,7 +1472,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
     const astro=astronomy??getAstronomy(o,renderTime,true);
     const {weather,kind,scene:sceneMode}=citySceneConditions(w,condition(w.code),o.scene,astro.event);
     const shade='<defs><linearGradient id="city-banner-shade" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#07182e" stop-opacity=".38"/><stop offset=".45" stop-color="#07182e" stop-opacity=".10"/><stop offset="1" stop-color="#07182e" stop-opacity=".72"/></linearGradient><radialGradient id="city-reading-shade" cx=".2" cy=".34" r=".72"><stop stop-color="#07182e" stop-opacity=".74"/><stop offset="1" stop-color="#07182e" stop-opacity="0"/></radialGradient></defs><rect x="0" y="0" width="440" height="248" rx="6" fill="url(#city-banner-shade)"/><rect x="0" y="0" width="440" height="248" rx="6" fill="url(#city-reading-shade)"/>';
-    const scene=renderCityScene(weather,kind,sceneMode,cityAssets,astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime,astro.illumination,shade,astro.track);
+    const scene=renderCityScene(weather,kind,sceneMode,{...cityAssets,...layerAssets},astro.phase,astro.event,o,astro.event?.preview?undefined:celestialMotion(weather,renderTime,o),renderTime,astro.illumination,shade,astro.track);
     const annotation=eclipseAnnotation(astro.event,o.lang,286);
     if(scene){
       // City artwork is the actual current-weather banner, not a separate decorative panel.
@@ -1301,7 +1526,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null){
 }
 function renderError(o){const message=labels[o.lang].error;return frame({...o,animated:false},`<text x="20" y="28" font-size="12" class="muted">ONEUL WEATHER</text>${o.showName===false?'':`<text data-location-name="true" x="20" y="58" font-size="${placeFontSize(o.name,17,430)}">${escapeXml(o.name)}</text>`}<text x="20" y="84" font-size="14" class="muted">${escapeXml(message)}</text>`,message,106);}
 
-return {forecastArtworkRequirements,celestialMotion,renderWeather,renderError,escapeXml,condition};
+return {cityLayerRequest,forecastArtworkRequirements,celestialMotion,renderWeather,renderError,escapeXml,condition};
 })();
-return {parseOptions:options.parseOptions,getWeather:weather.getWeather,validWeather:weather.validWeather,sameForecastDay:weather.sameForecastDay,renderWeather:render.renderWeather,forecastArtworkRequirements:render.forecastArtworkRequirements,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};
+return {cityLayerRequest:render.cityLayerRequest,validCityLayerBytes:layerLoader.validCityLayerBytes,createCityLayerLoader:layerLoader.createCityLayerLoader,loadCityLayerPair:layerLoader.loadCityLayerPair,parseOptions:options.parseOptions,getWeather:weather.getWeather,validWeather:weather.validWeather,sameForecastDay:weather.sameForecastDay,renderWeather:render.renderWeather,forecastArtworkRequirements:render.forecastArtworkRequirements,cityFiles:city.cityFiles,isCityWebP:city.isCityWebP,cityEffectFiles:city.cityEffectFiles,isCityEffectWebP:city.isCityEffectWebP,cityEffectKeys:city.cityEffectKeys,cityMoonFiles:city.cityMoonFiles,cityMoonPhase:city.cityMoonPhase,getAstronomy:astro.getAstronomy,isCityEclipsePNG:city.isCityEclipsePNG,cityEclipseFile:city.cityEclipseFile,citySceneConditions:(w,scene,event)=>city.citySceneConditions(w,render.condition(w.code),scene,event),cityBackgrounds:(w,scene,date,event)=>city.cityBackgrounds(w,render.condition(w.code),scene,date,event)};
 }

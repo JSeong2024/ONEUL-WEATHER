@@ -1,4 +1,5 @@
 import {civilStamp} from './weather.js';
+import {resolveCityScene,composeLayeredCity,renderLayerClouds} from './city-layer-renderer.js';
 // Filenames match the exported pack. Clear day is the original reference image.
 export const cityFiles = Object.freeze({
   'clear-day': '00_clear-day.webp',
@@ -52,7 +53,7 @@ export function isCityEffectWebP(bytes,key){
 export function cityEffectKeys(weather,kind,scene,options,eclipse=false){
   if(!options?.animated||scene==='dust')return [];
   const enabled=name=>!options.motion||options.motion.includes(name);
-  if((kind===1||kind===2)&&enabled('clouds')&&!eclipse){
+  if((kind===1||(kind===2&&weather.code!==3))&&enabled('clouds')&&!eclipse){
     const time=weather.day===false?'night':'day';
     return ['cloud-wispy-'+time,'cloud-soft-'+time];
   }
@@ -173,13 +174,13 @@ function citySky(weather, kind, phase, assets, illumination) {
 }
 
 
-function cityWeatherMotion(weather, kind, scene, options, assets, eclipse=false) {
+function cityWeatherMotion(weather, kind, scene, options, assets, eclipse=false, skipClouds=false) {
   if (!options?.animated || scene === 'dust') return '';
   const enabled = name => !options.motion || options.motion.includes(name);
   let layers = '';
   const keys=cityEffectKeys(weather,kind,scene,options,eclipse);
   const [wispy,soft]=keys;
-  if (soft) {
+  if (soft && !skipClouds) {
     const color = weather.day === false ? '#8497ba' : '#ecf4ff';
     const fallback = '<path d="M0 22Q17 13 33 17Q45 3 61 13Q78 -1 99 12Q123 9 136 22Q147 24 154 26H10Z" fill="'+color+'"/>';
     const cloud=(key)=>assets[key]?'<image data-city-artwork="'+key+'" width="160" height="60" href="'+assets[key]+'"/>':fallback;
@@ -323,7 +324,8 @@ function cityMeteor(date) {
 
 export function renderCityScene(weather, kind, scene, assets, phase, event, options, orbit=body=>body, date, illumination, shade='', track=null) {
   const key = cityBackgrounds(weather, kind, scene, date, event).find(candidate => assets[candidate]);
-  if (!key) return '';
+  const selection=resolveCityScene(weather,kind,scene,assets,options,date?localWeatherTime(weather,date):null,event);
+  if (!key && selection.mode!=='layered') return '';
   const file = cityEclipseFile(weather, kind, scene, event);
   const sprite = file && assets[file];
   const mirrored = sprite && (event.kind === 'solar-diamond-out' ||
@@ -331,14 +333,16 @@ export function renderCityScene(weather, kind, scene, assets, phase, event, opti
   const eclipse = sprite
     ? `<g data-city-celestial="eclipse" transform="translate(92 53)" aria-hidden="true"><image x="-18" y="-18" width="36" height="36"${mirrored ? ' transform="scale(-1 1)"' : ''} href="${sprite}"/></g>`
     : '';
-  const twilight = key === 'clear-dawn' || key === 'clear-dusk';
+  const twilight = selection.mode==='legacy' && (key === 'clear-dawn' || key === 'clear-dusk');
   const sky = eclipse || (scene === 'dust' || twilight ? '' : citySky(weather, kind, phase, assets, illumination));
   const attributes = event && Object.hasOwn(cityEclipseFiles, event.kind)
     ? ` data-eclipse="${event.kind}" data-eclipse-mode="${event.preview ? 'preview' : 'auto'}"`
     : '';
   const actual=track?.samples?.length&&!event?.preview?track:null;
-  const stars = cityStars(weather,kind,scene,key,options,event,actual);
+  const stars = cityStars(weather,kind,scene,selection.mode==='layered'&&selection.time==='night'?'clear-night':key,options,event,actual);
   const meteor = stars && !event?.preview && (!actual||actual.samples[0].sun.alt<=-18) ? cityMeteor(date) : '';
   const celestial=actual?trackedSky(actual,options,assets,kind,scene,eclipse,event):orbit(sky,92,53,32,274,108,76);
-  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key}"${attributes}><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${shade}${stars}${meteor}${celestial}${cityWeatherMotion(weather, kind, scene, options, assets, !!eclipse)}</svg>`;
+  const layered=composeLayeredCity({selection,assets,weather,options,date,stars,meteor,celestial,foreground:cityWeatherMotion(weather,kind,scene,options,assets,!!eclipse,true),shade});
+  const legacy=layered===null?`<image width="440" height="248" preserveAspectRatio="xMidYMid meet" href="${assets[key]}" clip-path="url(#city-scene-clip)"/>${shade}${stars}${meteor}${celestial}${cityWeatherMotion(weather,kind,scene,options,assets,!!eclipse,true)}${renderLayerClouds({cloudCount:selection.cloudCount},weather,options,assets,date)}`:'';
+  return `<svg x="20" y="60" width="440" height="248" viewBox="0 0 440 248" data-style="city" data-background="${key??selection.sky}"${attributes} data-city-renderer="${selection.mode}"><defs><clipPath id="city-scene-clip"><rect width="440" height="248" rx="6"/></clipPath></defs><g clip-path="url(#city-scene-clip)">${layered??legacy}</g></svg>`;
 }
