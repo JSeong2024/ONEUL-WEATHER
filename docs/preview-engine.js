@@ -1342,7 +1342,7 @@ const motionCss='.sun-spin{transform-origin:32px 30px;animation:spin 24s linear 
 function frame(o,body,title,height=248){
   const light={bg:'#FFFFFF',fg:'#182435',muted:'#526477',line:'#DCE4ED',violet:'#7755F1',tomorrowDay:'#182435',tomorrowMuted:'#64748B',tomorrowLow:'#07549C',tomorrowHigh:'#C04444',tomorrowRain:'#233B68'}, dark={bg:'#161D28',fg:'#E9F0FA',muted:'#A9B8CA',line:'#354254',violet:'#CCB9FF',tomorrowDay:'#E9F0FA',tomorrowMuted:'#A9B8CA',tomorrowLow:'#83C8FF',tomorrowHigh:'#FF9A91',tomorrowRain:'#DCE8FF'};
   const p=o.theme==='custom'?{bg:o.bg,fg:o.fg,muted:o.fg,line:o.accent,violet:'#E8DFFF',tomorrowDay:o.fg,tomorrowMuted:o.fg,tomorrowLow:o.accent,tomorrowHigh:o.fg,tomorrowRain:o.fg}:o.theme==='dark'?dark:light;
-  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.section-heading{font-weight:700;fill:${p.fg}}.brand-ink{color:${p.fg}}.brand-contrast{fill:${p.bg}}.signature-ink{fill:${p.bg==='#161D28'?'#e6edf9':o.theme==='custom'?p.fg:'#07359b'}}.solar-clock{fill:${p.bg==='#161D28'?'#ffb278':'#B45320'}}.solar-label{fill:#FFFFFF}.solar-pill{fill:#B45320}.umbrella-stroke{stroke:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-divider{stroke:${p.line};stroke-opacity:.65}.forecast-card{fill:${p.line};fill-opacity:.36}.forecast-today{fill:#438BCE;fill-opacity:.15;stroke:#438BCE;stroke-opacity:.35}.forecast-tomorrow{fill:#9272EC;fill-opacity:.16;stroke:#9272EC;stroke-opacity:.4}.forecast-track{fill:${p.line};fill-opacity:.65}.forecast-range{fill:${p.tomorrowLow}}.forecast-line{fill:none;stroke-width:1.8;stroke-linecap:round}.forecast-line.tomorrow-low{stroke:${p.tomorrowLow}}.forecast-line.tomorrow-high{stroke:${p.tomorrowHigh}}.banner-text{fill:#fff;paint-order:stroke;stroke:#14253b;stroke-opacity:.65;stroke-width:1.4px;stroke-linejoin:round}.banner-high{fill:#ffb9ac}.banner-low{fill:#aadeff}.pm10-good{fill:${ui141Contrast(p.bg)==="#ffffff"?"#83C8FF":"#2579C5"}}.pm10-fair{fill:${ui141Contrast(p.bg)==="#ffffff"?"#6DD6A0":"#27834E"}}.pm10-poor{fill:${ui141Contrast(p.bg)==="#ffffff"?"#FFB366":"#B45309"}}.pm10-very-poor{fill:${ui141Contrast(p.bg)==="#ffffff"?"#FF8585":"#C53030"}}.banner-text.pm10-good{fill:#83C8FF}.banner-text.pm10-fair{fill:#6DD6A0}.banner-text.pm10-poor{fill:#FFB366}.banner-text.pm10-very-poor{fill:#FF8585}.hour-date-text{fill:#FFF}.tomorrow-day{fill:${p.tomorrowDay}}.tomorrow-condition,.tomorrow-label{fill:${p.tomorrowMuted}}.tomorrow-low{fill:${p.tomorrowLow}}.tomorrow-high{fill:${p.tomorrowHigh}}.tomorrow-rain{fill:${p.tomorrowRain}}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
+  const css=p=>`.bg{fill:${p.bg};stroke:${p.line}}text{fill:${p.fg}}.muted{fill:${p.muted}}.section-heading{font-weight:700;fill:${p.fg}}.brand-ink{color:${p.fg}}.brand-contrast{fill:${p.bg}}.signature-ink{fill:${p.bg==='#161D28'?'#e6edf9':o.theme==='custom'?p.fg:'#07359b'}}.solar-clock{fill:${p.bg==='#161D28'?'#ffb278':'#B45320'}}.solar-label{fill:#FFFFFF}.solar-pill{fill:#B45320}.umbrella-stroke{stroke:${p.muted}}.line{stroke:${p.line}}.summary-bg{fill:${p.line};fill-opacity:.17}.metric-tile{fill:${p.line};fill-opacity:.45}.hour-next{fill:${p.violet}}.hour-date{fill:#7A59F1}.hour-divider{stroke:${p.line};stroke-opacity:.65}.forecast-card{fill:${p.line};fill-opacity:.36}.forecast-today{fill:#438BCE;fill-opacity:.15;stroke:#438BCE;stroke-opacity:.35}.forecast-tomorrow{fill:#9272EC;fill-opacity:.16;stroke:#9272EC;stroke-opacity:.4}.forecast-track{fill:${p.line};fill-opacity:.65}.forecast-range{fill:${p.tomorrowLow}}.forecast-line{fill:none;stroke-width:1.8;stroke-linecap:round}.forecast-line.tomorrow-low{stroke:${p.tomorrowLow}}.forecast-line.tomorrow-high{stroke:${p.tomorrowHigh}}.banner-text{fill:#fff;paint-order:stroke;stroke:#14253b;stroke-opacity:.65;stroke-width:1.4px;stroke-linejoin:round}.banner-location-marker{filter:drop-shadow(0px 1px 0.9px rgba(20,37,59,.45))}.banner-degree{font-size:94%;stroke-width:.5px;stroke-opacity:.42}.banner-high{fill:#ffb9ac}.banner-low{fill:#aadeff}.pm10-good{fill:${ui141Contrast(p.bg)==="#ffffff"?"#83C8FF":"#2579C5"}}.pm10-fair{fill:${ui141Contrast(p.bg)==="#ffffff"?"#6DD6A0":"#27834E"}}.pm10-poor{fill:${ui141Contrast(p.bg)==="#ffffff"?"#FFB366":"#B45309"}}.pm10-very-poor{fill:${ui141Contrast(p.bg)==="#ffffff"?"#FF8585":"#C53030"}}.banner-text.pm10-good{fill:#83C8FF}.banner-text.pm10-fair{fill:#6DD6A0}.banner-text.pm10-poor{fill:#FFB366}.banner-text.pm10-very-poor{fill:#FF8585}.hour-date-text{fill:#FFF}.tomorrow-day{fill:${p.tomorrowDay}}.tomorrow-condition,.tomorrow-label{fill:${p.tomorrowMuted}}.tomorrow-low{fill:${p.tomorrowLow}}.tomorrow-high{fill:${p.tomorrowHigh}}.tomorrow-rain{fill:${p.tomorrowRain}}${o.theme==='custom'?`.accent{fill:${o.accent}}.line{stroke-opacity:.35}.hour-next{paint-order:stroke;stroke:#321274;stroke-width:3px;stroke-linejoin:round}`:''}`;
   const motionGroups={celestial:'.px-star,.star,.sun-spin',clouds:'.px-cloud,.cloud-drift',precipitation:'.px-rain,.px-snow,.px-hail,.px-bolt,.rain-fall,.snow-fall,.bolt',atmosphere:'.px-fog,.px-dust,.fog-drift'};
   const disabled=Object.entries(motionGroups).filter(([key])=>o.motion&&!o.motion.includes(key)).map(([,selectors])=>selectors).join(',');
   const motion=o.animated&&o.style!=='city'?(o.style==='pixel'?pixelCss:motionCss)+(disabled?disabled+'{animation:none!important}':''):'';
@@ -1438,7 +1438,12 @@ function ui141Marker(inside,o){
   return (grad?ui141Gradient('marker-gradient',style==='rgb',o.animated):'')+'<path data-location-marker="true" class="brand-ink" aria-hidden="true" transform="translate('+(inside?'37 ':'20 ')+(inside?87-size:49-size)+') scale('+size/32+')" style="fill:'+ink+'" fill-rule="evenodd" d="M12 0C5.4 0 0 5.4 0 12C0 18 9 29 12 32C15 29 24 18 24 12C24 5.4 18.6 0 12 0ZM12 7a5 5 0 1 1 0 10a5 5 0 1 1 0-10Z"/>';
 }
 function brandHeader(o){return ui141Brand(o,widgetLogos);}
-function locationMarker(inside,o){return ui141Marker(inside,o);}
+function locationMarker(inside,o){
+  const marker=ui141Marker(inside,o);
+  return inside&&marker
+    ?'<g class="banner-location-marker">'+marker+'</g>'
+    :marker;
+}
 function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null,layerAssets={}){
   // Hide decorative scenes, not the forecast's compact weather icons or data.
   if(o.images===false)o={...o,style:'classic',animated:false};
@@ -1547,6 +1552,21 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null,la
       const outside=new Set(o.bannerOutside??['metrics']);
       const showPlace=o.showName!==false,placeOutside=showPlace&&outside.has('name');
       const weatherOutside=outside.has('weather'),metricsOutside=outside.has('metrics');
+
+      // Dynamic City header spacing
+      const titleVisible=o.showTitle!==false;
+      const tallTitle=[
+        'outline','solid','auroraBadge','signature','watercolor'
+      ].includes(o.titleStyle??'modern');
+
+      const bannerY=placeOutside
+        ?(titleVisible?(tallTitle?68:60):34)
+        :(titleVisible?(tallTitle?42:36):10);
+
+      const bannerOffset=bannerY-60;
+      const placeOffset=placeOutside
+        ?(titleVisible?(tallTitle?8:0):-25)
+        :0;
       const place=showPlace?locationMarker(!placeOutside,o)+'<text data-banner-group="name" data-placement="'+(placeOutside?'outside':'inside')+'" '+((placeOutside?'x="'+(o.markerStyle==='none'?20:24+(o.markerSize??16))+'" y="49"':'class="banner-text" x="'+(o.markerStyle==='none'?37:41+(o.markerSize??16))+'" y="87"'))+' font-size="'+placeFontSize(o.name,19,placeOutside?405:350)+'" font-weight="800" data-location-name="true">'+escapeXml(o.name)+'</text>':'';
       const readingY=showPlace&&!placeOutside?99:80;
       const readWeather=(top,external)=>{
@@ -1556,6 +1576,15 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null,la
         const maxWidth=compact?150:external?330:380;
         const conditionText=label(w.code),detailText=l.feels+' '+temp(w.apparent,o.unit,true)+' · '+l.humidity+' '+percent(w.humidity);
         const tempText=temp(w.temperature,o.unit,true);
+        const splitDegree=!external&&tempText.endsWith('°');
+        const temperatureMarkup=splitDegree
+          ?escapeXml(tempText.slice(0,-1))+
+            '<tspan class="banner-degree" dy="-1">°</tspan>'
+          :escapeXml(tempText);
+        const temperatureLabel=splitDegree
+          ?' aria-label="'+escapeXml(tempText)+'"'
+          :'';
+
         const readingSize=(value,size)=>{
           const units=[...String(value)].reduce((sum,ch)=>
             sum+(/\s|[.,:]/.test(ch)?.30:
@@ -1564,7 +1593,7 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null,la
             ?size:Math.floor(maxWidth/units*10)/10;
         };
 
-        return '<g data-banner-group="weather" data-placement="'+(external?'outside':'inside')+'">'+(external?'<g data-weather-tooltip="'+escapeXml(conditionText)+'" transform="translate(37 '+top+') scale(1.12)">'+weatherIcon(w.code,w.day)+'</g>':'')+'<text x="'+wx+'" y="'+(top+47)+'"'+cls+' font-size="'+readingSize(tempText,45)+'" font-weight="800">'+escapeXml(tempText)+'</text><text x="'+dx+'" y="'+(top+69)+'"'+cls+' font-size="'+readingSize(conditionText,15)+'" font-weight="700">'+escapeXml(conditionText)+'</text>'+
+        return '<g data-banner-group="weather" data-placement="'+(external?'outside':'inside')+'">'+(external?'<g data-weather-tooltip="'+escapeXml(conditionText)+'" transform="translate(37 '+top+') scale(1.12)">'+weatherIcon(w.code,w.day)+'</g>':'')+'<text x="'+wx+'" y="'+(top+47)+'"'+cls+temperatureLabel+' font-size="'+readingSize(tempText,45)+'" font-weight="800">'+temperatureMarkup+'</text><text x="'+dx+'" y="'+(top+69)+'"'+cls+' font-size="'+readingSize(conditionText,15)+'" font-weight="700">'+escapeXml(conditionText)+'</text>'+
           (enabled('details')?'<text x="'+dx+'" y="'+(top+87)+'"'+detailCls+' font-size="'+readingSize(detailText,11)+'" font-weight="600">'+escapeXml(detailText)+'</text>':'')+'</g>';
       };
       const air=Number.isFinite(w.air?.pm10)?Math.round(w.air.pm10):null;
@@ -1594,7 +1623,27 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null,la
         if(weatherOutside)external+=readMetrics(314+eventOffset,true,true);else{external+=readMetrics(314+eventOffset+extra,true);extra+=54;}
       }
       const shift=168+eventOffset+extra;
-      return frame(o,bannerHeader+scene+place+(weatherOutside?'':readWeather(readingY,false))+(metricsOutside?'':readMetrics(248,false))+eclipseAnnotation(astro.event,o.lang,310)+external+'<g transform="translate(0 '+shift+')">'+body.slice(currentBlock.length)+'</g>',title,height+shift);
+      const outsidePlace=placeOutside
+        ?'<g transform="translate(0 '+placeOffset+')">'+place+'</g>'
+        :'';
+
+      const cityContent=scene+
+        (placeOutside?'':place)+
+        (weatherOutside?'':readWeather(readingY,false))+
+        (metricsOutside?'':readMetrics(248,false))+
+        eclipseAnnotation(astro.event,o.lang,310)+
+        external+
+        '<g transform="translate(0 '+shift+')">'+
+        body.slice(currentBlock.length)+'</g>';
+
+      return frame(
+        o,
+        bannerHeader+outsidePlace+
+        '<g data-city-banner-y="'+bannerY+'" transform="translate(0 '+bannerOffset+')">'+
+        cityContent+'</g>',
+        title,
+        height+shift+bannerOffset
+      );
     }
   }
   if(o.style==='pixel'){

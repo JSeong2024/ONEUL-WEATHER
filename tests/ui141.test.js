@@ -73,3 +73,36 @@ test('Worker and generated browser bundle produce identical City UI for shared i
   assert.doesNotMatch(worker,/data-metric=/);
  }
 });
+
+
+test('City header spacing follows title and location visibility',()=>{
+ const cases=[
+  ['titleStyle=modern',36],
+  ['titleStyle=outline',42],
+  ['titleStyle=solid',42],
+  ['titleStyle=aurora',36],
+  ['titleStyle=auroraBadge',42],
+  ['titleStyle=rgb',36],
+  ['titleStyle=signature',42],
+  ['titleStyle=watercolor',42],
+  ['titleStyle=modern&bannerOutside=name,metrics',60],
+  ['titleStyle=signature&bannerOutside=name,metrics',68],
+  ['showTitle=false&bannerOutside=name,metrics',34],
+  ['showTitle=false&bannerOutside=metrics',10],
+  ['showTitle=false&showName=false&bannerOutside=name,metrics',10]
+ ];
+
+ for(const [query,y] of cases){
+  const svg=render('style=city&'+query);
+  assert.match(svg,new RegExp('data-city-banner-y="'+y+'"'));
+  assert.ok(svg.includes('transform="translate(0 '+(y-60)+')"'));
+ }
+
+ const normal=render('style=city&titleStyle=modern');
+ const hidden=render('style=city&showTitle=false');
+ const height=svg=>Number(svg.match(/^<svg[^>]* height="([0-9]+)"/)[1]);
+
+ assert.equal(height(normal)-height(hidden),26);
+ assert.doesNotMatch(hidden,/data-title-style=/);
+ assert.doesNotMatch(render('style=classic'),/data-city-banner-y=/);
+});

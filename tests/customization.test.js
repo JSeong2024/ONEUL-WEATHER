@@ -17,7 +17,7 @@ test('layout presets use the compact tomorrow summary and support extended forec
   assert.match(standard,/내일/);assert.doesNotMatch(standard,/12월 3일|>7시</);
   assert.match(extended,/내일/);assert.doesNotMatch(extended,/12월 3일/);assert.match(extended,/>23시</);
   assert.equal(height(render('layout=standard&style=pixel')),height(render('layout=standard&style=city')));
-  assert.equal(height(render('layout=standard&style=city')),634);
+  assert.equal(height(render('layout=standard&style=city')),610);
 });
 test('explicit sections and forecast lengths override presets',()=>{
   for(const days of [2,3,5,7]){
