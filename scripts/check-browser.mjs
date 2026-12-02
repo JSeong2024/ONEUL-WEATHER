@@ -220,8 +220,18 @@ try{
  await page.locator('#show-metrics').uncheck();
  assert.equal(await widget.isVisible(),true,'Previous SVG must stay visible during update');
  await visible();
- assert.equal(await state('#widget-preview [data-banner-group="metrics"]'),0);
+ assert.equal(await state('#widget-preview [data-banner-group="metrics"]'),1);
+ assert.equal(await state('#widget-preview [data-metric]'),0);
+
  await page.locator('#show-metrics').check();await visible();
+ assert.ok(await state('#widget-preview [data-metric]')>0);
+
+ await page.locator('#show-summary').uncheck();await visible();
+ assert.equal(await state('#widget-preview [data-banner-group="metrics"]'),0);
+ assert.ok(await state('#widget-preview [data-metric]')>0);
+
+ await page.locator('#show-summary').check();await visible();
+ assert.equal(await state('#widget-preview [data-banner-group="metrics"]'),1);
  await page.locator('#days').selectOption('5');await tab('advanced');await visible();
  assert.ok(await page.locator('[data-forecast-select="daily-style"][data-value="summary"]').isDisabled());
  assert.equal(await page.locator('[data-forecast-select="daily-style"][data-value="cards"]').getAttribute('aria-pressed'),'true');
