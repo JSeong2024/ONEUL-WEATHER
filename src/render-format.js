@@ -1,4 +1,10 @@
 export const escapeXml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+export function cloudCondition(code) {
+  return Number.isInteger(code) && code >= 0 && code <= 3
+    ? ['clear','partly-cloudy','mostly-cloudy','overcast'][code]
+    : null;
+}
+
 export function condition(code) {
   if (code===0) return 0;
   if ([1,2].includes(code)) return 1;

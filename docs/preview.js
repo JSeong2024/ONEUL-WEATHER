@@ -1,6 +1,6 @@
-import {createPreviewEngine} from './preview-engine.js?v=141';
+import {createPreviewEngine} from './preview-engine.js?v=141-cloud1';
 import {widgetURL} from './location.js?v=141';
-import {previewLayerAssets} from './city-preview-layers.js?v=140';
+import {previewLayerAssets} from './city-preview-layers.js?v=141-wpc1';
 
 const assetBase='https://raw.githubusercontent.com/JSeong2024/ONEUL-WEATHER/main/assets/';
 const classic=createPreviewEngine();

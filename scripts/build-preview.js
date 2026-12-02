@@ -5,12 +5,12 @@ const specs=[
     ['weather','weather',{}],
     ['sprites','sprites',{astronomy:'astro','pixel-assets.generated':'assetModule'}],
     ['pixel','pixel',{sprites:'sprites','pixel-assets.generated':'assetModule'}],
+    ['render-format','format',{}],
     ['city-layers-manifest.generated','layerManifest',{}],
-    ['city-layers','layers',{'city-layers-manifest.generated':'layerManifest'}],
+    ['city-layers','layers',{'city-layers-manifest.generated':'layerManifest','render-format':'format'}],
     ['city-layer-renderer','layerRenderer',{'city-layers':'layers'}],
     ['city-layer-loader','layerLoader',{'city-layers':'layers'}],
     ['city','city',{weather:'weather','city-layer-renderer':'layerRenderer'}],
-    ['render-format','format',{}],
     ['render-forecast','forecast',{'render-format':'format'}],
     ['render','render',{weather:'weather',astronomy:'astro',sprites:'sprites',pixel:'pixel',city:'city','pixel-assets.generated':'assetModule','render-format':'format','render-forecast':'forecast'}]
 ];

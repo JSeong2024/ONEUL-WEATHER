@@ -10,7 +10,7 @@ export async function previewLayerAssets(engine,options,weather,date,astro,fetch
     if(!cache.has(path)){
       const pending=(async()=>{
         const url=new URL(path.slice('assets/'.length),assetBase);
-        url.searchParams.set('v','140');
+        url.searchParams.set('v','141-wpc1');
         const response=await fetcher(url,{signal:AbortSignal.timeout(10000)});
         if(!response.ok)throw Error('Layer unavailable');
         const bytes=new Uint8Array(await response.arrayBuffer());

@@ -1,4 +1,5 @@
 import manifest from './city-layers-manifest.generated.js';
+import {condition,cloudCondition} from './render-format.js';
 export const cityLayerFiles = Object.freeze({...manifest.assets});
 export function citySeason(latitude, localDate) {
   const month = localDate instanceof Date ? localDate.getUTCMonth()+1 : NaN;
@@ -21,10 +22,9 @@ export function cityLayerTime(weather, localDate, event) {
 }
 export function cityLayerWeather(kind,scene,weather={}){
   if(scene==='dust')return 'dust';
-  // WMO 1 = mainly clear, 2 = partly cloudy (KMA SKY 3), 3 = overcast.
-  // The existing UI condition() collapses 1/2; preserve raw code for scenery only.
-  if(kind===1&&weather.code===2)return 'mostly-cloudy';
-  if(kind===2&&weather.code===3)return 'overcast';
+  // Shared cloud classification for weather labels and scenery.
+  const cloud=cloudCondition(weather.code);
+  if(cloud&&condition(weather.code)===kind)return cloud;
   return ['clear','partly-cloudy','mostly-cloudy','fog','rain','rain','snow','rain'][kind]??'overcast';
 }
 export function selectCityLayers({weather={},kind,scene,latitude,localDate,event,available=key=>Object.hasOwn(cityLayerFiles,key)}={}){
@@ -38,7 +38,7 @@ export function selectCityLayers({weather={},kind,scene,latitude,localDate,event
   const times=[...new Set([time,base])];
   const skyConditions=condition==='snow'?['snow','overcast']:condition==='partly-cloudy'?['partly-cloudy','clear']:condition==='mostly-cloudy'?['mostly-cloudy','overcast']: [condition,'overcast','clear'];
   const sky=pick(skyConditions.flatMap(c=>times.flatMap(t=>[`${season}_${c}_${t}_sky`,`${c}_${t}_sky`,`${season==='winter'?'summer':'winter'}_${c}_${t}_sky`])));
-  const landConditions=condition==='partly-cloudy'?['partly-cloudy','clear','overcast']:condition==='mostly-cloudy'?['overcast','clear']:condition==='snow'?['snow']:condition==='clear'?['clear','overcast']: [condition,'overcast'];
+  const landConditions=condition==='partly-cloudy'?['partly-cloudy','clear','overcast']:['mostly-cloudy','overcast'].includes(condition)?['overcast','clear']:condition==='snow'?['snow']:condition==='clear'?['clear','overcast']: [condition,'overcast'];
   // Snow scenery is shared across hemispheres when snow actually falls.
   const landSeason=condition==='snow'?'winter':season;
   const landscape=pick(landConditions.flatMap(c=>times.map(t=>`${landSeason}_${c}_${t}_landscape`)));

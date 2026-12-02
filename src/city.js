@@ -92,7 +92,7 @@ export function cityBackgrounds(weather, kind, scene, date, event) {
     const twilight = event?.preview || event?.visible ? null : twilightBackground(weather, date);
     return twilight ? [twilight, fallback] : [fallback];
   }
-  if (kind === 1 && time === 'day') return ['partly-cloudy-day', cloudy, fallback];
+  if (kind === 1 && weather.code !== 2 && time === 'day') return ['partly-cloudy-day', cloudy, fallback];
   if (kind === 3) return ['fog', cloudy, fallback];
   if (kind === 6) return ['snow-' + time, cloudy, fallback];
   if ([4, 5, 7].includes(kind)) return ['rain-' + time, cloudy, fallback];

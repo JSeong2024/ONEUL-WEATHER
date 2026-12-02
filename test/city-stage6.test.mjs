@@ -27,6 +27,6 @@ for(const code of [0,1,2,3])test(`Worker, browser and filesystem parity WMO ${co
  assert.equal((svg.match(/data-city-cloud=/g)||[]).length,[0,2,4,0][code]);
 });
 
-test('all 48 actual layers pass container/dimension/alpha validation',async()=>{for(const [key,path] of Object.entries(cityLayerFiles))assert.ok(validCityLayerBytes(await reader(path),key),key)});
+test('all 51 actual layers pass container/dimension/alpha validation',async()=>{for(const [key,path] of Object.entries(cityLayerFiles))assert.ok(validCityLayerBytes(await reader(path),key),key)});
 test('valid but wrong-size WebP rejected',()=>{const small=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=','base64');assert.equal(validCityLayerBytes(small,'clear_night_sky'),false)});
 test('missing cloud artwork still produces four fallback cloud shapes',async()=>{const w={day:true,code:2},o={lat:37,animated:true},args={weather:w,kind:1,latitude:o.lat,localDate:civilDate};const assets=await loadCityLayerPair(args,createCityLayerLoader(reader));const selection=resolveCityScene(w,1,'auto',assets,o,civilDate);const svg=composeLayeredCity({selection,assets,weather:w,options:o,date:civilDate});assert.equal((svg.match(/data-city-cloud=/g)||[]).length,4);assert.equal((svg.match(/<path transform="scale/g)||[]).length,4)});

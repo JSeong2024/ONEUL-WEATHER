@@ -4,7 +4,7 @@ import {hasSprites,pixelIcon,spriteDefs} from './sprites.js';
 import {pixelCss,renderPixelScene} from './pixel.js';
 import {renderCityScene,citySceneConditions,localWeatherTime} from './city.js';
 import {cityAssets} from './pixel-assets.generated.js';
-import {escapeXml,condition,short,temp,percent} from './render-format.js';
+import {escapeXml,condition,cloudCondition,short,temp,percent} from './render-format.js';
 import {forecastIcon,dayForecast,hourlyForecast,rainVisible} from './render-forecast.js';
 export {escapeXml,condition};
 export function cityLayerRequest(o,w,date,astro){
@@ -216,7 +216,17 @@ export function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=
     }
     return icon(...args);
   };
-  const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
+  const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>{
+    const cloud=cloudCondition(c);
+    if(cloud){
+      return {
+        ko:['맑음','구름 조금','구름 많음','흐림'],
+        en:['Clear','Partly cloudy','Mostly cloudy','Overcast'],
+        ja:['晴れ','晴れ時々曇り','雲が多い','曇り']
+      }[o.lang][c];
+    }
+    return l.conditions[condition(c)]??l.unknown;
+  };
   const title=`${o.showName===false?'':o.name+': '}${temp(w.temperature,o.unit,true)}, ${label(w.code)}`;
   const sections=o.sections??['details','daily','metrics','hourly'];
   const enabled=key=>sections.includes(key);

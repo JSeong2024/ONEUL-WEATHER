@@ -523,6 +523,32 @@ function renderPixelScene(w,kind,animated,scene='auto',astro=null,orbit=body=>bo
 
 return {moonPhase,pixelCss,selectBackground,renderPixelScene};
 })();
+const format=(()=>{
+const escapeXml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+function cloudCondition(code) {
+  return Number.isInteger(code) && code >= 0 && code <= 3
+    ? ['clear','partly-cloudy','mostly-cloudy','overcast'][code]
+    : null;
+}
+
+function condition(code) {
+  if (code===0) return 0;
+  if ([1,2].includes(code)) return 1;
+  if (code===3) return 2;
+  if ([45,48].includes(code)) return 3;
+  if ([51,53,55,56,57].includes(code)) return 4;
+  if ([61,63,65,66,67,80,81,82].includes(code)) return 5;
+  if ([71,73,75,77,85,86].includes(code)) return 6;
+  if ([95,96,99].includes(code)) return 7;
+  return -1;
+}
+function short(s,n){return [...s].length>n?[...s].slice(0,n-1).join('')+'…':s;}
+function temp(v,unit,decimal=false){if(!Number.isFinite(v))return '—';const n=unit==='f'?v*9/5+32:v;return `${decimal?n.toFixed(1):Math.round(n)}°`;}
+function percent(v){return !Number.isFinite(v)?'—':`${Math.round(v)}%`;}
+
+
+return {escapeXml,cloudCondition,condition,short,temp,percent};
+})();
 const layerManifest=(()=>{
 // Generated from assets/city/layers/manifest.json.
 const manifest = {
@@ -547,7 +573,10 @@ const manifest = {
     "winter_overcast_day_landscape": "assets/city/layers/landscape/winter/winter_overcast_day_landscape.webp",
     "winter_overcast_dusk_landscape": "assets/city/layers/landscape/winter/winter_overcast_dusk_landscape.webp",
     "winter_overcast_night_landscape": "assets/city/layers/landscape/winter/winter_overcast_night_landscape.webp",
+    "winter_partly-cloudy_dawn_landscape": "assets/city/layers/landscape/winter/winter_partly-cloudy_dawn_landscape.webp",
     "winter_partly-cloudy_day_landscape": "assets/city/layers/landscape/winter/winter_partly-cloudy_day_landscape.webp",
+    "winter_partly-cloudy_dusk_landscape": "assets/city/layers/landscape/winter/winter_partly-cloudy_dusk_landscape.webp",
+    "winter_partly-cloudy_night_landscape": "assets/city/layers/landscape/winter/winter_partly-cloudy_night_landscape.webp",
     "winter_rain_dawn_landscape": "assets/city/layers/landscape/winter/winter_rain_dawn_landscape.webp",
     "winter_rain_day_landscape": "assets/city/layers/landscape/winter/winter_rain_day_landscape.webp",
     "winter_rain_dusk_landscape": "assets/city/layers/landscape/winter/winter_rain_dusk_landscape.webp",
@@ -604,6 +633,7 @@ return {manifest};
 })();
 const layers=(()=>{
 const {manifest}=layerManifest;
+const {condition,cloudCondition}=format;
 const cityLayerFiles = Object.freeze({...manifest.assets});
 function citySeason(latitude, localDate) {
   const month = localDate instanceof Date ? localDate.getUTCMonth()+1 : NaN;
@@ -626,10 +656,9 @@ function cityLayerTime(weather, localDate, event) {
 }
 function cityLayerWeather(kind,scene,weather={}){
   if(scene==='dust')return 'dust';
-  // WMO 1 = mainly clear, 2 = partly cloudy (KMA SKY 3), 3 = overcast.
-  // The existing UI condition() collapses 1/2; preserve raw code for scenery only.
-  if(kind===1&&weather.code===2)return 'mostly-cloudy';
-  if(kind===2&&weather.code===3)return 'overcast';
+  // Shared cloud classification for weather labels and scenery.
+  const cloud=cloudCondition(weather.code);
+  if(cloud&&condition(weather.code)===kind)return cloud;
   return ['clear','partly-cloudy','mostly-cloudy','fog','rain','rain','snow','rain'][kind]??'overcast';
 }
 function selectCityLayers({weather={},kind,scene,latitude,localDate,event,available=key=>Object.hasOwn(cityLayerFiles,key)}={}){
@@ -643,7 +672,7 @@ function selectCityLayers({weather={},kind,scene,latitude,localDate,event,availa
   const times=[...new Set([time,base])];
   const skyConditions=condition==='snow'?['snow','overcast']:condition==='partly-cloudy'?['partly-cloudy','clear']:condition==='mostly-cloudy'?['mostly-cloudy','overcast']: [condition,'overcast','clear'];
   const sky=pick(skyConditions.flatMap(c=>times.flatMap(t=>[`${season}_${c}_${t}_sky`,`${c}_${t}_sky`,`${season==='winter'?'summer':'winter'}_${c}_${t}_sky`])));
-  const landConditions=condition==='partly-cloudy'?['partly-cloudy','clear','overcast']:condition==='mostly-cloudy'?['overcast','clear']:condition==='snow'?['snow']:condition==='clear'?['clear','overcast']: [condition,'overcast'];
+  const landConditions=condition==='partly-cloudy'?['partly-cloudy','clear','overcast']:['mostly-cloudy','overcast'].includes(condition)?['overcast','clear']:condition==='snow'?['snow']:condition==='clear'?['clear','overcast']: [condition,'overcast'];
   // Snow scenery is shared across hemispheres when snow actually falls.
   const landSeason=condition==='snow'?'winter':season;
   const landscape=pick(landConditions.flatMap(c=>times.map(t=>`${landSeason}_${c}_${t}_landscape`)));
@@ -835,7 +864,7 @@ function cityBackgrounds(weather, kind, scene, date, event) {
     const twilight = event?.preview || event?.visible ? null : twilightBackground(weather, date);
     return twilight ? [twilight, fallback] : [fallback];
   }
-  if (kind === 1 && time === 'day') return ['partly-cloudy-day', cloudy, fallback];
+  if (kind === 1 && weather.code !== 2 && time === 'day') return ['partly-cloudy-day', cloudy, fallback];
   if (kind === 3) return ['fog', cloudy, fallback];
   if (kind === 6) return ['snow-' + time, cloudy, fallback];
   if ([4, 5, 7].includes(kind)) return ['rain-' + time, cloudy, fallback];
@@ -1101,26 +1130,6 @@ function renderCityScene(weather, kind, scene, assets, phase, event, options, or
 
 return {cityFiles,isCityWebP,cityEffectFiles,isCityEffectWebP,cityEffectKeys,localWeatherTime,cityBackgrounds,cityMoonFiles,cityEclipseFiles,isCityEclipsePNG,citySceneConditions,cityEclipseFile,cityMoonPhase,ui141Projection,renderCityScene};
 })();
-const format=(()=>{
-const escapeXml = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
-function condition(code) {
-  if (code===0) return 0;
-  if ([1,2].includes(code)) return 1;
-  if (code===3) return 2;
-  if ([45,48].includes(code)) return 3;
-  if ([51,53,55,56,57].includes(code)) return 4;
-  if ([61,63,65,66,67,80,81,82].includes(code)) return 5;
-  if ([71,73,75,77,85,86].includes(code)) return 6;
-  if ([95,96,99].includes(code)) return 7;
-  return -1;
-}
-function short(s,n){return [...s].length>n?[...s].slice(0,n-1).join('')+'…':s;}
-function temp(v,unit,decimal=false){if(!Number.isFinite(v))return '—';const n=unit==='f'?v*9/5+32:v;return `${decimal?n.toFixed(1):Math.round(n)}°`;}
-function percent(v){return !Number.isFinite(v)?'—':`${Math.round(v)}%`;}
-
-
-return {escapeXml,condition,short,temp,percent};
-})();
 const forecast=(()=>{
 const {escapeXml,condition,percent}=format;
 const forecastMonths=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -1252,7 +1261,7 @@ const {hasSprites,pixelIcon,spriteDefs}=sprites;
 const {pixelCss,renderPixelScene}=pixel;
 const {renderCityScene,citySceneConditions,localWeatherTime}=city;
 const {cityAssets}=assetModule;
-const {escapeXml,condition,short,temp,percent}=format;
+const {escapeXml,condition,cloudCondition,short,temp,percent}=format;
 const {forecastIcon,dayForecast,hourlyForecast,rainVisible}=forecast;
 
 function cityLayerRequest(o,w,date,astro){
@@ -1464,7 +1473,17 @@ function renderWeather(o,w,renderTime=new Date(),astronomy=null,metadata=null,la
     }
     return icon(...args);
   };
-  const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>l.conditions[condition(c)]??l.unknown;
+  const l=labels[o.lang]; const t=v=>temp(v,o.unit); const label=c=>{
+    const cloud=cloudCondition(c);
+    if(cloud){
+      return {
+        ko:['맑음','구름 조금','구름 많음','흐림'],
+        en:['Clear','Partly cloudy','Mostly cloudy','Overcast'],
+        ja:['晴れ','晴れ時々曇り','雲が多い','曇り']
+      }[o.lang][c];
+    }
+    return l.conditions[condition(c)]??l.unknown;
+  };
   const title=`${o.showName===false?'':o.name+': '}${temp(w.temperature,o.unit,true)}, ${label(w.code)}`;
   const sections=o.sections??['details','daily','metrics','hourly'];
   const enabled=key=>sections.includes(key);
