@@ -12,7 +12,7 @@ test('release version agrees across package, page and health endpoint',async()=>
  const r=await handle(new Request('https://example.test/health'),null,{cache:null});
  const data=await r.json();
  assert.equal(data.version,pkg.version);
- for(const flag of ['weatherJSON','advancedForecast','bannerPlacement','weatherTimeEpoch'])assert.equal(data[flag],true);
+ for(const flag of ['weatherJSON','advancedForecast','bannerPlacement','weatherTimeEpoch','uiCustomization'])assert.equal(data[flag],true);
 });
 test('deployment smoke checks reject outdated versions and stale weather',async()=>{
  const dates=Array.from({length:5},(_,i)=>'2026-12-0'+(i+1));

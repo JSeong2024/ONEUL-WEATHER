@@ -267,7 +267,7 @@ test('City meteors appear only around a listed maximum on animated clear nights'
  }
 });
 
-test('City banner shares real-time celestial path, original moon texture, and stars above its shade',()=>{
+test('City banner shares real-time celestial path, original moon texture, and stars without a global shade',()=>{
  const moon='data:image/webp;base64,Yg==';
  const engine=createPreviewEngine({}, {'clear-night':'data:image/webp;base64,YQ==','clear-day':'data:image/webp;base64,YQ==','moon-full':moon});
  const o=engine.parseOptions(new URLSearchParams('lat=0&lon=0&style=city&eclipse=off'));
@@ -282,8 +282,8 @@ test('City banner shares real-time celestial path, original moon texture, and st
  assert.notEqual(a.match(/id="city-moon-lit"><path d="([^"]+)/)[1],b.match(/id="city-moon-lit"><path d="([^"]+)/)[1]);
  assert.equal(a.split(moon).length-1,1);
  assert.equal((a.match(/class="city-star"/g)||[]).length,43);
- assert.ok(a.indexOf('id="city-banner-shade"')<a.indexOf('data-city-stars'));
- assert.ok(a.indexOf('id="city-banner-shade"')<a.indexOf('data-city-celestial="moon"'));
+ assert.doesNotMatch(a,/id="city-banner-shade"|id="city-reading-shade"/);
+ assert.match(a,/data-city-stars/);
  assert.doesNotMatch(night('21:00:00',.70,{...o,animated:false}),/@keyframes|data-city-stars/);
  const daytime=engine.renderWeather(o,{...w,day:true},new Date('2026-12-01T12:00:00Z'),{phase:.68,illumination:.70,event:null});
  assert.match(daytime,/data-city-celestial="sun"/);

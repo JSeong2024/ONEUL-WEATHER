@@ -25,5 +25,5 @@ for(const [code,count] of [[0,0],[1,2],[2,4],[3,0],[61,0],[73,0],[45,0]]){
  console.log('PASS City renderer parity: WMO',code);
 }
 const health=await (await handle(new Request('https://example.test/health'),null,{cache:null,assetBinding:{}})).json();
-assert.equal(health.version,'1.4.0');assert.equal(health.cityLayerStaticAssets,true);
+assert.equal(health.version,'1.4.1');assert.equal(health.cityLayerStaticAssets,true);
 console.log('PASS release health and layer binding marker');

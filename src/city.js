@@ -249,6 +249,15 @@ function trackMoon(track,motion,assets){
   const shapes=samples.map(s=>shape(s.illumination));
   return '<g data-city-celestial="moon" data-moon-phase="'+cityMoonPhase(first.phase)+'" data-moon-illumination="'+first.illumination.toFixed(4)+'" data-moon-tilt="'+tilt[0]+'"><defs><g id="city-track-moon-disc">'+disc+'</g><clipPath id="city-track-moon-lit"><path d="'+shapes[0]+'" transform="rotate('+tilt[0]+')">'+anim('d',shapes)+anim('transform',tilt,'rotate')+'</path></clipPath><filter id="city-track-moon-shadow" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="linear" slope=".16"/><feFuncG type="linear" slope=".20"/><feFuncB type="linear" slope=".30"/></feComponentTransfer></filter></defs><g filter="url(#city-track-moon-shadow)" opacity="'+shadow[0]+'">'+anim('opacity',shadow)+'<use href="#city-track-moon-disc"/></g><g clip-path="url(#city-track-moon-lit)"><use href="#city-track-moon-disc"/></g></g>';
 }
+export function ui141Projection(rawX,alt,options={}){
+  const outside=new Set(options.bannerOutside??['metrics']);
+  const x=((rawX%404)+404)%404;
+  const weatherInside=!outside.has('weather'),nameInside=options.showName!==false&&!outside.has('name');
+  const strength=weatherInside?1:nameInside?.45:0;
+  const weight=strength*Math.pow(Math.sin(Math.PI*x/404),2)*Math.exp(-Math.pow((x-145)/95,2))*Math.max(0,Math.min(1,alt/15));
+  const y=108-92*alt/90;
+  return [rawX+65*weight,y-Math.min(45*weight,Math.max(0,y-14))];
+}
 function trackedSky(track,options,assets,kind,scene,eclipse,event){
   if(scene==='dust'||![0,1].includes(kind))return '';
   const motion=skyMotion(track,options),{samples,first,anim}=motion;
@@ -256,7 +265,7 @@ function trackedSky(track,options,assets,kind,scene,eclipse,event){
     let az=first[name].az;
     const positions=samples.map((s,i)=>{
       if(i)az+=((s[name].az-az+180)%360+360)%360-180;
-      return [fmt(18+az/360*404),fmt(108-92*s[name].alt/90)];
+      return ui141Projection(18+az/360*404,s[name].alt,options).map(fmt);
     });
     const opacity=samples.map(s=>fmt(s[name+'Visibility']*(name==='moon'?moonOpacity(s.sun.alt):1)*(kind===1?.76:1)));
     const transforms=positions.map(p=>p.join(' '));

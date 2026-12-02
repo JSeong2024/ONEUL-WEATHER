@@ -9,7 +9,7 @@ const fixture={timezone:'Asia/Seoul',current:{time:'2026-11-28T21:30',temperatur
 const req=(query='',path='/weather.svg')=>new Request('https://example.test'+path+(query?'?'+query:''));
 const stub=async url=>{if(url.hostname==='air-quality-api.open-meteo.com')return Response.json({current:{time:fixture.current.time,pm10:15,pm2_5:8}});assert.equal(url.hostname,'api.open-meteo.com');assert.equal(url.searchParams.get('timezone'),'auto');return Response.json(fixture);};
 const opts={fetcher:stub,cache:null};
-test('coordinates, defaults, rounding and zero',()=>{assert.deepEqual(parseOptions(new URLSearchParams('lat=0&lon=-122.12345')),{lat:0,lon:-122.123,name:'Selected region',lang:'en',unit:'c',theme:'auto',animated:true,images:true,style:'city',scene:'auto',eclipse:'auto',layout:'standard',days:2,hours:6,dailyStyle:'summary',dailyMode:'daily',hourStyle:'default',rainDisplay:'auto',sections:['details','daily','metrics','hourly'],motion:['celestial','clouds','precipitation','atmosphere'],bg:'#FFFFFF',fg:'#182435',accent:'#2763B8'});});
+test('coordinates, defaults, rounding and zero',()=>{assert.deepEqual(parseOptions(new URLSearchParams('lat=0&lon=-122.12345')),{lat:0,lon:-122.123,name:'Selected region',lang:'en',unit:'c',theme:'auto',animated:true,images:true,style:'city',scene:'auto',eclipse:'auto',layout:'standard',days:2,hours:6,dailyStyle:'summary',dailyMode:'daily',hourStyle:'default',rainDisplay:'auto',titleSize:14,titleAlign:'left',showTitle:true,markerStyle:'auto',markerSize:16,solarEvents:true,sections:['details','daily','metrics','hourly'],motion:['celestial','clouds','precipitation','atmosphere'],bg:'#FFFFFF',fg:'#182435',accent:'#2763B8'});});
 for(const q of ['','lat=&lon=1','lat=91&lon=0','lat=0&lon=181','lat=NaN&lon=1','lat=0&lon=0&lang=xx','lat=0&lat=1&lon=0','lat=0&lon=0&x=1','lat=0&lon=0&name=%00'])test('reject '+q,async()=>assert.equal((await handle(req(q),null,opts)).status,400));
 test('localized SVG and escaping',async()=>{const r=await handle(req('lat=36.6&lon=127.5&lang=ko&name=%3Cscript%3E&unit=f&theme=dark'),null,opts);const s=await r.text();assert.equal(r.status,200);assert.match(r.headers.get('content-type'),/image\/svg/);assert.match(s,/46\.4°/);assert.match(s,/체감온도/);assert.match(s,/&lt;script&gt;/);assert.doesNotMatch(s,/<script>/);});
 test('night, auto theme and unknown WMO',async()=>{const r=await handle(req('lat=0&lon=0'),null,opts);assert.match(await r.text(),/prefers-color-scheme:dark/);assert.equal(condition(999),-1);assert.equal(condition(86),6);});
@@ -37,7 +37,8 @@ test('extended forecast and optional air quality',async()=>{
   };
   const r=await handle(req('lat=0&lon=0&lang=ko'),null,{fetcher,cache:null});const s=await r.text();
   assert.equal(r.status,200);
-  for(const v of ['4.2°','1.6 m/s','270°','15.0 µg/m³','8.0 µg/m³','07:21','17:15','22시','20%','CAMS ENSEMBLE'])assert.ok(s.includes(v),v);
+  for(const v of ['4.2°','1.6 m/s','270°','좋음','8.0 µg/m³','07:21','17:15','22시','20%','CAMS ENSEMBLE'])assert.ok(s.includes(v),v);
+  assert.ok(!s.includes('15.0 µg/m³'));
 });
 test('air quality failure preserves weather',async()=>{const r=await handle(req('lat=0&lon=0'),null,{fetcher:async u=>u.hostname==='air-quality-api.open-meteo.com'?new Response('',{status:503}):stub(u),cache:null});assert.equal(r.status,200);assert.match(await r.text(),/8\.0°/);});
 test('invalid animation option',async()=>assert.equal((await handle(req('lat=0&lon=0&animated=yes'),null,opts)).status,400));
@@ -47,7 +48,7 @@ test('legacy Pixel links render City and retain all weather metrics',async()=>{
   const classic=await handle(req('lat=0&lon=0&style=classic&lang=ko'),null,opts);
   assert.equal(pixel.status,200);assert.equal(classic.status,200);
   const p=await pixel.text(),c=await classic.text();
-  assert.match(p,/data-style="city"/);assert.match(p,/height="580"/);
+  assert.match(p,/data-style="city"/);assert.match(p,/<svg[^>]*height="634"/);
   assert.doesNotMatch(c,/data-style="pixel"/);
   assert.match(c,/height="412"/);
   for(const term of ['8.0°','습도','미세먼지','시간별 예보','기상 데이터 시각']){assert.ok(p.includes(term));assert.ok(c.includes(term));}
