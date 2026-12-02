@@ -17,7 +17,7 @@ test('layout presets use the compact tomorrow summary and support extended forec
   assert.match(standard,/내일/);assert.doesNotMatch(standard,/12월 3일|>7시</);
   assert.match(extended,/내일/);assert.doesNotMatch(extended,/12월 3일/);assert.match(extended,/>23시</);
   assert.equal(height(render('layout=standard&style=pixel')),height(render('layout=standard&style=city')));
-  assert.equal(height(render('layout=standard&style=city')),580);
+  assert.equal(height(render('layout=standard&style=city')),634);
 });
 test('explicit sections and forecast lengths override presets',()=>{
   for(const days of [2,3,5,7]){
@@ -114,10 +114,10 @@ test('City banner embeds original forecast PNGs and does not repeat the current 
   assert.match(svg,/data-style="city"/);
   assert.match(svg,/id="weather-art-sunny" width="64" height="64" href="data:image\/png;base64,/);
   assert.match(svg,/data-weather-art="sunny"/);
-  assert.match(svg,/id="city-banner-shade"/);
+  assert.doesNotMatch(svg,/id="city-banner-shade"|id="city-reading-shade"/);
   assert.equal((svg.match(/8\.0°/g)??[]).length,2); // title and one visible reading
   assert.doesNotMatch(svg,/오늘 최저 \/ 최고/);
-  assert.match(svg,/fill-opacity="\.10"/);
+  assert.match(svg,/data-banner-group="metrics" data-placement="outside"/);
 });
 
 test('compact builder forecast counts are accepted by the Worker',()=>{
@@ -179,7 +179,7 @@ test('advanced provider requests five dates and derives distinct AM and PM weath
  assert.equal(weather.days.length,5);assert.deepEqual(weather.days[0].am,{code:0,rain:0});assert.deepEqual(weather.days[0].pm,{code:61,rain:60});assert.equal(weather.hours.length,24);
 });
 
-test('City banner placement is independent and supplemental visibility controls both summary and tiles',()=>{
+test('City banner placement and supplemental tiles are independently controlled',()=>{
   const groups=['name','weather','metrics'];
   for(let mask=0;mask<8;mask++){
     const outside=groups.filter((_,i)=>mask&(1<<i));
@@ -192,7 +192,11 @@ test('City banner placement is independent and supplemental visibility controls 
   }
   for(const outside of ['none','metrics','name,weather,metrics']){
     const svg=render('style=city&sections=details,daily,hourly&bannerOutside='+outside);
-    assert.doesNotMatch(svg,/data-banner-group="metrics"|data-metric=|미세먼지/);
+    assert.match(svg,/data-banner-group="metrics"/);
+    assert.doesNotMatch(svg,/data-metric=/);
+    const noSummary=render('style=city&summary=false&bannerOutside='+outside);
+    assert.doesNotMatch(noSummary,/data-banner-group="metrics"/);
+    assert.match(noSummary,/data-metric=/);
     assert.match(svg,/data-banner-group="weather"/);
   }
   const hidden=render('style=city&showName=false&bannerOutside=name');

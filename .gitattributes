@@ -4,3 +4,6 @@ docs/locations/jp/*.json text eol=lf
 
 # Preserve generated layer manifest
 src/city-layers-manifest.generated.js text eol=lf
+
+docs/preview-engine.js text eol=lf
+.gitattributes text eol=lf

@@ -1,9 +1,9 @@
 import {defaultPlace, mountLocationPicker, placeName} from "./builder-location.js?v=11";
-import {widgetURL} from "./location.js?v=9";
+import {widgetURL} from "./location.js?v=141";
 import {createPlaceLabelResolver} from "./place-labels.js?v=1";
-import {embedCode, publicEndpoint} from "./service.js?v=140";
+import {embedCode, publicEndpoint} from "./service.js?v=141";
 import {pageTranslations} from "./translations.js?v=16";
-import {localPreview} from "./preview.js?v=140";
+import {localPreview} from "./preview.js?v=141";
 
 const select = (selector) => document.querySelector(selector);
 const tabs = [...document.querySelectorAll('[role="tab"]')];
@@ -145,7 +145,7 @@ const displayControls = {
   days: select("#days"),
   hours: select("#hours"),
   details: select("#show-details"),
-  metrics: select("#show-metrics"),
+  metrics: select("#show-metrics"), summary:select("#show-summary"), titleStyle:select("#title-style"),titleColor:select("#title-color"),titleSize:select("#title-size"),titleAlign:select("#title-align"),showTitle:select("#show-title"),markerStyle:select("#marker-style"),markerColor:select("#marker-color"),markerSize:select("#marker-size"),solarEvents:select("#solar-events"),
   images: select("#images"),
   animated: select("#animated"), dailyStyle:select("#daily-style"), dailyMode:select("#daily-mode"), hourStyle:select("#hour-style"), rainDisplay:select("#rain-display")
 };
@@ -167,7 +167,7 @@ function displaySettings() {
   for (const button of styleButtons) button.disabled = !images.checked;
   bannerControls.disabled=widgetStyle!=='city'||!images.checked;
   bannerInputs.find(input=>input.value==='name').disabled=name.value==='none';
-  bannerInputs.find(input=>input.value==='metrics').disabled=!metrics.checked;
+  bannerInputs.find(input=>input.value==='metrics').disabled=!displayControls.summary.checked;
   const bannerOutside=bannerControls.disabled?[]:bannerInputs.filter(input=>input.checked&&!input.disabled).map(input=>input.value);
   const {dailyStyle,dailyMode,hourStyle,rainDisplay}=displayControls;
   const dailyOff=Number(days.value)===0,hourlyOff=Number(hours.value)===0,longForecast=Number(days.value)>2;
@@ -185,7 +185,7 @@ function displaySettings() {
   return {
     bannerOutside,dailyStyle:dailyOff?"summary":dailyStyle.value,dailyMode:dailyMode.disabled?"daily":dailyMode.value,hourStyle:hourlyOff?"default":hourStyle.value,rainDisplay:rainDisplay.disabled?"auto":rainDisplay.value,
     name:name.value!=='none',nameMode:name.value, days:Number(days.value), hours:hours.value === "compact" ? "compact" : Number(hours.value),
-    details:details.checked, metrics:metrics.checked, images:images.checked, animated:images.checked&&animated.checked,
+    summary:displayControls.summary.checked,titleStyle:displayControls.titleStyle.value,titleColor:displayControls.titleColor.value,titleSize:displayControls.titleSize.value,titleAlign:displayControls.titleAlign.value,showTitle:displayControls.showTitle.checked,markerStyle:displayControls.markerStyle.value,markerColor:displayControls.markerColor.value,markerSize:displayControls.markerSize.value,solarEvents:displayControls.solarEvents.checked,details:details.checked, metrics:metrics.checked, images:images.checked, animated:images.checked&&animated.checked,
     motion:motionInputs.filter(input => input.checked).map(input => input.value)
   };
 }
@@ -199,11 +199,11 @@ function getWidget(settings, lang, name) {
   if (settings.hours) sections.push("hourly");
   const values = {
     lat, lon, region, countryCode, name, lang,
-    style:widgetStyle,
+    style:widgetStyle,summary:settings.summary,titleStyle:settings.titleStyle,...(settings.titleColor==='#182435'?{}:{titleColor:settings.titleColor}),titleSize:settings.titleSize,titleAlign:settings.titleAlign,showTitle:settings.showTitle,markerStyle:settings.markerStyle,markerColor:settings.markerColor,markerSize:settings.markerSize,solarEvents:settings.solarEvents,
     showName:settings.name, images:settings.images, animated:settings.animated,
     days:settings.days, hours:settings.hours === "compact" ? (widgetStyle==="city"&&settings.images?5:4) : settings.hours,
     ...(settings.dailyStyle!=="summary"?{dailyStyle:settings.dailyStyle,dailyMode:settings.dailyMode}:{}),...(settings.hourStyle!=="default"?{hourStyle:settings.hourStyle}:{}),...(settings.rainDisplay!=="auto"?{rainDisplay:settings.rainDisplay}:{}),
-    ...(settings.bannerOutside.length?{bannerOutside:settings.bannerOutside.join(",")}:{}),
+    bannerOutside:settings.bannerOutside.join(",")||"none",
     sections:sections.join(",") || "none", motion:settings.motion.join(",") || "none"
   };
   const url = widgetURL(publicEndpoint, values, {regionCodes: true});
@@ -338,6 +338,10 @@ function t(key) {
 }
 
 function updatePageLanguage() {
+ const uiLang=pageLanguage;
+ const uiWords={ko:['오늘의 날씨 요약','위젯 타이틀','타이틀 색상','타이틀 크기','타이틀 정렬','타이틀 표시','지도 마커 스타일','지도 마커 색상','지도 마커 크기','일출·일몰 표시'],en:['Today summary','Widget title','Title color','Title size','Title alignment','Show title','Marker style','Marker color','Marker size','Sunrise and sunset'],ja:['今日の天気概要','ウィジェットタイトル','タイトル色','タイトルサイズ','タイトル位置','タイトル表示','地図マーカー','マーカー色','マーカーサイズ','日の出・日の入り']};
+ const uiKeys=['summary','title',"titleColor","titleSize","titleAlign","showTitle","markerStyle","markerColor","markerSize","solarEvents"];
+ for(const el of document.querySelectorAll('[data-ui141]'))el.textContent=(uiWords[uiLang]??uiWords.en)[uiKeys.indexOf(el.dataset.ui141)]??el.textContent;
   document.documentElement.lang = pageLanguage;
   document.title = `${t("pageTitle")} | ONEUL WEATHER`;
   pageLanguageControl.value = pageLanguage;

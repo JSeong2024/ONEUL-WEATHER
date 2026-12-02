@@ -22,7 +22,7 @@ function writeWeather(cache,ctx,key,weather,ttl){if(cache&&ctx?.waitUntil)try{ct
 export async function handle(request,ctx,{fetcher=fetch,cache=globalThis.caches?.default,limiter=null,upstreamLimiter=null,kmaServiceKey='',assetBinding=null}={}) {
   const url=new URL(request.url);
   if(request.method!=='GET') return new Response('Method not allowed',{status:405,headers:{allow:'GET'}});
-  if(url.pathname==='/health') return json({status:'ok',version:pkg.version,rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true,skyTrackMinutes:20,tomorrowRow:true,advancedForecast:true,bannerPlacement:true,weatherJSON:true,weatherTimeEpoch:true,cityLayerStaticAssets:!!assetBinding},200,{'access-control-allow-origin':'*'});
+  if(url.pathname==='/health') return json({status:'ok',version:pkg.version,rateLimit:!!limiter,metricsTiles:true,cityLayout:true,celestialRenderer:true,skyTrackMinutes:20,tomorrowRow:true,advancedForecast:true,bannerPlacement:true,weatherJSON:true,weatherTimeEpoch:true,cityLayerStaticAssets:!!assetBinding,uiCustomization:true},200,{'access-control-allow-origin':'*'});
   const dataRequest=url.pathname==='/weather.json';
   const error=(data,status,headers={})=>json(data,status,{...(dataRequest?cors:{}),...headers});
   if(!dataRequest&&url.pathname!=='/weather.svg') return json({error:'Not found',endpoint:'/weather.svg'},404);
